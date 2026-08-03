@@ -1,133 +1,254 @@
-import { ShieldCheck, FileSearch, TrendingDown, AlertTriangle, MessageSquare, CalendarCheck, ArrowRight, CheckCircle2 } from "lucide-react";
+import PublicNav from "@/components/PublicNav";
+import Footer, { startLogin } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  ArrowRight, ShieldCheck, Cpu, UserCheck, FileLock2, Home as HomeIcon,
+  FilePlus2, UploadCloud, Sparkles, CalendarCheck, CheckCircle2, TrendingDown,
+  Scale, AlertTriangle, LineChart, Quote, Star, IndianRupee
+} from "lucide-react";
 
-// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-const login = () => {
-  const redirectUrl = window.location.origin + "/dashboard";
-  window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-};
+const trustBadges = [
+  { icon: Cpu, label: "AI-Powered Construction Intelligence" },
+  { icon: UserCheck, label: "Independent Expert Advisors" },
+  { icon: FileLock2, label: "Secure Document Analysis" },
+  { icon: HomeIcon, label: "Built for Independent Homeowners" },
+];
 
-const features = [
-  { icon: FileSearch, title: "Document Intelligence", desc: "Upload floor plans, BOQs, quotations & soil reports. Our AI reads and audits every line." },
-  { icon: TrendingDown, title: "Cost Optimization", desc: "Discover exactly where your budget leaks and how much you can save before you pour concrete." },
-  { icon: AlertTriangle, title: "Risk Detection", desc: "Catch structural, contractual and budgetary red flags early — before they become expensive." },
-  { icon: MessageSquare, title: "AI Advisor", desc: "Ask anything about your build. Get grounded, India-specific answers in plain language." },
+const steps = [
+  { n: "01", icon: FilePlus2, title: "Create Your Project", desc: "Add your plot size, budget, city and construction type in under a minute." },
+  { n: "02", icon: UploadCloud, title: "Upload Drawings, BOQ & Quotations", desc: "Securely upload floor plans, BOQs, quotations, soil reports and site images." },
+  { n: "03", icon: Sparkles, title: "AI Generates Health Report", desc: "Get an instant Construction Health Report with score, cost, risks and savings." },
+  { n: "04", icon: CalendarCheck, title: "Book an Expert Advisor", desc: "Talk to an independent advisor — online or on-site — before big decisions." },
+];
+
+const usps = [
+  { icon: Cpu, title: "AI-Powered Construction Health Check", desc: "Every project scored across cost, risk and completeness." },
+  { icon: UserCheck, title: "Independent Expert Advice", desc: "Guidance that works for you — never a contractor selling you work." },
+  { icon: TrendingDown, title: "Identify Cost Saving Opportunities", desc: "Pinpoint where lakhs leak and how to plug them early." },
+  { icon: Scale, title: "Compare Quotations Objectively", desc: "Understand what's fair, inflated or missing in every quote." },
+  { icon: ShieldCheck, title: "Protect Yourself From Costly Mistakes", desc: "Catch structural, contractual and budget red flags upfront." },
+  { icon: UserCheck, title: "Expert Guidance Throughout Construction", desc: "Support at every milestone, from foundation to finishing." },
+  { icon: FileLock2, title: "Secure Digital Project Records", desc: "All your documents and reports, safely in one place." },
+];
+
+const testimonials = [
+  { name: "Rajesh & Priya Kumar", role: "Homeowners, Bengaluru", quote: "BuildGuard flagged an over-quoted BOQ before we signed. We saved close to ₹6 lakh on structural work alone.", initials: "RK" },
+  { name: "Arun Menon", role: "First-time builder, Kochi", quote: "As someone with zero construction background, the health report gave me the confidence to ask the right questions.", initials: "AM" },
+  { name: "Sneha Reddy", role: "Homeowner, Hyderabad", quote: "The independent advisor call was worth it. Honest advice with no agenda — exactly what I needed.", initials: "SR" },
+];
+
+const faqs = [
+  ["Is BuildGuard a contractor or builder?", "No. BuildGuard is an independent AI-powered advisory platform. We never take construction work, so our guidance is always in your interest — helping you protect your budget and avoid costly mistakes."],
+  ["What documents can I upload?", "You can upload floor plans, BOQs (Bill of Quantities), contractor quotations, soil reports and site images in PDF, image, Excel or CSV formats. Our AI analyses the content to generate your Construction Health Report."],
+  ["How accurate is the estimated construction cost?", "Estimates use India-specific 2026 market rates based on your plot size, floors, city and uploaded documents. They're a strong planning benchmark — the more documents you add, the sharper the estimate."],
+  ["Is my data secure?", "Yes. Your documents are stored securely and are only accessible to you. We use encrypted storage and never share your project data."],
+  ["Do I have to book a consultation?", "Not at all. The AI Construction Health Report is fully self-serve. Expert consultations are optional — book one only when you want a human advisor to review your project."],
+  ["Who is BuildGuard for?", "Independent homeowners building homes typically worth ₹50 lakh to ₹2 crore, who want clarity and protection before making expensive construction decisions."],
 ];
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA]">
-      {/* Nav */}
-      <header className="backdrop-blur-xl bg-white/80 border-b border-slate-200/60 z-50 sticky top-0">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 bg-[#C25E30] flex items-center justify-center">
-              <ShieldCheck className="h-5 w-5 text-white" strokeWidth={1.75} />
-            </div>
-            <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">BuildGuard</span>
-          </div>
-          <Button onClick={login} data-testid="nav-login-button"
-            className="bg-slate-900 hover:bg-[#C25E30] text-white rounded-none transition-colors">
-            Sign in
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-white">
+      <PublicNav />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 pt-16 pb-20 lg:pt-24 lg:pb-28 items-center">
-          <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 border border-slate-200 bg-white px-3 py-1.5 mb-6">
-              <span className="h-2 w-2 bg-[#C25E30]" />
-              <span className="text-xs font-medium tracking-wide text-slate-600 uppercase">For homeowners building in India</span>
+      {/* HERO */}
+      <section className="hero-wash relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 pt-16 pb-20 lg:pt-24 lg:pb-28 items-center">
+          <div className="lg:col-span-6 animate-fade-up">
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
+              <ShieldCheck className="h-4 w-4 text-[#C25E30]" strokeWidth={2} />
+              <span className="text-xs font-semibold tracking-wide text-slate-600">Protect Every Rupee of Your Dream Home</span>
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-extrabold text-slate-900 leading-[1.05]">
-              Build your home <br />with <span className="text-[#C25E30]">total confidence.</span>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.04] tracking-tighter font-extrabold text-slate-900">
+              Build Your Dream Home<br /><span className="text-[#C25E30]">with Confidence.</span>
             </h1>
-            <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600 max-w-xl">
-              Upload your plans, BOQ and quotations. BuildGuard's AI audits your project and delivers a
-              Construction Health Report — with cost estimates, savings, risks and next steps.
+            <p className="mt-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+              India's AI-Powered Construction Advisor for Independent Homeowners
             </p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-4">
-              <Button onClick={login} data-testid="hero-get-started-button"
-                className="bg-[#C25E30] hover:bg-slate-900 text-white rounded-none h-12 px-8 text-base transition-colors">
-                Get your free report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+            <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600 max-w-xl">
+              Before you invest ₹50 lakh to ₹2 crore in your dream home, let BuildGuard review your project and help you avoid
+              costly mistakes, unnecessary expenses and construction delays.
+            </p>
+            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <Button onClick={startLogin} data-testid="hero-primary-cta"
+                className="bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-12 px-7 text-base shadow-sm transition-colors">
+                Get My Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+              </Button>
+              <Button onClick={startLogin} variant="outline" data-testid="hero-secondary-cta"
+                className="rounded-xl h-12 px-7 text-base border-slate-300 hover:border-[#C25E30] hover:text-[#C25E30] transition-colors">
+                Book Expert Consultation
               </Button>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-              {["No credit card", "Secure document storage", "India-specific rates"].map((t) => (
-                <div key={t} className="flex items-center gap-2 text-sm text-slate-500">
-                  <CheckCircle2 className="h-4 w-4 text-[#C25E30]" strokeWidth={1.75} /> {t}
+            <div className="mt-8 grid grid-cols-2 gap-3 max-w-lg">
+              {trustBadges.map((b) => (
+                <div key={b.label} className="flex items-center gap-2.5">
+                  <b.icon className="h-4 w-4 text-[#C25E30] shrink-0" strokeWidth={1.75} />
+                  <span className="text-xs sm:text-sm text-slate-600">{b.label}</span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="lg:col-span-6 relative">
-            <div className="relative border border-slate-200 shadow-sm bg-white">
-              <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBob21lJTIwY29uc3RydWN0aW9uJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc4NTczODIyNXww&ixlib=rb-4.1.0&q=85"
-                alt="Modern home construction" className="w-full h-[380px] lg:h-[520px] object-cover" />
-              <div className="absolute bottom-4 left-4 right-4 backdrop-blur-md bg-white/90 border border-slate-200 p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs uppercase tracking-wide text-slate-500">Project Health Score</p>
-                    <p className="font-display text-3xl font-extrabold text-slate-900">82<span className="text-lg text-slate-400">/100</span></p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs uppercase tracking-wide text-slate-500">Est. Cost</p>
-                    <p className="font-display text-2xl font-bold text-[#C25E30]">₹41.6L</p>
-                  </div>
+
+          <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: "0.12s" }}>
+            <div className="relative">
+              <div className="rounded-3xl overflow-hidden card-premium">
+                <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBob21lJTIwY29uc3RydWN0aW9uJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc4NTczODIyNXww&ixlib=rb-4.1.0&q=85"
+                  alt="Modern home" className="w-full h-[360px] lg:h-[460px] object-cover" />
+              </div>
+              <div className="absolute -bottom-6 -left-4 sm:left-6 card-premium rounded-2xl p-5 w-[230px]">
+                <p className="text-[11px] uppercase tracking-wider text-slate-400">Health Score</p>
+                <div className="flex items-end gap-1 mt-1">
+                  <span className="font-display text-4xl font-extrabold text-slate-900">82</span>
+                  <span className="text-slate-300 font-display font-bold mb-1">/100</span>
                 </div>
+                <div className="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-[#C25E30] rounded-full" style={{ width: "82%" }} />
+                </div>
+              </div>
+              <div className="absolute -top-4 -right-2 sm:right-6 card-premium rounded-2xl p-4">
+                <p className="text-[11px] uppercase tracking-wider text-slate-400">Potential Savings</p>
+                <p className="font-display text-2xl font-extrabold text-[#C25E30] flex items-center"><IndianRupee className="h-4 w-4" />4.2L</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="max-w-7xl mx-auto px-6 py-16 border-t border-slate-200">
-        <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold text-slate-900 max-w-2xl">
-          Everything you need to keep your build on track.
-        </h2>
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {features.map((f) => (
-            <div key={f.title} data-testid={`feature-${f.title}`}
-              className="bg-white border border-slate-200/80 shadow-sm p-6 hover:-translate-y-1 hover:shadow-md hover:border-slate-300 transition-transform duration-200">
-              <div className="h-11 w-11 bg-[#C25E30]/10 flex items-center justify-center mb-4">
-                <f.icon className="h-6 w-6 text-[#C25E30]" strokeWidth={1.5} />
+      {/* HOW IT WORKS */}
+      <section id="how" className="max-w-7xl mx-auto px-6 py-20 lg:py-28">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">How it works</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+            From plans to peace of mind in four steps.
+          </h2>
+        </div>
+        <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {steps.map((s) => (
+            <div key={s.n} data-testid={`step-${s.n}`}
+              className="card-premium rounded-2xl p-7 hover:-translate-y-1.5 transition-transform duration-300">
+              <div className="flex items-center justify-between">
+                <div className="h-12 w-12 rounded-xl bg-[#C25E30]/10 flex items-center justify-center">
+                  <s.icon className="h-6 w-6 text-[#C25E30]" strokeWidth={1.5} />
+                </div>
+                <span className="font-display text-4xl font-extrabold text-slate-100">{s.n}</span>
               </div>
-              <h3 className="font-display text-lg font-bold text-slate-900">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.desc}</p>
+              <h3 className="mt-6 font-display text-lg font-bold text-slate-900">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* WHY BUILDGUARD */}
+      <section id="why" className="relative">
+        <div className="absolute inset-0 soft-grid opacity-70" />
+        <div className="relative max-w-7xl mx-auto px-6 py-20 lg:py-28">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+            <div className="lg:col-span-4">
+              <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">Why BuildGuard</p>
+              <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+                Advice that's always on your side.
+              </h2>
+              <p className="mt-5 text-slate-600 leading-relaxed">
+                We combine AI-powered project analysis with independent human expertise — so you make expensive decisions with clarity, not guesswork.
+              </p>
+              <Button onClick={startLogin} data-testid="why-cta"
+                className="mt-8 bg-slate-900 hover:bg-[#C25E30] text-white rounded-xl h-12 px-7 transition-colors">
+                Start free <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+              </Button>
+            </div>
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {usps.map((u) => (
+                <div key={u.title} className="card-premium rounded-2xl p-6 flex gap-4">
+                  <div className="h-10 w-10 shrink-0 rounded-lg bg-[#C25E30]/10 flex items-center justify-center">
+                    <u.icon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.6} />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-slate-900">{u.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{u.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* TESTIMONIALS */}
+      <section id="testimonials" className="max-w-7xl mx-auto px-6 py-20 lg:py-28">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">Homeowners trust us</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+            Real confidence, real savings.
+          </h2>
+        </div>
+        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {testimonials.map((t) => (
+            <div key={t.name} className="card-premium rounded-2xl p-7 flex flex-col">
+              <Quote className="h-7 w-7 text-[#C25E30]/30" strokeWidth={1.5} />
+              <div className="flex gap-0.5 mt-4">
+                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-[#C25E30] text-[#C25E30]" />)}
+              </div>
+              <p className="mt-4 text-slate-700 leading-relaxed flex-1">"{t.quote}"</p>
+              <div className="mt-6 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold text-sm">{t.initials}</div>
+                <div>
+                  <p className="font-semibold text-slate-900 text-sm">{t.name}</p>
+                  <p className="text-xs text-slate-500">{t.role}</p>
+                </div>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
       {/* CTA */}
-      <section className="max-w-7xl mx-auto px-6 pb-24">
-        <div className="relative border border-slate-200 overflow-hidden">
+      <section id="cta" className="max-w-7xl mx-auto px-6 pb-20 lg:pb-28">
+        <div className="relative rounded-3xl overflow-hidden">
           <img src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85"
-            alt="Premium home" className="w-full h-[340px] object-cover" />
-          <div className="absolute inset-0 bg-slate-900/55" />
+            alt="Premium home" className="w-full h-[380px] object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-900/85 via-slate-900/70 to-slate-900/30" />
           <div className="absolute inset-0 flex flex-col justify-center px-8 lg:px-16 max-w-2xl">
             <h2 className="font-display text-3xl lg:text-4xl tracking-tight font-extrabold text-white">
-              Book a consultation with our experts.
+              Your dream home deserves a second opinion.
             </h2>
             <p className="mt-4 text-white/85 leading-relaxed">
-              Online or on-site. Get a human expert to walk through your report and your next moves.
+              Get your AI Construction Health Report free, and book an independent expert whenever you need one.
             </p>
-            <div className="mt-6">
-              <Button onClick={login} data-testid="cta-book-button"
-                className="bg-[#C25E30] hover:bg-white hover:text-slate-900 text-white rounded-none h-12 px-8 transition-colors">
-                Start now <CalendarCheck className="ml-2 h-4 w-4" strokeWidth={1.75} />
+            <div className="mt-7 flex flex-col sm:flex-row gap-3">
+              <Button onClick={startLogin} data-testid="cta-primary"
+                className="bg-[#C25E30] hover:bg-white hover:text-slate-900 text-white rounded-xl h-12 px-7 transition-colors">
+                Get My Construction Health Report
+              </Button>
+              <Button onClick={startLogin} data-testid="cta-secondary" variant="outline"
+                className="rounded-xl h-12 px-7 bg-transparent text-white border-white/40 hover:bg-white hover:text-slate-900 transition-colors">
+                Book Expert Consultation
               </Button>
             </div>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 py-8">
-        <div className="max-w-7xl mx-auto px-6 text-sm text-slate-400">© 2026 BuildGuard. Build smart, build safe.</div>
-      </footer>
+      {/* FAQ */}
+      <section id="faq" className="max-w-3xl mx-auto px-6 pb-24">
+        <div className="text-center">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">FAQ</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">
+            Questions, answered.
+          </h2>
+        </div>
+        <Accordion type="single" collapsible className="mt-10">
+          {faqs.map(([q, a], i) => (
+            <AccordionItem key={i} value={`faq-${i}`} data-testid={`faq-${i}`} className="border-slate-200">
+              <AccordionTrigger className="text-left font-semibold text-slate-900 hover:no-underline hover:text-[#C25E30]">{q}</AccordionTrigger>
+              <AccordionContent className="text-slate-600 leading-relaxed">{a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+
+      <Footer />
     </div>
   );
 }

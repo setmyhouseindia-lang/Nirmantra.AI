@@ -115,6 +115,12 @@ class ChatRequest(BaseModel):
     project_id: str
     message: str
 
+class ContactCreate(BaseModel):
+    name: str
+    email: str
+    phone: Optional[str] = ""
+    message: str
+
 # ----------------------- Auth -----------------------
 async def get_current_user(request: Request, authorization: Optional[str] = Header(None)):
     token = request.cookies.get("session_token")
@@ -398,6 +404,12 @@ async def create_consultation(body: ConsultationCreate, user=Depends(get_current
 @api_router.get("/consultations")
 async def list_consultations(user=Depends(get_current_user)):
     return await db.consultations.find({"user_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+@api_router.post("/contact")
+async def create_contact(body: ContactCreate):
+    doc = {"id": str(uuid.uuid4()), **body.model_dump(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.contacts.insert_one(doc)
+    return {"ok": True}
 
 @api_router.get("/")
 async def root():

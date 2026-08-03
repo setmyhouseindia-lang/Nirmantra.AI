@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api, { API } from "@/lib/api";
 import Navbar from "@/components/Navbar";
@@ -16,21 +16,27 @@ import { format } from "date-fns";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Loader2, Sparkles, TrendingDown, AlertTriangle, ListChecks, Upload, FileText, Image as ImageIcon,
-  Trash2, Send, CalendarIcon, ArrowLeft, IndianRupee, Bot, User as UserIcon, FileSpreadsheet
+  Trash2, Send, CalendarIcon, ArrowLeft, IndianRupee, Bot, User as UserIcon, FileSpreadsheet,
+  Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard
 } from "lucide-react";
 
 const COLORS = ["#C25E30", "#0F172A", "#475569", "#94A3B8", "#CBD5E1", "#E2A78C", "#7C3F22"];
 const fmt = (n) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
+const compactINR = (n) => n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : fmt(n);
 const sevColor = { high: "bg-red-50 text-red-700 border-red-200", medium: "bg-amber-50 text-amber-700 border-amber-200", low: "bg-slate-50 text-slate-600 border-slate-200" };
+const CARD = "card-premium rounded-2xl";
 
 export default function ProjectDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
+  const [docs, setDocs] = useState([]);
+  const [consultations, setConsultations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [tab, setTab] = useState("overview");
 
-  const loadProject = async () => {
+  const loadProject = useCallback(async () => {
     try {
       const res = await api.get(`/projects/${id}`);
       setProject(res.data);
@@ -40,8 +46,15 @@ export default function ProjectDetail() {
     } finally {
       setLoading(false);
     }
-  };
-  useEffect(() => { loadProject(); }, [id]);
+  }, [id, navigate]);
+
+  const refreshMeta = useCallback(async () => {
+    const [d, c] = await Promise.all([api.get(`/projects/${id}/documents`), api.get("/consultations")]);
+    setDocs(d.data);
+    setConsultations(c.data.filter((x) => x.project_id === id));
+  }, [id]);
+
+  useEffect(() => { loadProject(); refreshMeta(); }, [loadProject, refreshMeta]);
 
   const generateReport = async () => {
     setGenerating(true);
@@ -56,57 +69,187 @@ export default function ProjectDetail() {
     }
   };
 
-  if (loading) return <div className="min-h-screen bg-[#FAFAFA]"><Navbar /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#C25E30]" /></div></div>;
+  if (loading) return <div className="min-h-screen bg-[#FBFAF9]"><Navbar /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#C25E30]" /></div></div>;
 
   const report = project.report;
+  const tabs = [["overview", "Overview"], ["report", "Health Report"], ["documents", "Documents"], ["chat", "AI Advisor"], ["consult", "Consultation"]];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA]">
+    <div className="min-h-screen bg-[#FBFAF9]">
       <Navbar />
       <main className="max-w-7xl mx-auto px-6 py-8">
         <button onClick={() => navigate("/dashboard")} data-testid="back-button"
           className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#C25E30] transition-colors mb-5">
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} /> Back to projects
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} /> Back to dashboard
         </button>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h1 className="font-display text-3xl lg:text-4xl tracking-tighter font-extrabold text-slate-900">{project.name}</h1>
-            <p className="mt-2 text-slate-500">{project.city} · {project.plot_area} {project.plot_unit} · {project.floors} floor(s) · Budget {fmt(project.budget)}</p>
+            <p className="mt-2 text-slate-500">{project.city} · {project.plot_area} {project.plot_unit} · {project.floors} floor(s) · Budget {compactINR(project.budget)}</p>
           </div>
+          {report && <span className="text-sm font-bold px-3 py-1.5 rounded-full bg-[#C25E30]/10 text-[#C25E30] w-fit">Health {report.overall_score}/100</span>}
         </div>
 
-        <Tabs defaultValue="report">
-          <TabsList className="rounded-none bg-white border border-slate-200 p-0 h-auto">
-            {[["report", "Health Report"], ["documents", "Documents"], ["chat", "AI Advisor"], ["consult", "Consultation"]].map(([v, l]) => (
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="rounded-xl bg-white border border-slate-200 p-1 h-auto flex-wrap">
+            {tabs.map(([v, l]) => (
               <TabsTrigger key={v} value={v} data-testid={`tab-${v}`}
-                className="rounded-none data-[state=active]:bg-[#C25E30] data-[state=active]:text-white px-5 py-2.5 text-sm">
+                className="rounded-lg data-[state=active]:bg-[#C25E30] data-[state=active]:text-white px-4 py-2 text-sm transition-colors">
                 {l}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          {/* REPORT */}
-          <TabsContent value="report" className="mt-6">
-            {!report ? (
-              <div className="border border-dashed border-slate-300 bg-white p-16 text-center" data-testid="no-report">
-                <Sparkles className="h-10 w-10 text-[#C25E30] mx-auto mb-4" strokeWidth={1.25} />
-                <h3 className="font-display text-xl font-bold text-slate-900">Generate your Construction Health Report</h3>
-                <p className="mt-2 text-slate-500 max-w-md mx-auto">Our AI will analyze your project details and uploaded documents to score your build, estimate cost, and flag risks.</p>
-                <Button data-testid="generate-report-button" onClick={generateReport} disabled={generating}
-                  className="mt-6 bg-[#C25E30] hover:bg-slate-900 text-white rounded-none h-11 px-6 transition-colors">
-                  {generating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing…</> : <><Sparkles className="mr-2 h-4 w-4" /> Generate Report</>}
-                </Button>
-              </div>
-            ) : (
-              <ReportView report={report} onRegenerate={generateReport} generating={generating} />
-            )}
+          <TabsContent value="overview" className="mt-6">
+            <OverviewTab project={project} docs={docs} consultations={consultations} onGenerate={() => setTab("report")} onBook={() => setTab("consult")} />
           </TabsContent>
 
-          <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} /></TabsContent>
+          <TabsContent value="report" className="mt-6">
+            {!report ? (
+              <div className={`${CARD} p-16 text-center`} data-testid="no-report">
+                <Sparkles className="h-10 w-10 text-[#C25E30] mx-auto mb-4" strokeWidth={1.25} />
+                <h3 className="font-display text-xl font-bold text-slate-900">Generate your Construction Health Report</h3>
+                <p className="mt-2 text-slate-500 max-w-md mx-auto">Our AI analyses your project details and uploaded documents to score your build, estimate cost, and flag risks.</p>
+                <Button data-testid="generate-report-button" onClick={generateReport} disabled={generating}
+                  className="mt-6 bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-11 px-6 transition-colors">
+                  {generating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analysing…</> : <><Sparkles className="mr-2 h-4 w-4" /> Generate Report</>}
+                </Button>
+              </div>
+            ) : <ReportView report={report} onRegenerate={generateReport} generating={generating} />}
+          </TabsContent>
+
+          <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} docs={docs} onChange={refreshMeta} /></TabsContent>
           <TabsContent value="chat" className="mt-6"><ChatTab projectId={id} /></TabsContent>
-          <TabsContent value="consult" className="mt-6"><ConsultTab projectId={id} /></TabsContent>
+          <TabsContent value="consult" className="mt-6"><ConsultTab projectId={id} onBooked={refreshMeta} /></TabsContent>
         </Tabs>
       </main>
+    </div>
+  );
+}
+
+function OverviewTab({ project, docs, consultations, onGenerate, onBook }) {
+  const report = project.report;
+  const savings = report ? (report.optimizations || []).reduce((a, o) => a + (o.potential_saving_inr || 0), 0) : 0;
+  const latestConsult = consultations[0];
+  const scoreColor = !report ? "#94A3B8" : report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#C25E30" : "#dc2626";
+
+  const timeline = [
+    { label: "Project created", date: project.created_at, done: true },
+    { label: "Documents uploaded", date: docs[0]?.created_at, done: docs.length > 0, hint: `${docs.length} file(s)` },
+    { label: "Health Report generated", date: report?.generated_at, done: !!report },
+    { label: "Expert consultation", date: latestConsult?.preferred_date, done: !!latestConsult, hint: latestConsult ? `${latestConsult.mode} · ${latestConsult.status}` : "Not booked" },
+  ];
+
+  const tiles = [
+    { icon: Gauge, label: "Construction Health Score", value: report ? `${report.overall_score}/100` : "—", sub: report?.score_label || "Generate report", color: scoreColor },
+    { icon: IndianRupee, label: "Estimated Construction Cost", value: report ? compactINR(report.estimated_cost?.total_inr) : "—", sub: report ? `≈ ${fmt(report.estimated_cost?.per_sqft_inr)}/sqft` : "—" },
+    { icon: TrendingDown, label: "Potential Cost Optimisation", value: report ? compactINR(savings) : "—", sub: report ? `${(report.optimizations || []).length} opportunities` : "—", color: "#16a34a" },
+    { icon: FileText, label: "Uploaded Documents", value: docs.length, sub: "floor plans, BOQ, quotes" },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* KPI tiles */}
+      <div className="lg:col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {tiles.map((t) => (
+          <div key={t.label} data-testid={`overview-${t.label}`} className={`${CARD} p-6`}>
+            <div className="h-10 w-10 rounded-lg bg-[#C25E30]/10 flex items-center justify-center mb-4">
+              <t.icon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.6} />
+            </div>
+            <p className="font-display text-3xl font-extrabold tracking-tight" style={{ color: t.color || "#0F172A" }}>{t.value}</p>
+            <p className="mt-1 text-sm font-medium text-slate-700">{t.label}</p>
+            <p className="text-xs text-slate-400 mt-0.5">{t.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Timeline */}
+      <div className={`lg:col-span-5 ${CARD} p-7`}>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><Clock className="h-5 w-5 text-[#C25E30]" strokeWidth={1.75} /> Project Timeline</h3>
+        <div className="mt-6 relative pl-6">
+          <div className="absolute left-[7px] top-1 bottom-1 w-px bg-slate-200" />
+          {timeline.map((e, i) => (
+            <div key={i} className="relative pb-6 last:pb-0">
+              <span className={`absolute -left-6 top-0.5 h-3.5 w-3.5 rounded-full border-2 ${e.done ? "bg-[#C25E30] border-[#C25E30]" : "bg-white border-slate-300"}`} />
+              <p className={`text-sm font-semibold ${e.done ? "text-slate-900" : "text-slate-400"}`}>{e.label}</p>
+              <p className="text-xs text-slate-400">{e.done ? (e.date ? format(new Date(e.date), "PP") : "") : "Pending"}{e.hint ? ` · ${e.hint}` : ""}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* AI Insights */}
+      <div className={`lg:col-span-7 ${CARD} p-7`}>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#C25E30]" strokeWidth={1.75} /> AI Insights</h3>
+        {report ? (
+          <>
+            <p className="mt-4 text-sm text-slate-600 leading-relaxed">{report.summary}</p>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Top opportunity</p>
+                {(report.optimizations || []).slice(0, 1).map((o, i) => (
+                  <div key={i} className="border-l-2 border-emerald-500 pl-3">
+                    <p className="text-sm font-semibold text-slate-800">{o.title}</p>
+                    {o.potential_saving_inr > 0 && <p className="text-xs text-emerald-600 font-bold">Save {fmt(o.potential_saving_inr)}</p>}
+                  </div>
+                ))}
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Top risk</p>
+                {(report.risks || []).slice(0, 1).map((r, i) => (
+                  <div key={i} className="border-l-2 border-red-500 pl-3">
+                    <p className="text-sm font-semibold text-slate-800">{r.title}</p>
+                    <p className="text-xs text-slate-500 capitalize">{r.severity} severity</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="mt-4">
+            <p className="text-sm text-slate-500">No report yet. Generate your Construction Health Report to unlock AI insights.</p>
+            <Button data-testid="overview-generate-cta" onClick={onGenerate} className="mt-4 bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl transition-colors">
+              <Sparkles className="mr-2 h-4 w-4" /> Generate Report
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Upcoming tasks */}
+      <div className={`lg:col-span-7 ${CARD} p-7`}>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><ListChecks className="h-5 w-5 text-[#C25E30]" strokeWidth={1.75} /> Upcoming Tasks</h3>
+        {report && (report.next_steps || []).length ? (
+          <div className="mt-4 space-y-3">
+            {(report.next_steps || []).slice(0, 5).map((s, i) => (
+              <div key={i} className="flex items-start gap-3">
+                <CircleDot className="h-4 w-4 text-[#C25E30] mt-0.5 shrink-0" strokeWidth={1.75} />
+                <p className="text-sm text-slate-700 leading-relaxed">{s}</p>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-4 text-sm text-slate-500">Recommended next steps will appear here after you generate your report.</p>}
+      </div>
+
+      {/* Consultation status */}
+      <div className={`lg:col-span-5 ${CARD} p-7 flex flex-col`}>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><CalendarIcon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.75} /> Consultation Status</h3>
+        {latestConsult ? (
+          <div className="mt-4">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <CheckCircle2 className="h-3.5 w-3.5" /> {latestConsult.status}
+            </span>
+            <p className="mt-3 text-sm text-slate-600 capitalize">{latestConsult.mode} consultation</p>
+            <p className="text-sm text-slate-500">Preferred: {format(new Date(latestConsult.preferred_date), "PPP")}</p>
+          </div>
+        ) : (
+          <div className="mt-4 flex-1 flex flex-col">
+            <p className="text-sm text-slate-500">No consultation booked yet. Talk to an independent expert about your project.</p>
+            <Button data-testid="overview-book-cta" onClick={onBook} variant="outline" className="mt-4 rounded-xl border-slate-300 hover:border-[#C25E30] hover:text-[#C25E30] transition-colors w-fit">
+              Book Consultation
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -115,32 +258,29 @@ function ReportView({ report, onRegenerate, generating }) {
   const scoreColor = report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#C25E30" : "#dc2626";
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      {/* Score - top left North Star */}
-      <div className="lg:col-span-4 bg-white border border-slate-200/80 shadow-sm p-8 flex flex-col" data-testid="report-score">
+      <div className={`lg:col-span-4 ${CARD} p-8 flex flex-col`} data-testid="report-score">
         <p className="text-xs uppercase tracking-wide text-slate-500">Overall Health Score</p>
         <div className="flex items-end gap-2 mt-3">
           <span className="font-display text-6xl font-extrabold tracking-tighter" style={{ color: scoreColor }}>{report.overall_score}</span>
           <span className="text-2xl text-slate-300 font-display font-bold mb-1">/100</span>
         </div>
-        <span className="mt-2 inline-block w-fit text-sm font-semibold px-3 py-1 border" style={{ color: scoreColor, borderColor: scoreColor + "55" }}>{report.score_label}</span>
+        <span className="mt-2 inline-block w-fit text-sm font-semibold px-3 py-1 rounded-full border" style={{ color: scoreColor, borderColor: scoreColor + "55" }}>{report.score_label}</span>
         <Progress value={report.overall_score} className="mt-4 h-2" />
         <p className="mt-5 text-sm leading-relaxed text-slate-600">{report.summary}</p>
         <Button data-testid="regenerate-report-button" onClick={onRegenerate} disabled={generating} variant="outline"
-          className="mt-auto rounded-none border-slate-300 hover:border-[#C25E30] hover:text-[#C25E30]">
+          className="mt-auto rounded-xl border-slate-300 hover:border-[#C25E30] hover:text-[#C25E30] transition-colors">
           {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="mr-2 h-4 w-4" /> Regenerate</>}
         </Button>
       </div>
 
-      {/* Cost */}
-      <div className="lg:col-span-4 bg-white border border-slate-200/80 shadow-sm p-8">
+      <div className={`lg:col-span-4 ${CARD} p-8`}>
         <p className="text-xs uppercase tracking-wide text-slate-500 flex items-center gap-1.5"><IndianRupee className="h-3.5 w-3.5" /> Estimated Construction Cost</p>
         <p className="font-display text-4xl font-extrabold tracking-tighter text-slate-900 mt-3">{fmt(report.estimated_cost?.total_inr)}</p>
         <p className="text-sm text-slate-500 mt-1">≈ {fmt(report.estimated_cost?.per_sqft_inr)} / sq ft</p>
         <p className="text-xs text-slate-400 mt-3 leading-relaxed">{report.estimated_cost?.basis}</p>
       </div>
 
-      {/* Breakdown pie */}
-      <div className="lg:col-span-4 bg-white border border-slate-200/80 shadow-sm p-8">
+      <div className={`lg:col-span-4 ${CARD} p-8`}>
         <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Cost Breakdown</p>
         <div className="h-[180px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -155,22 +295,21 @@ function ReportView({ report, onRegenerate, generating }) {
         <div className="mt-2 space-y-1">
           {(report.cost_breakdown || []).map((c, i) => (
             <div key={i} className="flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1.5 text-slate-600"><span className="h-2 w-2" style={{ background: COLORS[i % COLORS.length] }} />{c.category}</span>
+              <span className="flex items-center gap-1.5 text-slate-600"><span className="h-2 w-2 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />{c.category}</span>
               <span className="text-slate-400">{c.percent}%</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Optimizations */}
-      <div className="lg:col-span-6 bg-white border border-slate-200/80 shadow-sm p-8" data-testid="report-optimizations">
-        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><TrendingDown className="h-5 w-5 text-[#C25E30]" strokeWidth={1.75} /> Optimization Opportunities</h3>
+      <div className={`lg:col-span-6 ${CARD} p-8`} data-testid="report-optimizations">
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><TrendingDown className="h-5 w-5 text-emerald-600" strokeWidth={1.75} /> Optimization Opportunities</h3>
         <div className="mt-4 space-y-4">
           {(report.optimizations || []).map((o, i) => (
-            <div key={i} className="border-l-2 border-[#C25E30] pl-4">
+            <div key={i} className="border-l-2 border-emerald-500 pl-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-semibold text-slate-800 text-sm">{o.title}</p>
-                {o.potential_saving_inr > 0 && <span className="text-xs font-bold text-[#C25E30] whitespace-nowrap">Save {fmt(o.potential_saving_inr)}</span>}
+                {o.potential_saving_inr > 0 && <span className="text-xs font-bold text-emerald-600 whitespace-nowrap">Save {fmt(o.potential_saving_inr)}</span>}
               </div>
               <p className="text-sm text-slate-600 mt-1 leading-relaxed">{o.detail}</p>
             </div>
@@ -178,13 +317,12 @@ function ReportView({ report, onRegenerate, generating }) {
         </div>
       </div>
 
-      {/* Risks */}
-      <div className="lg:col-span-6 bg-white border border-slate-200/80 shadow-sm p-8" data-testid="report-risks">
+      <div className={`lg:col-span-6 ${CARD} p-8`} data-testid="report-risks">
         <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-600" strokeWidth={1.75} /> Identified Risks</h3>
         <div className="mt-4 space-y-3">
           {(report.risks || []).map((r, i) => (
             <div key={i} className="flex items-start gap-3">
-              <span className={`text-[10px] uppercase font-bold px-2 py-0.5 border ${sevColor[r.severity] || sevColor.low}`}>{r.severity}</span>
+              <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${sevColor[r.severity] || sevColor.low}`}>{r.severity}</span>
               <div>
                 <p className="font-semibold text-slate-800 text-sm">{r.title}</p>
                 <p className="text-sm text-slate-600 leading-relaxed">{r.detail}</p>
@@ -194,8 +332,7 @@ function ReportView({ report, onRegenerate, generating }) {
         </div>
       </div>
 
-      {/* Next steps */}
-      <div className="lg:col-span-12 bg-slate-900 text-white p-8" data-testid="report-next-steps">
+      <div className="lg:col-span-12 bg-slate-900 rounded-2xl text-white p-8" data-testid="report-next-steps">
         <h3 className="font-display text-lg font-bold flex items-center gap-2"><ListChecks className="h-5 w-5 text-[#E2A78C]" strokeWidth={1.75} /> Recommended Next Steps</h3>
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
           {(report.next_steps || []).map((s, i) => (
@@ -210,17 +347,10 @@ function ReportView({ report, onRegenerate, generating }) {
   );
 }
 
-function DocumentsTab({ projectId }) {
-  const [docs, setDocs] = useState([]);
+function DocumentsTab({ projectId, docs, onChange }) {
   const [category, setCategory] = useState("floor_plan");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef();
-
-  const load = async () => {
-    const res = await api.get(`/projects/${projectId}/documents`);
-    setDocs(res.data);
-  };
-  useEffect(() => { load(); }, [projectId]);
 
   const onUpload = async (e) => {
     const file = e.target.files[0];
@@ -232,7 +362,7 @@ function DocumentsTab({ projectId }) {
       fd.append("category", category);
       await api.post(`/projects/${projectId}/documents`, fd, { headers: { "Content-Type": "multipart/form-data" } });
       toast.success("Document uploaded");
-      load();
+      onChange();
     } catch {
       toast.error("Upload failed");
     } finally {
@@ -244,19 +374,19 @@ function DocumentsTab({ projectId }) {
   const del = async (docId) => {
     await api.delete(`/documents/${docId}`);
     toast.success("Document removed");
-    load();
+    onChange();
   };
 
-  const iconFor = (ct) => ct?.includes("image") ? ImageIcon : ct?.includes("sheet") || ct?.includes("csv") || ct?.includes("excel") ? FileSpreadsheet : FileText;
+  const iconFor = (ct) => ct?.includes("image") ? ImageIcon : (ct?.includes("sheet") || ct?.includes("csv") || ct?.includes("excel")) ? FileSpreadsheet : FileText;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-1 bg-white border border-slate-200/80 shadow-sm p-6 h-fit">
+      <div className={`lg:col-span-1 ${CARD} p-6 h-fit`}>
         <h3 className="font-display text-lg font-bold text-slate-900">Upload Document</h3>
         <p className="text-sm text-slate-500 mt-1">PDF, images, Excel or CSV.</p>
         <Label className="mt-4 block">Category</Label>
         <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger data-testid="doc-category-select" className="rounded-none mt-1.5"><SelectValue /></SelectTrigger>
+          <SelectTrigger data-testid="doc-category-select" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="floor_plan">Floor Plan</SelectItem>
             <SelectItem value="boq">BOQ</SelectItem>
@@ -269,25 +399,27 @@ function DocumentsTab({ projectId }) {
         <input ref={fileRef} type="file" data-testid="file-input" onChange={onUpload}
           accept=".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.xls,.txt" className="hidden" />
         <Button data-testid="upload-button" onClick={() => fileRef.current?.click()} disabled={uploading}
-          className="mt-4 w-full bg-[#C25E30] hover:bg-slate-900 text-white rounded-none transition-colors">
+          className="mt-4 w-full bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl transition-colors">
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Upload className="mr-2 h-4 w-4" /> Choose file</>}
         </Button>
       </div>
 
       <div className="lg:col-span-2">
         {docs.length === 0 ? (
-          <div className="border border-dashed border-slate-300 bg-white p-16 text-center h-full flex flex-col items-center justify-center" data-testid="docs-empty">
+          <div className={`${CARD} p-16 text-center h-full flex flex-col items-center justify-center`} data-testid="docs-empty">
             <FileText className="h-10 w-10 text-slate-300 mb-3" strokeWidth={1.25} />
             <p className="text-slate-500">No documents uploaded yet.</p>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200/80 shadow-sm divide-y divide-slate-100">
+          <div className={`${CARD} divide-y divide-slate-100 overflow-hidden`}>
             {docs.map((d) => {
               const Icon = iconFor(d.content_type);
               return (
                 <div key={d.id} data-testid={`doc-row-${d.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-slate-50 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
-                    <Icon className="h-5 w-5 text-[#C25E30] shrink-0" strokeWidth={1.5} />
+                    <div className="h-9 w-9 rounded-lg bg-[#C25E30]/10 flex items-center justify-center shrink-0">
+                      <Icon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.5} />
+                    </div>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-800 truncate">{d.original_filename}</p>
                       <p className="text-xs text-slate-400 uppercase tracking-wide">{d.category.replace("_", " ")}</p>
@@ -296,7 +428,7 @@ function DocumentsTab({ projectId }) {
                   <div className="flex items-center gap-1 shrink-0">
                     <a href={`${API}/documents/${d.id}/download`} target="_blank" rel="noreferrer"
                       className="text-xs text-slate-500 hover:text-[#C25E30] px-3 transition-colors">View</a>
-                    <Button variant="ghost" size="sm" data-testid={`delete-doc-${d.id}`} onClick={() => del(d.id)} className="text-slate-400 hover:text-red-600">
+                    <Button variant="ghost" size="sm" data-testid={`delete-doc-${d.id}`} onClick={() => del(d.id)} className="text-slate-400 hover:text-red-600 rounded-lg">
                       <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </Button>
                   </div>
@@ -316,13 +448,8 @@ function ChatTab({ projectId }) {
   const [streaming, setStreaming] = useState(false);
   const scrollRef = useRef();
 
-  useEffect(() => {
-    api.get(`/projects/${projectId}/chat`).then((res) => setMessages(res.data));
-  }, [projectId]);
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages]);
+  useEffect(() => { api.get(`/projects/${projectId}/chat`).then((res) => setMessages(res.data)); }, [projectId]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages]);
 
   const send = async () => {
     const text = input.trim();
@@ -332,9 +459,7 @@ function ChatTab({ projectId }) {
     setStreaming(true);
     try {
       const resp = await fetch(`${API}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
         body: JSON.stringify({ project_id: projectId, message: text }),
       });
       const reader = resp.body.getReader();
@@ -366,21 +491,23 @@ function ChatTab({ projectId }) {
   };
 
   return (
-    <div className="bg-white border border-slate-200/80 shadow-sm flex flex-col h-[560px]">
+    <div className={`${CARD} flex flex-col h-[560px] overflow-hidden`}>
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-5">
         {messages.length === 0 && (
           <div className="text-center py-16">
-            <Bot className="h-10 w-10 text-[#C25E30] mx-auto mb-3" strokeWidth={1.25} />
+            <div className="h-12 w-12 rounded-2xl bg-[#C25E30]/10 flex items-center justify-center mx-auto mb-3">
+              <Bot className="h-6 w-6 text-[#C25E30]" strokeWidth={1.5} />
+            </div>
             <p className="font-display font-bold text-slate-900">Ask BuildGuard's AI Advisor</p>
             <p className="text-sm text-slate-500 mt-1">e.g. "How can I reduce my foundation cost?"</p>
           </div>
         )}
         {messages.map((m, i) => (
           <div key={i} data-testid={`chat-msg-${m.role}`} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
-            <div className={`h-8 w-8 shrink-0 flex items-center justify-center ${m.role === "user" ? "bg-slate-900" : "bg-[#C25E30]"}`}>
+            <div className={`h-8 w-8 shrink-0 rounded-lg flex items-center justify-center ${m.role === "user" ? "bg-slate-900" : "bg-[#C25E30]"}`}>
               {m.role === "user" ? <UserIcon className="h-4 w-4 text-white" strokeWidth={1.75} /> : <Bot className="h-4 w-4 text-white" strokeWidth={1.75} />}
             </div>
-            <div className={`max-w-[75%] px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-800"}`}>
+            <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-slate-900 text-white rounded-tr-sm" : "bg-slate-100 text-slate-800 rounded-tl-sm"}`}>
               {m.content || <Loader2 className="h-4 w-4 animate-spin" />}
             </div>
           </div>
@@ -388,9 +515,9 @@ function ChatTab({ projectId }) {
       </div>
       <div className="border-t border-slate-200 p-4 flex gap-3">
         <Input data-testid="chat-input" value={input} onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Type your question…" className="rounded-none" />
+          onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Type your question…" className="rounded-xl" />
         <Button data-testid="chat-send-button" onClick={send} disabled={streaming}
-          className="bg-[#C25E30] hover:bg-slate-900 text-white rounded-none transition-colors">
+          className="bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl transition-colors">
           <Send className="h-4 w-4" strokeWidth={1.75} />
         </Button>
       </div>
@@ -398,7 +525,7 @@ function ChatTab({ projectId }) {
   );
 }
 
-function ConsultTab({ projectId }) {
+function ConsultTab({ projectId, onBooked }) {
   const [mode, setMode] = useState("online");
   const [date, setDate] = useState();
   const [phone, setPhone] = useState("");
@@ -410,10 +537,9 @@ function ConsultTab({ projectId }) {
     if (!date || !phone) { toast.error("Please select a date and enter your phone"); return; }
     setSaving(true);
     try {
-      await api.post("/consultations", {
-        project_id: projectId, mode, preferred_date: format(date, "yyyy-MM-dd"), phone, message,
-      });
+      await api.post("/consultations", { project_id: projectId, mode, preferred_date: format(date, "yyyy-MM-dd"), phone, message });
       setDone(true);
+      onBooked && onBooked();
       toast.success("Consultation requested! We'll reach out soon.");
     } catch {
       toast.error("Failed to book. Try again.");
@@ -423,32 +549,34 @@ function ConsultTab({ projectId }) {
   };
 
   if (done) return (
-    <div className="border border-slate-200 bg-white p-16 text-center" data-testid="consult-success">
-      <CalendarIcon className="h-10 w-10 text-[#C25E30] mx-auto mb-4" strokeWidth={1.25} />
+    <div className={`${CARD} p-16 text-center`} data-testid="consult-success">
+      <div className="h-14 w-14 rounded-2xl bg-[#C25E30]/10 flex items-center justify-center mx-auto mb-4">
+        <CheckCircle2 className="h-7 w-7 text-[#C25E30]" strokeWidth={1.5} />
+      </div>
       <h3 className="font-display text-xl font-bold text-slate-900">Request received</h3>
       <p className="mt-2 text-slate-500">Our expert will contact you on {phone} to confirm your {mode} consultation.</p>
-      <Button variant="outline" className="mt-6 rounded-none" onClick={() => setDone(false)} data-testid="book-another-button">Book another</Button>
+      <Button variant="outline" className="mt-6 rounded-xl" onClick={() => setDone(false)} data-testid="book-another-button">Book another</Button>
     </div>
   );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="relative border border-slate-200 overflow-hidden min-h-[300px] hidden lg:block">
+      <div className="relative rounded-2xl overflow-hidden min-h-[300px] hidden lg:block">
         <img src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85"
           alt="Consultation" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-slate-900/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-slate-900/20" />
         <div className="absolute bottom-0 p-8">
           <h3 className="font-display text-2xl font-extrabold text-white tracking-tight">Talk to a real expert.</h3>
           <p className="text-white/85 mt-2 text-sm leading-relaxed max-w-sm">Book an online call or an on-site visit to review your report and construction plan.</p>
         </div>
       </div>
-      <div className="bg-white border border-slate-200/80 shadow-sm p-8">
+      <div className={`${CARD} p-8`}>
         <h3 className="font-display text-xl font-bold text-slate-900">Book a Consultation</h3>
         <div className="mt-6 space-y-5">
           <div>
             <Label>Consultation mode</Label>
             <Select value={mode} onValueChange={setMode}>
-              <SelectTrigger data-testid="consult-mode-select" className="rounded-none mt-1.5"><SelectValue /></SelectTrigger>
+              <SelectTrigger data-testid="consult-mode-select" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="online">Online (Video call)</SelectItem>
                 <SelectItem value="site">On-site visit</SelectItem>
@@ -459,26 +587,26 @@ function ConsultTab({ projectId }) {
             <Label>Preferred date</Label>
             <Popover>
               <PopoverTrigger asChild>
-                <Button data-testid="consult-date-button" variant="outline" className="w-full justify-start rounded-none mt-1.5 font-normal">
+                <Button data-testid="consult-date-button" variant="outline" className="w-full justify-start rounded-xl mt-1.5 font-normal">
                   <CalendarIcon className="mr-2 h-4 w-4" strokeWidth={1.5} />
                   {date ? format(date, "PPP") : <span className="text-slate-400">Pick a date</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 rounded-none" align="start">
+              <PopoverContent className="w-auto p-0 rounded-xl" align="start">
                 <Calendar mode="single" selected={date} onSelect={setDate} disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))} />
               </PopoverContent>
             </Popover>
           </div>
           <div>
             <Label>Phone number</Label>
-            <Input data-testid="consult-phone" className="rounded-none mt-1.5" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Input data-testid="consult-phone" className="rounded-xl mt-1.5" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div>
             <Label>Message (optional)</Label>
-            <Textarea data-testid="consult-message" className="rounded-none mt-1.5" placeholder="What would you like to discuss?" value={message} onChange={(e) => setMessage(e.target.value)} />
+            <Textarea data-testid="consult-message" className="rounded-xl mt-1.5" placeholder="What would you like to discuss?" value={message} onChange={(e) => setMessage(e.target.value)} />
           </div>
           <Button data-testid="consult-submit-button" onClick={submit} disabled={saving}
-            className="w-full bg-[#C25E30] hover:bg-slate-900 text-white rounded-none h-11 transition-colors">
+            className="w-full bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-11 transition-colors">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Request Consultation"}
           </Button>
         </div>

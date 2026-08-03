@@ -221,3 +221,27 @@ class TestConsultations:
         r2 = auth_client.get(f"{BASE_URL}/api/consultations", timeout=15)
         assert r2.status_code == 200
         assert any(c["mode"] == "online" and c["phone"] == payload["phone"] for c in r2.json())
+
+
+# ------------------ Contact (NEW) ------------------
+class TestContact:
+    def test_contact_submit_no_auth(self, mongo):
+        payload = {
+            "name": "TEST Contact",
+            "email": f"TEST_{uuid.uuid4().hex[:6]}@example.com",
+            "phone": "+91 9000000000",
+            "message": "TEST contact message from automated tests",
+        }
+        r = requests.post(f"{BASE_URL}/api/contact", json=payload, timeout=15)
+        assert r.status_code == 200, r.text
+        assert r.json() == {"ok": True}
+        # Verify persisted
+        doc = mongo.contacts.find_one({"email": payload["email"]})
+        assert doc is not None
+        assert doc["name"] == payload["name"]
+        assert doc["message"] == payload["message"]
+        mongo.contacts.delete_one({"email": payload["email"]})
+
+    def test_contact_missing_field_422(self):
+        r = requests.post(f"{BASE_URL}/api/contact", json={"name": "x"}, timeout=15)
+        assert r.status_code == 422
