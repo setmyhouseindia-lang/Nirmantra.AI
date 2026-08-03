@@ -10,7 +10,7 @@ export const startLogin = () => {
 export default function Footer() {
   const cols = [
     { title: "Product", links: [["How it works", "/#how"], ["Why BuildGuard", "/#why"], ["FAQ", "/#faq"]] },
-    { title: "Company", links: [["Contact", "/contact"], ["Book Consultation", "/#cta"]] },
+    { title: "Company", links: [["About Us", "/about"], ["Contact", "/contact"], ["Book Consultation", "/#cta"]] },
     { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms & Conditions", "/terms"]] },
   ];
   return (
