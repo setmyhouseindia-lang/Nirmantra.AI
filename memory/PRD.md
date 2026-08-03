@@ -29,6 +29,7 @@ Premium SaaS web app for independent homeowners constructing houses in India. Cr
 - All 9 backend tests pass; AI report + chat verified with real Claude output; frontend e2e verified via screenshots
 
 ## Backlog / Future
+- Paid consultations (Stripe, emergentintegrations Flow B) added 2026-08-03: tiers online_30 ₹199 / online_60 ₹499 / onsite ₹1999; 2 fixed daily slots (12–1 PM, 4–5 PM) each bookable once/date; promo LAUNCH99→₹99 online-only; success → status paid_confirmed shown in Overview. Uses shared test key STRIPE_API_KEY=sk_test_emergent. NOTE: claimable Stripe sandbox is NOT available for India; to accept real payments the user must provide their own Stripe key (BYOK) with a registered business.
 - P1: Vision-based analysis of uploaded images (currently images noted by filename/category only; text docs fully analyzed)
 - P1: Email/SMS notification on consultation booking
 - P2: Report PDF export / share link
