@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+
+const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 export const startLogin = () => {
@@ -9,7 +10,7 @@ export const startLogin = () => {
 
 export default function Footer() {
   const cols = [
-    { title: "Product", links: [["How it works", "/#how"], ["Why BuildGuard", "/#why"], ["FAQ", "/#faq"]] },
+    { title: "Product", links: [["How it works", "/#how"], ["Why Nirmantra", "/#why"], ["FAQ", "/#faq"]] },
     { title: "Company", links: [["About Us", "/about"], ["Contact", "/contact"], ["Book Consultation", "/#cta"]] },
     { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms & Conditions", "/terms"]] },
   ];
@@ -17,15 +18,15 @@ export default function Footer() {
     <footer className="border-t border-slate-200 bg-white">
       <div className="max-w-7xl mx-auto px-6 py-14 grid grid-cols-2 md:grid-cols-5 gap-10">
         <div className="col-span-2">
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-9 bg-[#C25E30] rounded-xl flex items-center justify-center">
-              <ShieldCheck className="h-5 w-5 text-white" strokeWidth={1.75} />
-            </div>
-            <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">BuildGuard</span>
+          <div className="flex items-center gap-2.5">
+            <img src={LOGO} alt="Nirmantra.ai" className="h-10 w-10 rounded-xl object-cover" />
+            <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">Nirmantra<span className="text-[#0E9AA7]">.ai</span></span>
           </div>
-          <p className="mt-4 text-sm text-slate-500 leading-relaxed max-w-xs">
-            India's AI-Powered Construction Advisor for independent homeowners. Protect every rupee of your dream home.
+          <p className="mt-4 font-display font-bold text-slate-800">Intelligence for every foundation.</p>
+          <p className="mt-2 text-sm text-slate-500 leading-relaxed max-w-xs">
+            India's AI-powered construction advisory platform — helping owners build with confidence and protect every rupee.
           </p>
+          <a href="mailto:info@nirmantra.ai" className="mt-4 inline-block text-sm text-slate-600 hover:text-[#0E9AA7] transition-colors">info@nirmantra.ai</a>
         </div>
         {cols.map((c) => (
           <div key={c.title}>
@@ -34,9 +35,9 @@ export default function Footer() {
               {c.links.map(([label, href]) => (
                 <li key={label}>
                   {href.startsWith("/#") ? (
-                    <a href={href} className="text-sm text-slate-600 hover:text-[#C25E30] transition-colors">{label}</a>
+                    <a href={href} className="text-sm text-slate-600 hover:text-[#0E9AA7] transition-colors">{label}</a>
                   ) : (
-                    <Link to={href} className="text-sm text-slate-600 hover:text-[#C25E30] transition-colors">{label}</Link>
+                    <Link to={href} className="text-sm text-slate-600 hover:text-[#0E9AA7] transition-colors">{label}</Link>
                   )}
                 </li>
               ))}
@@ -46,7 +47,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-sm text-slate-400">© 2026 BuildGuard. All rights reserved.</p>
+          <p className="text-sm text-slate-400">© 2026 Nirmantra.ai. All rights reserved.</p>
           <p className="text-xs text-slate-400">Independent advisory — not a contractor or builder.</p>
         </div>
       </div>

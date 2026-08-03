@@ -14,7 +14,7 @@ export default function PaymentCancel() {
         <h1 className="font-display text-2xl font-bold text-slate-900">Payment cancelled</h1>
         <p className="mt-2 text-slate-500">No charge was made. You can book your consultation again anytime.</p>
         <Button data-testid="cancel-continue" onClick={() => navigate(projectId ? `/project/${projectId}` : "/dashboard")}
-          className="mt-6 bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl transition-colors">Back to project</Button>
+          className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">Back to project</Button>
       </div>
     </div>
   );

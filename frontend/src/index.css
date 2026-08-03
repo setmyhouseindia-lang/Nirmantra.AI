@@ -21,24 +21,24 @@ h1, h2, h3, h4, h5, .font-display {
 @layer base {
     :root {
         --background: 0 0% 100%;
-        --foreground: 222 47% 11%;
+        --foreground: 205 45% 12%;
         --card: 0 0% 100%;
-        --card-foreground: 222 47% 11%;
+        --card-foreground: 205 45% 12%;
         --popover: 0 0% 100%;
-        --popover-foreground: 222 47% 11%;
-        --primary: 20 60% 47%;
+        --popover-foreground: 205 45% 12%;
+        --primary: 187 84% 35%;
         --primary-foreground: 0 0% 100%;
-        --secondary: 210 40% 96%;
-        --secondary-foreground: 222 47% 11%;
-        --muted: 210 40% 96%;
-        --muted-foreground: 215 20% 45%;
-        --accent: 20 60% 47%;
+        --secondary: 200 40% 96%;
+        --secondary-foreground: 205 45% 12%;
+        --muted: 200 40% 96%;
+        --muted-foreground: 210 16% 46%;
+        --accent: 187 84% 35%;
         --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 51%;
         --destructive-foreground: 0 0% 100%;
-        --border: 214 32% 91%;
-        --input: 214 32% 91%;
-        --ring: 20 60% 47%;
+        --border: 210 28% 90%;
+        --input: 210 28% 90%;
+        --ring: 187 84% 35%;
         --radius: 0.85rem;
     }
 }
@@ -53,7 +53,7 @@ h1, h2, h3, h4, h5, .font-display {
 }
 
 ::selection {
-    background: #C25E30;
+    background: #0E9AA7;
     color: #fff;
 }
 
@@ -67,19 +67,20 @@ h1, h2, h3, h4, h5, .font-display {
 /* Premium subtle backgrounds */
 .hero-wash {
     background:
-        radial-gradient(60% 55% at 78% 8%, rgba(194, 94, 48, 0.10) 0%, rgba(194, 94, 48, 0) 60%),
-        radial-gradient(50% 40% at 10% 0%, rgba(15, 23, 42, 0.05) 0%, rgba(15, 23, 42, 0) 55%),
-        linear-gradient(180deg, #FFFFFF 0%, #FBFAF9 100%);
+        radial-gradient(58% 55% at 80% 6%, rgba(14, 154, 167, 0.12) 0%, rgba(14, 154, 167, 0) 60%),
+        radial-gradient(34% 30% at 62% 34%, rgba(235, 160, 91, 0.08) 0%, rgba(235, 160, 91, 0) 60%),
+        radial-gradient(50% 40% at 8% 0%, rgba(11, 27, 43, 0.05) 0%, rgba(11, 27, 43, 0) 55%),
+        linear-gradient(180deg, #FFFFFF 0%, #F6FAFB 100%);
 }
 .soft-grid {
-    background-image: linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(11,27,43,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(11,27,43,0.035) 1px, transparent 1px);
     background-size: 44px 44px;
 }
 .card-premium {
     background: #fff;
-    border: 1px solid rgba(226, 232, 240, 0.9);
-    box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -18px rgba(15,23,42,0.18);
+    border: 1px solid rgba(214, 226, 232, 0.9);
+    box-shadow: 0 1px 2px rgba(11,27,43,0.04), 0 8px 24px -18px rgba(11,27,43,0.20);
 }
 
 @keyframes fade-up {

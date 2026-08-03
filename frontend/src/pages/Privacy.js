@@ -2,7 +2,7 @@ import PublicNav from "@/components/PublicNav";
 import Footer from "@/components/Footer";
 
 const sections = [
-  ["Introduction", "BuildGuard (\"we\", \"us\") provides an AI-powered construction advisory platform for independent homeowners in India. This Privacy Policy explains how we collect, use and protect your information."],
+  ["Introduction", "Nirmantra.ai (\"we\", \"us\") provides an AI-powered construction advisory platform for independent homeowners in India. This Privacy Policy explains how we collect, use and protect your information."],
   ["Information We Collect", "We collect your name, email and profile picture via Google Sign-In, project details you enter (plot size, budget, city), documents you upload (floor plans, BOQs, quotations, soil reports, images) and consultation requests you submit."],
   ["How We Use Your Information", "We use your information to generate your Construction Health Report, provide AI advisory chat, connect you with expert advisors, and improve our services. Your documents are analysed solely to produce insights for your own project."],
   ["Document Security", "Your uploaded documents are stored securely and are accessible only to you through your authenticated account. We do not sell or share your project data with third parties."],

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Phone, MessageSquare, MapPin, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Phone, Mail, MessageSquare, MapPin, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
 
 const MSG_LIMIT = 160;
 
@@ -36,25 +36,34 @@ export default function Contact() {
       <PublicNav />
       <main className="max-w-6xl mx-auto px-6 py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-2 gap-12">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">Contact us</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Contact us</p>
           <h1 className="mt-3 font-display text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">Let's talk about your build.</h1>
           <p className="mt-5 text-slate-600 leading-relaxed max-w-md">
-            Have a question about your project or how BuildGuard works? Send us a message and our team will respond within one business day.
+            Have a question about your project or how Nirmantra.ai works? Send us a message and our team will respond within one business day.
           </p>
           <div className="mt-10 space-y-5">
             <a href="tel:+919318344231" data-testid="contact-phone-link" className="flex items-center gap-4 group">
-              <div className="h-11 w-11 rounded-xl bg-[#C25E30]/10 flex items-center justify-center">
-                <Phone className="h-5 w-5 text-[#C25E30]" strokeWidth={1.6} />
+              <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                <Phone className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900 group-hover:text-[#C25E30] transition-colors">Phone</p>
+                <p className="text-sm font-semibold text-slate-900 group-hover:text-[#0E9AA7] transition-colors">Phone</p>
                 <p className="text-sm text-slate-500">+91 93183 44231</p>
+              </div>
+            </a>
+            <a href="mailto:info@nirmantra.ai" data-testid="contact-email-link" className="flex items-center gap-4 group">
+              <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                <Mail className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-900 group-hover:text-[#0E9AA7] transition-colors">Email</p>
+                <p className="text-sm text-slate-500">info@nirmantra.ai</p>
               </div>
             </a>
             {[[MessageSquare, "Advisory", "Independent experts, no sales pressure"], [MapPin, "Serving", "Homeowners & businesses across India"]].map(([Icon, t, d], i) => (
               <div key={i} className="flex items-center gap-4">
-                <div className="h-11 w-11 rounded-xl bg-[#C25E30]/10 flex items-center justify-center">
-                  <Icon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.6} />
+                <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                  <Icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-900">{t}</p>
@@ -68,7 +77,7 @@ export default function Contact() {
         <div className="card-premium rounded-2xl p-8">
           {done ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-10" data-testid="contact-success">
-              <CheckCircle2 className="h-12 w-12 text-[#C25E30] mb-4" strokeWidth={1.5} />
+              <CheckCircle2 className="h-12 w-12 text-[#0E9AA7] mb-4" strokeWidth={1.5} />
               <h3 className="font-display text-2xl font-bold text-slate-900">Thank you!</h3>
               <p className="mt-2 text-slate-500">Your message has been received. We'll be in touch shortly.</p>
             </div>
@@ -90,7 +99,7 @@ export default function Contact() {
               <div>
                 <div className="flex items-center justify-between">
                   <Label>Message *</Label>
-                  <span className={`text-xs ${form.message.length >= MSG_LIMIT ? "text-[#C25E30]" : "text-slate-400"}`} data-testid="contact-message-counter">
+                  <span className={`text-xs ${form.message.length >= MSG_LIMIT ? "text-[#0E9AA7]" : "text-slate-400"}`} data-testid="contact-message-counter">
                     {form.message.length}/{MSG_LIMIT}
                   </span>
                 </div>
@@ -99,7 +108,7 @@ export default function Contact() {
                   value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value.slice(0, MSG_LIMIT) })} />
               </div>
               <Button data-testid="contact-submit" onClick={submit} disabled={saving}
-                className="w-full bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-11 transition-colors">
+                className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 transition-colors">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send message"}
               </Button>
 
@@ -108,8 +117,8 @@ export default function Contact() {
                 <ShieldCheck className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" strokeWidth={1.6} />
                 <p className="text-xs text-slate-400 leading-relaxed">
                   By submitting this form you agree to our{" "}
-                  <Link to="/privacy" className="text-slate-500 underline hover:text-[#C25E30]">Privacy Policy</Link> and{" "}
-                  <Link to="/terms" className="text-slate-500 underline hover:text-[#C25E30]">Terms &amp; Conditions</Link>.
+                  <Link to="/privacy" className="text-slate-500 underline hover:text-[#0E9AA7]">Privacy Policy</Link> and{" "}
+                  <Link to="/terms" className="text-slate-500 underline hover:text-[#0E9AA7]">Terms &amp; Conditions</Link>.
                   Your information is kept confidential and never shared with third parties.
                 </p>
               </div>
@@ -121,10 +130,10 @@ export default function Contact() {
       {/* Copyright + privacy disclosures */}
       <div className="max-w-6xl mx-auto px-6 pb-10">
         <div className="border-t border-slate-100 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-slate-400">© 2026 BuildGuard. All rights reserved. Independent advisory — not a contractor or builder.</p>
+          <p className="text-xs text-slate-400">© 2026 Nirmantra.ai. All rights reserved. Independent advisory — not a contractor or builder.</p>
           <div className="flex items-center gap-4 text-xs">
-            <Link to="/privacy" className="text-slate-400 hover:text-[#C25E30] transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="text-slate-400 hover:text-[#C25E30] transition-colors">Terms &amp; Conditions</Link>
+            <Link to="/privacy" className="text-slate-400 hover:text-[#0E9AA7] transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="text-slate-400 hover:text-[#0E9AA7] transition-colors">Terms &amp; Conditions</Link>
           </div>
         </div>
       </div>

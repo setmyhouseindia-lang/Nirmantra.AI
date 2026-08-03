@@ -71,7 +71,7 @@ export default function Dashboard() {
 
   const kpis = [
     { icon: Building2, label: "Active Projects", value: projects.length, tint: "text-slate-900" },
-    { icon: Gauge, label: "Avg Health Score", value: avgScore !== null ? `${avgScore}/100` : "—", tint: "text-[#C25E30]" },
+    { icon: Gauge, label: "Avg Health Score", value: avgScore !== null ? `${avgScore}/100` : "—", tint: "text-[#0E9AA7]" },
     { icon: IndianRupee, label: "Est. Construction Cost", value: compactINR(totalCost), tint: "text-slate-900" },
     { icon: TrendingDown, label: "Potential Optimisation", value: compactINR(totalSavings), tint: "text-emerald-600" },
     { icon: FileStack, label: "Documents", value: totalDocs, tint: "text-slate-900" },
@@ -89,7 +89,7 @@ export default function Dashboard() {
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button data-testid="new-project-button" className="bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-11 px-6 shadow-sm transition-colors">
+              <Button data-testid="new-project-button" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shadow-sm transition-colors">
                 <Plus className="mr-2 h-4 w-4" strokeWidth={2} /> New Project
               </Button>
             </DialogTrigger>
@@ -156,7 +156,7 @@ export default function Dashboard() {
               </div>
               <DialogFooter>
                 <Button data-testid="submit-project-button" onClick={submit} disabled={saving}
-                  className="bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl transition-colors">
+                  className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create Project"}
                 </Button>
               </DialogFooter>
@@ -168,8 +168,8 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
           {kpis.map((k) => (
             <div key={k.label} data-testid={`kpi-${k.label}`} className="card-premium rounded-2xl p-5">
-              <div className="h-9 w-9 rounded-lg bg-[#C25E30]/10 flex items-center justify-center mb-3">
-                <k.icon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.6} />
+              <div className="h-9 w-9 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center mb-3">
+                <k.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
               </div>
               <p className={`font-display text-2xl font-extrabold tracking-tight ${k.tint}`}>{k.value}</p>
               <p className="mt-1 text-xs text-slate-500">{k.label}</p>
@@ -182,13 +182,13 @@ export default function Dashboard() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#C25E30]" /></div>
+          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>
         ) : projects.length === 0 ? (
           <div className="card-premium rounded-2xl p-16 text-center" data-testid="empty-state">
             <Building2 className="h-10 w-10 text-slate-300 mx-auto mb-4" strokeWidth={1.25} />
             <h3 className="font-display text-xl font-bold text-slate-900">No projects yet</h3>
             <p className="mt-2 text-slate-500">Create your first project to get your Construction Health Report.</p>
-            <Button onClick={() => setOpen(true)} className="mt-6 bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl transition-colors">
+            <Button onClick={() => setOpen(true)} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
               <Plus className="mr-2 h-4 w-4" /> Create Project
             </Button>
           </div>
@@ -200,7 +200,7 @@ export default function Dashboard() {
                 <div className="flex items-start justify-between">
                   <h3 className="font-display text-xl font-bold text-slate-900 pr-4">{p.name}</h3>
                   {p.report ? (
-                    <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-[#C25E30]/10 text-[#C25E30]">{p.report.overall_score}/100</span>
+                    <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7]">{p.report.overall_score}/100</span>
                   ) : (
                     <span className="shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">No report</span>
                   )}
@@ -211,7 +211,7 @@ export default function Dashboard() {
                   <div className="flex items-center gap-2"><IndianRupee className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {compactINR(p.budget)} budget</div>
                   <div className="flex items-center gap-2"><FileStack className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {p.doc_count} document(s)</div>
                 </div>
-                <div className="mt-5 flex items-center text-sm font-semibold text-[#C25E30] group-hover:gap-2 transition-all">
+                <div className="mt-5 flex items-center text-sm font-semibold text-[#0E9AA7] group-hover:gap-2 transition-all">
                   Open project <ArrowRight className="ml-1 h-4 w-4" strokeWidth={2} />
                 </div>
               </button>

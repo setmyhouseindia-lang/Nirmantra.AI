@@ -2,7 +2,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { ShieldCheck, LogOut, LayoutDashboard } from "lucide-react";
+import { LogOut, LayoutDashboard } from "lucide-react";
+
+const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -11,16 +13,14 @@ export default function Navbar() {
   return (
     <header className="backdrop-blur-xl bg-white/80 border-b border-slate-200/60 z-50 sticky top-0">
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2" data-testid="navbar-logo">
-          <div className="h-9 w-9 bg-[#C25E30] rounded-xl flex items-center justify-center">
-            <ShieldCheck className="h-5 w-5 text-white" strokeWidth={1.75} />
-          </div>
-          <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">BuildGuard</span>
+        <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2.5" data-testid="navbar-logo">
+          <img src={LOGO} alt="Nirmantra.ai" className="h-9 w-9 rounded-xl object-cover" />
+          <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">Nirmantra<span className="text-[#0E9AA7]">.ai</span></span>
         </Link>
         {user && (
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} data-testid="navbar-dashboard-link"
-              className="text-slate-600 hover:text-[#C25E30] rounded-xl hidden sm:inline-flex">
+              className="text-slate-600 hover:text-[#0E9AA7] rounded-xl hidden sm:inline-flex">
               <LayoutDashboard className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> Dashboard
             </Button>
             <DropdownMenu>

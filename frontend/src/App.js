@@ -16,7 +16,7 @@ import { Loader2 } from "lucide-react";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-white"><Loader2 className="h-7 w-7 animate-spin text-[#C25E30]" /></div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-white"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>;
   if (!user) return <Navigate to="/" replace />;
   return children;
 }

@@ -271,7 +271,7 @@ async def download_document(doc_id: str, request: Request, authorization: Option
     return Response(content=data, media_type=record.get("content_type", ctype))
 
 # ----------------------- AI Report -----------------------
-REPORT_SYSTEM = """You are BuildGuard, an expert construction cost consultant and civil engineer specializing in independent residential home construction in India. You analyze project details and uploaded documents (floor plans, BOQ, quotations, soil reports) and produce a rigorous Construction Health Report.
+REPORT_SYSTEM = """You are Nirmantra.ai, an expert construction cost consultant and civil engineer specializing in independent residential home construction in India. You analyze project details and uploaded documents (floor plans, BOQ, quotations, soil reports) and produce a rigorous Construction Health Report.
 
 You MUST respond with ONLY a valid JSON object (no markdown, no code fences) with this exact schema:
 {
@@ -366,7 +366,7 @@ async def chat(body: ChatRequest, user=Depends(get_current_user)):
     if report:
         context += f" Health score: {report.get('overall_score')}. Estimated cost: Rs {report.get('estimated_cost', {}).get('total_inr', 0):,.0f}."
     convo = "\n".join(f"{m['role']}: {m['content']}" for m in history[-12:])
-    system = f"""You are BuildGuard's AI construction advisor for an Indian homeowner. Be concise, practical and trustworthy. Use INR and India-specific advice. {context}"""
+    system = f"""You are Nirmantra.ai's AI construction advisor for an Indian homeowner. Be concise, practical and trustworthy. Use INR and India-specific advice. {context}"""
 
     chat_client = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"chat_{body.project_id}",
                           system_message=system).with_model("anthropic", CLAUDE_MODEL)
@@ -545,7 +545,7 @@ async def create_contact(body: ContactCreate):
 
 @api_router.get("/")
 async def root():
-    return {"message": "BuildGuard API"}
+    return {"message": "Nirmantra.ai API"}
 
 app.include_router(api_router)
 

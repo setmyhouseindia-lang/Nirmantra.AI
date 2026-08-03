@@ -33,18 +33,18 @@ const usps = [
 ];
 
 const testimonials = [
-  { name: "Rajesh & Priya Kumar", role: "Homeowners, Bengaluru", quote: "BuildGuard flagged an over-quoted BOQ before we signed. We saved close to ₹6 lakh on structural work alone.", initials: "RK" },
+  { name: "Rajesh & Priya Kumar", role: "Homeowners, Bengaluru", quote: "Nirmantra.ai flagged an over-quoted BOQ before we signed. We saved close to ₹6 lakh on structural work alone.", initials: "RK" },
   { name: "Arun Menon", role: "First-time builder, Kochi", quote: "As someone with zero construction background, the health report gave me the confidence to ask the right questions.", initials: "AM" },
   { name: "Sneha Reddy", role: "Homeowner, Hyderabad", quote: "The independent advisor call was worth it. Honest advice with no agenda — exactly what I needed.", initials: "SR" },
 ];
 
 const faqs = [
-  ["Is BuildGuard a contractor or builder?", "No. BuildGuard is an independent AI-powered advisory platform. We never take construction work, so our guidance is always in your interest — helping you protect your budget and avoid costly mistakes."],
+  ["Is Nirmantra.ai a contractor or builder?", "No. Nirmantra.ai is an independent AI-powered advisory platform. We never take construction work, so our guidance is always in your interest — helping you protect your budget and avoid costly mistakes."],
   ["What documents can I upload?", "You can upload floor plans, BOQs (Bill of Quantities), contractor quotations, soil reports and site images in PDF, image, Excel or CSV formats. Our AI analyses the content to generate your Construction Health Report."],
   ["How accurate is the estimated construction cost?", "Estimates use India-specific 2026 market rates based on your plot size, floors, city and uploaded documents. They're a strong planning benchmark — the more documents you add, the sharper the estimate."],
   ["Is my data secure?", "Yes. Your documents are stored securely and are only accessible to you. We use encrypted storage and never share your project data."],
   ["Do I have to book a consultation?", "Not at all. The AI Construction Health Report is fully self-serve. Expert consultations are optional — book one only when you want a human advisor to review your project."],
-  ["Who is BuildGuard for?", "Independent homeowners building homes typically worth ₹50 lakh to ₹2 crore, who want clarity and protection before making expensive construction decisions."],
+  ["Who is Nirmantra.ai for?", "Independent homeowners building homes typically worth ₹50 lakh to ₹2 crore, who want clarity and protection before making expensive construction decisions."],
 ];
 
 export default function Landing() {
@@ -57,33 +57,33 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 pt-16 pb-20 lg:pt-24 lg:pb-28 items-center">
           <div className="lg:col-span-6 animate-fade-up">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
-              <ShieldCheck className="h-4 w-4 text-[#C25E30]" strokeWidth={2} />
+              <ShieldCheck className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
               <span className="text-xs font-semibold tracking-wide text-slate-600">Protect Every Rupee of Your Dream Home</span>
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.04] tracking-tighter font-extrabold text-slate-900">
-              Build Your Dream Home<br /><span className="text-[#C25E30]">with Confidence.</span>
+              Build Your Dream Home<br /><span className="text-[#0E9AA7]">with Confidence.</span>
             </h1>
             <p className="mt-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">
               India's AI-Powered Construction Advisor for Independent Homeowners
             </p>
             <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600 max-w-xl">
-              Before you invest ₹50 lakh to ₹2 crore in your dream home, let BuildGuard review your project and help you avoid
+              Before you invest ₹50 lakh to ₹2 crore in your dream home, let Nirmantra.ai review your project and help you avoid
               costly mistakes, unnecessary expenses and construction delays.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Button onClick={startLogin} data-testid="hero-primary-cta"
-                className="bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-12 px-7 text-base shadow-sm transition-colors">
+                className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-base shadow-sm transition-colors">
                 Get My Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
               <Button onClick={startLogin} variant="outline" data-testid="hero-secondary-cta"
-                className="rounded-xl h-12 px-7 text-base border-slate-300 hover:border-[#C25E30] hover:text-[#C25E30] transition-colors">
+                className="rounded-xl h-12 px-7 text-base border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
                 Book Expert Consultation
               </Button>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-3 max-w-lg">
               {trustBadges.map((b) => (
                 <div key={b.label} className="flex items-center gap-2.5">
-                  <b.icon className="h-4 w-4 text-[#C25E30] shrink-0" strokeWidth={1.75} />
+                  <b.icon className="h-4 w-4 text-[#0E9AA7] shrink-0" strokeWidth={1.75} />
                   <span className="text-xs sm:text-sm text-slate-600">{b.label}</span>
                 </div>
               ))}
@@ -103,12 +103,12 @@ export default function Landing() {
                   <span className="text-slate-300 font-display font-bold mb-1">/100</span>
                 </div>
                 <div className="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#C25E30] rounded-full" style={{ width: "82%" }} />
+                  <div className="h-full bg-[#0E9AA7] rounded-full" style={{ width: "82%" }} />
                 </div>
               </div>
               <div className="absolute -top-4 -right-2 sm:right-6 card-premium rounded-2xl p-4">
                 <p className="text-[11px] uppercase tracking-wider text-slate-400">Potential Savings</p>
-                <p className="font-display text-2xl font-extrabold text-[#C25E30] flex items-center"><IndianRupee className="h-4 w-4" />4.2L</p>
+                <p className="font-display text-2xl font-extrabold text-[#0E9AA7] flex items-center"><IndianRupee className="h-4 w-4" />4.2L</p>
               </div>
             </div>
           </div>
@@ -118,7 +118,7 @@ export default function Landing() {
       {/* HOW IT WORKS */}
       <section id="how" className="max-w-7xl mx-auto px-6 py-20 lg:py-28">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">How it works</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">How it works</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
             From plans to peace of mind in four steps.
           </h2>
@@ -128,8 +128,8 @@ export default function Landing() {
             <div key={s.n} data-testid={`step-${s.n}`}
               className="card-premium rounded-2xl p-7 hover:-translate-y-1.5 transition-transform duration-300">
               <div className="flex items-center justify-between">
-                <div className="h-12 w-12 rounded-xl bg-[#C25E30]/10 flex items-center justify-center">
-                  <s.icon className="h-6 w-6 text-[#C25E30]" strokeWidth={1.5} />
+                <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                  <s.icon className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
                 </div>
                 <span className="font-display text-4xl font-extrabold text-slate-100">{s.n}</span>
               </div>
@@ -146,7 +146,7 @@ export default function Landing() {
         <div className="relative max-w-7xl mx-auto px-6 py-20 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-4">
-              <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">Why BuildGuard</p>
+              <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Why Nirmantra.ai</p>
               <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
                 Advice that's always on your side.
               </h2>
@@ -154,15 +154,15 @@ export default function Landing() {
                 We combine AI-powered project analysis with independent human expertise — so you make expensive decisions with clarity, not guesswork.
               </p>
               <Button onClick={startLogin} data-testid="why-cta"
-                className="mt-8 bg-slate-900 hover:bg-[#C25E30] text-white rounded-xl h-12 px-7 transition-colors">
+                className="mt-8 bg-slate-900 hover:bg-[#0E9AA7] text-white rounded-xl h-12 px-7 transition-colors">
                 Start free <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
             </div>
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {usps.map((u) => (
                 <div key={u.title} className="card-premium rounded-2xl p-6 flex gap-4">
-                  <div className="h-10 w-10 shrink-0 rounded-lg bg-[#C25E30]/10 flex items-center justify-center">
-                    <u.icon className="h-5 w-5 text-[#C25E30]" strokeWidth={1.6} />
+                  <div className="h-10 w-10 shrink-0 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center">
+                    <u.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
                   </div>
                   <div>
                     <h3 className="font-semibold text-slate-900">{u.title}</h3>
@@ -178,7 +178,7 @@ export default function Landing() {
       {/* TESTIMONIALS */}
       <section id="testimonials" className="max-w-7xl mx-auto px-6 py-20 lg:py-28">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">Homeowners trust us</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Homeowners trust us</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
             Real confidence, real savings.
           </h2>
@@ -186,9 +186,9 @@ export default function Landing() {
         <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
           {testimonials.map((t) => (
             <div key={t.name} className="card-premium rounded-2xl p-7 flex flex-col">
-              <Quote className="h-7 w-7 text-[#C25E30]/30" strokeWidth={1.5} />
+              <Quote className="h-7 w-7 text-[#0E9AA7]/30" strokeWidth={1.5} />
               <div className="flex gap-0.5 mt-4">
-                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-[#C25E30] text-[#C25E30]" />)}
+                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-[#0E9AA7] text-[#0E9AA7]" />)}
               </div>
               <p className="mt-4 text-slate-700 leading-relaxed flex-1">"{t.quote}"</p>
               <div className="mt-6 flex items-center gap-3">
@@ -218,7 +218,7 @@ export default function Landing() {
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
               <Button onClick={startLogin} data-testid="cta-primary"
-                className="bg-[#C25E30] hover:bg-white hover:text-slate-900 text-white rounded-xl h-12 px-7 transition-colors">
+                className="bg-[#0E9AA7] hover:bg-white hover:text-slate-900 text-white rounded-xl h-12 px-7 transition-colors">
                 Get My Construction Health Report
               </Button>
               <Button onClick={startLogin} data-testid="cta-secondary" variant="outline"
@@ -233,7 +233,7 @@ export default function Landing() {
       {/* FAQ */}
       <section id="faq" className="max-w-3xl mx-auto px-6 pb-24">
         <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#C25E30]">FAQ</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">FAQ</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">
             Questions, answered.
           </h2>
@@ -241,7 +241,7 @@ export default function Landing() {
         <Accordion type="single" collapsible className="mt-10">
           {faqs.map(([q, a], i) => (
             <AccordionItem key={i} value={`faq-${i}`} data-testid={`faq-${i}`} className="border-slate-200">
-              <AccordionTrigger className="text-left font-semibold text-slate-900 hover:no-underline hover:text-[#C25E30]">{q}</AccordionTrigger>
+              <AccordionTrigger className="text-left font-semibold text-slate-900 hover:no-underline hover:text-[#0E9AA7]">{q}</AccordionTrigger>
               <AccordionContent className="text-slate-600 leading-relaxed">{a}</AccordionContent>
             </AccordionItem>
           ))}

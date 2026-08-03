@@ -2,13 +2,13 @@ import PublicNav from "@/components/PublicNav";
 import Footer from "@/components/Footer";
 
 const sections = [
-  ["Acceptance of Terms", "By using BuildGuard, you agree to these Terms & Conditions. If you do not agree, please do not use the platform."],
-  ["Nature of Service", "BuildGuard is an independent advisory platform. We are not a contractor, builder or architect. Our AI Construction Health Reports and expert consultations are advisory in nature and intended to support — not replace — professional engineering, legal or architectural judgement."],
+  ["Acceptance of Terms", "By using Nirmantra.ai, you agree to these Terms & Conditions. If you do not agree, please do not use the platform."],
+  ["Nature of Service", "Nirmantra.ai is an independent advisory platform. We are not a contractor, builder or architect. Our AI Construction Health Reports and expert consultations are advisory in nature and intended to support — not replace — professional engineering, legal or architectural judgement."],
   ["No Guarantee of Outcomes", "Cost estimates, savings figures and risk assessments are based on the information you provide and prevailing market rates. They are planning benchmarks and do not constitute a guarantee of actual construction costs or outcomes."],
   ["User Responsibilities", "You are responsible for the accuracy of the documents and details you upload, and for all construction decisions you make. Always verify critical decisions with licensed professionals."],
-  ["Consultations", "Expert consultations are advisory. BuildGuard advisors are independent and do not undertake construction work. Bookings are subject to advisor availability."],
-  ["Intellectual Property", "All platform content, branding and software are the property of BuildGuard. Your uploaded documents remain your property."],
-  ["Limitation of Liability", "To the maximum extent permitted by law, BuildGuard is not liable for any direct or indirect losses arising from reliance on reports, estimates or advice provided through the platform."],
+  ["Consultations", "Expert consultations are advisory. Nirmantra.ai advisors are independent and do not undertake construction work. Bookings are subject to advisor availability."],
+  ["Intellectual Property", "All platform content, branding and software are the property of Nirmantra.ai. Your uploaded documents remain your property."],
+  ["Limitation of Liability", "To the maximum extent permitted by law, Nirmantra.ai is not liable for any direct or indirect losses arising from reliance on reports, estimates or advice provided through the platform."],
   ["Changes to Terms", "We may update these terms from time to time. Continued use of the platform constitutes acceptance of the updated terms."],
 ];
 
