@@ -1,0 +1,100 @@
+{
+  "theme": "light",
+  "typography": {
+    "headings": {
+      "font_family": "Cabinet Grotesk, sans-serif",
+      "import_url": "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,500,700,400&display=swap",
+      "rules": "Must use tracking-tight or tracking-tighter for sizes > 32px. No generic sans-serif (Inter, Roboto, Open Sans) allowed. Use font-light for elegance or font-black for impact."
+    },
+    "body": {
+      "font_family": "Satoshi, sans-serif",
+      "import_url": "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap",
+      "rules": "Leading-relaxed for body text. text-base on desktop, text-sm on mobile."
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-extrabold",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl font-bold",
+      "body": "text-base leading-relaxed"
+    }
+  },
+  "colors": {
+    "archetype": "Hybrid of ARCHETYPE 1 (ORGANIC & EARTHY) and ARCHETYPE 4 (SWISS)",
+    "primary": "#C25E30",
+    "primary_description": "Terracotta / Burnt Orange, representing brick, soil, and ground truth in construction. High-contrast trigger. Used sparingly for primary CTAs like 'Book Consultation'.",
+    "background": "#FAFAFA",
+    "surface": "#FFFFFF",
+    "text_primary": "#0F172A",
+    "text_secondary": "#475569",
+    "borders": "#E2E8F0",
+    "rules": "Never use pure #000000. Tint neutral greys slightly with blue. Ensure APCA contrast compliance. Color is for function and status, not decoration. DO NOT use teal green/blue."
+  },
+  "surfaces": {
+    "dashboard_cards": {
+      "style": "Grid Borders (The 'Technical' Look)",
+      "classes": "bg-white border border-slate-200/80 shadow-sm rounded-none",
+      "hover": "hover:-translate-y-1 hover:shadow-md hover:border-slate-300 transition-all duration-200 ease-out"
+    },
+    "header": {
+      "style": "Glassmorphism (Crystal Variant)",
+      "classes": "backdrop-blur-xl bg-white/80 border-b border-slate-200/50 z-50 sticky top-0",
+      "rules": "DO NOT use completely transparent background anywhere content scrolls underneath. Always maintain a minimum opacity and backdrop-blur."
+    }
+  },
+  "spacing_and_layouts": {
+    "philosophy": "Generous Spacing Philosophy. Use 2-3x more spacing than typical designs.",
+    "dashboard_grid": "High Density Grid (Mode B). grid-cols-1 md:grid-cols-3 lg:grid-cols-4 with gap-6. Every pixel must be utilized. Use h-full on children.",
+    "landing_grid": "The 'Tetris' Grid (Mode A). grid-cols-1 md:grid-cols-8 lg:grid-cols-12 with wide gap-8 to gap-12. Never fill 100% of the grid perfectly.",
+    "padding": "Containers with borders MUST have internal padding (p-6 or p-8) to prevent text collision."
+  },
+  "motion_and_interactions": {
+    "hover_states": "ALWAYS explicitly set text color on hover (e.g. hover:bg-slate-900 hover:text-white).",
+    "transitions": "Use specific properties (transition-transform, transition-opacity). DO NOT use 'transition-all' globally.",
+    "micro_interactions": "Subtle scale (-translate-y-1) and shadow changes on interactive cards (Projects, Documents)."
+  },
+  "components_and_libraries": {
+    "forms_and_inputs": "Shadcn UI (Input, Select, Form, Checkbox, Calendar). Strip the Vercel-look to match the premium architectural brand.",
+    "tables": "Shadcn UI Table. High contrast and dense formatting for schedules, budgets, BOQ.",
+    "toasts": "Sonner (must be configured in /app/frontend/src/components/ui/sonner.jsx or .js).",
+    "icons": "lucide-react. Use thin, precise strokes to match architectural feel.",
+    "rules": "DO NOT use native HTML <input type='date'> or <select>. Use Shadcn primitives."
+  },
+  "image_urls": {
+    "landing_hero": {
+      "url": "https://images.unsplash.com/photo-1613490493576-7fde63acd811?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBob21lJTIwY29uc3RydWN0aW9uJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc4NTczODIyNXww&ixlib=rb-4.1.0&q=85",
+      "description": "Modern white and brown concrete house for landing page hero background. Apply a bg-white/30 gradient overlay if text goes above it."
+    },
+    "documents_empty_state": {
+      "url": "https://images.unsplash.com/photo-1542621334-a254cf47733d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwxfHxhcmNoaXRlY3R1cmFsJTIwYmx1ZXByaW50cyUyMHBsYW5zfGVufDB8fHx8MTc4NTczODIyNHww&ixlib=rb-4.1.0&q=85",
+      "description": "Brown pencil on white blueprint, ideal for empty state or upload section backgrounds."
+    },
+    "consultation_cta": {
+      "url": "https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Premium modern house exterior to build trust near consultation booking."
+    }
+  },
+  "accessibility": {
+    "testing": "All interactive and key informational elements MUST include a 'data-testid' attribute (e.g., data-testid='login-button', data-testid='project-card').",
+    "contrast": "Ensure minimum 4.5:1 ratio for normal text. Provide clear focus rings (e.g. focus:ring-2 focus:ring-primary/50 focus:outline-none).",
+    "motion": "Respect prefers-reduced-motion via CSS."
+  },
+  "general_ui_ux_design_guidelines": [
+    "Design decisions must map to the feeling of trust, structure, and premium architectural quality.",
+    "Prioritize optical alignment over strict geometric alignment (e.g., offset text padding next to round icons).",
+    "Never center-align paragraphs, lists, forms, or dense content. Default to left-align.",
+    "Dashboard F-pattern hierarchy: place the 'North Star Metric' (e.g., Overall Project Health Score) in the top-left quadrant of the dashboard.",
+    "Leverage progressive disclosure: show summaries first in dashboard view, provide drill-down clicks for full BOQ and schedule details."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "You MUST NOT apply universal transitions like 'transition: all'. Apply specific transitions exclusively (e.g., transition-colors, transition-transform).",
+    "You MUST NOT center align the app container in App.css (.App { text-align: center; }).",
+    "Do not create generic centered layouts, simplistic gradients, or uniform 'Vercel-default' styling.",
+    "Create depth through layered design elements with explicit z-index hierarchy and crystal glass backdrop filters.",
+    "Use sharp rectangular or subtly rounded buttons with deliberate hover animations to match the architectural theme.",
+    "NEVER use AI assistant emoji characters (🤖, 🧠, 💡, 🔮, 🎯) as icons.",
+    "NEVER use placeholder image URLs. Use the provided image_urls strictly.",
+    "Incorporate 2-3x more padding/margin than feels standard (p-6, p-8, p-12) to create breathing room.",
+    "Implement Sonner for toast notifications. Component will be at /app/frontend/src/components/ui/sonner.js",
+    "Use Shadcn JS components since the workspace is JS-based, not TS-based."
+  ]
+}
