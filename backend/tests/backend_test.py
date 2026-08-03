@@ -1,0 +1,223 @@
+"""BuildGuard backend API tests.
+
+Covers: auth guard, projects CRUD, document upload/list/delete, consultation booking,
+AI Construction Health Report (Claude), AI chat SSE streaming.
+
+Each test class creates its own project because pytest-xdist loadscope splits
+classes across workers.
+"""
+import json
+import os
+import uuid
+from datetime import datetime, timezone, timedelta
+
+import pytest
+import requests
+from pymongo import MongoClient
+
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://buildguard-preview.preview.emergentagent.com').rstrip('/')
+MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+DB_NAME = os.environ.get('DB_NAME', 'test_database')
+
+
+# ------------------ Session-scoped fixtures ------------------
+@pytest.fixture(scope="session")
+def mongo():
+    client = MongoClient(MONGO_URL)
+    yield client[DB_NAME]
+    client.close()
+
+
+@pytest.fixture(scope="session")
+def session_token(mongo):
+    """Create a fresh test user + session directly in Mongo."""
+    user_id = f"user_test_{uuid.uuid4().hex[:8]}"
+    token = f"test_session_{uuid.uuid4().hex[:16]}"
+    mongo.users.insert_one({
+        "user_id": user_id, "email": f"TEST_{uuid.uuid4().hex[:6]}@example.com",
+        "name": "TEST User", "picture": "https://via.placeholder.com/150",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    mongo.user_sessions.insert_one({
+        "user_id": user_id, "session_token": token,
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    yield {"user_id": user_id, "token": token}
+    mongo.users.delete_one({"user_id": user_id})
+    mongo.user_sessions.delete_one({"session_token": token})
+    mongo.projects.delete_many({"user_id": user_id})
+    mongo.documents.delete_many({"user_id": user_id})
+    mongo.chat_messages.delete_many({"user_id": user_id})
+    mongo.consultations.delete_many({"user_id": user_id})
+
+
+@pytest.fixture(scope="class")
+def auth_client(session_token):
+    s = requests.Session()
+    s.headers.update({"Authorization": f"Bearer {session_token['token']}"})
+    return s
+
+
+@pytest.fixture(scope="class")
+def project(auth_client):
+    """Create a project per test class (xdist loadscope isolates classes to workers)."""
+    payload = {
+        "name": f"TEST_Villa_{uuid.uuid4().hex[:6]}", "city": "Bengaluru",
+        "plot_area": 1500, "plot_unit": "sqft", "floors": 2,
+        "budget": 5000000, "construction_type": "villa", "notes": "TEST project"
+    }
+    r = auth_client.post(f"{BASE_URL}/api/projects", json=payload, timeout=20)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+# ------------------ Auth ------------------
+class TestAuth:
+    def test_me_unauth_returns_401(self):
+        r = requests.get(f"{BASE_URL}/api/auth/me", timeout=15)
+        assert r.status_code == 401
+
+    def test_me_with_bearer(self, auth_client, session_token):
+        r = auth_client.get(f"{BASE_URL}/api/auth/me", timeout=15)
+        assert r.status_code == 200
+        data = r.json()
+        assert data["user_id"] == session_token["user_id"]
+        assert "email" in data
+
+    def test_projects_requires_auth(self):
+        r = requests.get(f"{BASE_URL}/api/projects", timeout=15)
+        assert r.status_code == 401
+
+
+# ------------------ Projects CRUD ------------------
+class TestProjects:
+    def test_create_and_get_and_list(self, auth_client, project):
+        # Create verified by fixture. Now GET it.
+        pid = project["id"]
+        r = auth_client.get(f"{BASE_URL}/api/projects/{pid}", timeout=15)
+        assert r.status_code == 200
+        d = r.json()
+        assert d["id"] == pid
+        assert d["name"] == project["name"]
+        assert d["budget"] == 5000000
+
+        # Appears in list
+        r2 = auth_client.get(f"{BASE_URL}/api/projects", timeout=15)
+        assert r2.status_code == 200
+        assert pid in [p["id"] for p in r2.json()]
+
+    def test_get_project_not_found(self, auth_client):
+        r = auth_client.get(f"{BASE_URL}/api/projects/nonexistent-xyz", timeout=15)
+        assert r.status_code == 404
+
+
+# ------------------ Documents ------------------
+class TestDocuments:
+    def test_upload_list_download_delete(self, auth_client, project):
+        pid = project["id"]
+        csv = b"item,qty,rate\nCement,500,400\nSteel,2000,80\n"
+        files = {"file": ("TEST_boq.csv", csv, "text/csv")}
+        r = auth_client.post(f"{BASE_URL}/api/projects/{pid}/documents",
+                             files=files, data={"category": "boq"}, timeout=60)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["original_filename"] == "TEST_boq.csv"
+        assert d["category"] == "boq"
+        doc_id = d["id"]
+
+        # List
+        r2 = auth_client.get(f"{BASE_URL}/api/projects/{pid}/documents", timeout=15)
+        assert r2.status_code == 200
+        assert doc_id in [x["id"] for x in r2.json()]
+
+        # Download
+        r3 = auth_client.get(f"{BASE_URL}/api/documents/{doc_id}/download", timeout=60)
+        assert r3.status_code == 200
+        assert b"Cement" in r3.content
+
+        # Delete (soft)
+        r4 = auth_client.delete(f"{BASE_URL}/api/documents/{doc_id}", timeout=15)
+        assert r4.status_code == 200
+        r5 = auth_client.get(f"{BASE_URL}/api/projects/{pid}/documents", timeout=15)
+        assert doc_id not in [x["id"] for x in r5.json()]
+
+
+# ------------------ AI Report (Claude) ------------------
+class TestReport:
+    def test_generate_report(self, auth_client, project):
+        pid = project["id"]
+        r = auth_client.post(f"{BASE_URL}/api/projects/{pid}/generate-report", timeout=180)
+        assert r.status_code == 200, r.text
+        report = r.json()
+        for key in ("overall_score", "score_label", "summary", "estimated_cost",
+                    "optimizations", "risks", "next_steps", "cost_breakdown"):
+            assert key in report, f"missing {key}"
+        assert isinstance(report["overall_score"], int)
+        assert 0 <= report["overall_score"] <= 100
+        assert isinstance(report["estimated_cost"]["total_inr"], int)
+        assert report["estimated_cost"]["total_inr"] > 0
+        assert 3 <= len(report["optimizations"]) <= 6
+        assert 3 <= len(report["risks"]) <= 6
+        assert 4 <= len(report["next_steps"]) <= 8
+        assert 4 <= len(report["cost_breakdown"]) <= 10
+        # Verify persisted
+        g = auth_client.get(f"{BASE_URL}/api/projects/{pid}", timeout=15).json()
+        assert g["report"] is not None
+        assert g["report"]["overall_score"] == report["overall_score"]
+        # Save an excerpt for report
+        print(f"REPORT SCORE={report['overall_score']} COST={report['estimated_cost']['total_inr']} "
+              f"OPTS={len(report['optimizations'])} RISKS={len(report['risks'])} "
+              f"STEPS={len(report['next_steps'])} BREAKDOWN={len(report['cost_breakdown'])}")
+
+
+# ------------------ Chat SSE ------------------
+class TestChat:
+    def test_chat_streams_and_persists(self, auth_client, project):
+        pid = project["id"]
+        r = auth_client.post(
+            f"{BASE_URL}/api/chat",
+            json={"project_id": pid, "message": "In one line: what is a common risk when building on black cotton soil?"},
+            stream=True, timeout=120,
+        )
+        assert r.status_code == 200
+        assembled = ""
+        got_done = False
+        for line in r.iter_lines(decode_unicode=True):
+            if not line or not line.startswith("data:"):
+                continue
+            payload = json.loads(line[5:].strip())
+            if "delta" in payload:
+                assembled += payload["delta"]
+            if payload.get("done"):
+                got_done = True
+                break
+        assert got_done, "SSE done event not received"
+        assert len(assembled) > 5, f"empty stream: {assembled!r}"
+        assert "[error generating response]" not in assembled, f"stream errored: {assembled!r}"
+        print(f"CHAT REPLY EXCERPT: {assembled[:200]!r}")
+        # History persisted
+        h = auth_client.get(f"{BASE_URL}/api/projects/{pid}/chat", timeout=15).json()
+        assert any(m["role"] == "user" for m in h)
+        assert any(m["role"] == "assistant" and m["content"] for m in h)
+
+
+# ------------------ Consultations ------------------
+class TestConsultations:
+    def test_create_and_list_consultation(self, auth_client, project):
+        pid = project["id"]
+        payload = {
+            "project_id": pid, "mode": "online",
+            "preferred_date": "2026-02-15", "phone": "+91 9876543210",
+            "message": "TEST consultation booking"
+        }
+        r = auth_client.post(f"{BASE_URL}/api/consultations", json=payload, timeout=15)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["mode"] == "online"
+        assert d["status"] == "requested"
+        assert d["phone"] == payload["phone"]
+
+        r2 = auth_client.get(f"{BASE_URL}/api/consultations", timeout=15)
+        assert r2.status_code == 200
+        assert any(c["mode"] == "online" and c["phone"] == payload["phone"] for c in r2.json())

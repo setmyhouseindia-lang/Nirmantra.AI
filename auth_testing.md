@@ -1,0 +1,1 @@
+See integration playbook. Auth-gated testing: create user + session in MongoDB (test_database), then set cookie session_token (httpOnly, secure, sameSite=None) or use Authorization: Bearer <session_token>. Verify /api/auth/me returns user, dashboard loads without redirect.
