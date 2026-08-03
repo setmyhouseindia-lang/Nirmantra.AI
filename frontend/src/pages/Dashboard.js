@@ -75,7 +75,7 @@ export default function Dashboard() {
     { icon: IndianRupee, label: "Est. Construction Cost", value: compactINR(totalCost), tint: "text-slate-900" },
     { icon: TrendingDown, label: "Potential Optimisation", value: compactINR(totalSavings), tint: "text-emerald-600" },
     { icon: FileStack, label: "Documents", value: totalDocs, tint: "text-slate-900" },
-    { icon: CalendarClock, label: "Consultations", value: consultations.length, tint: "text-slate-900" },
+    { icon: CalendarClock, label: "Consultations", value: consultations.filter((c) => c.status === "paid_confirmed").length, tint: "text-slate-900" },
   ];
 
   return (

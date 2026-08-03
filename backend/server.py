@@ -15,6 +15,7 @@ from typing import List, Optional
 from datetime import datetime, timezone, timedelta
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -24,6 +25,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
 STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
 APP_NAME = "buildguard"
 CLAUDE_MODEL = "claude-sonnet-4-6"
@@ -404,6 +406,136 @@ async def create_consultation(body: ConsultationCreate, user=Depends(get_current
 @api_router.get("/consultations")
 async def list_consultations(user=Depends(get_current_user)):
     return await db.consultations.find({"user_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+# ----------------------- Paid Consultations (Stripe) -----------------------
+CONSULT_PACKAGES = {
+    "online_30": {"amount": 199.0, "label": "30-minute Online Consultation", "mode": "online", "duration": 30, "discountable": True},
+    "online_60": {"amount": 499.0, "label": "60-minute Online Consultation", "mode": "online", "duration": 60, "discountable": True},
+    "onsite": {"amount": 1999.0, "label": "On-site Consultation (Delhi NCR)", "mode": "site", "duration": 60, "discountable": False},
+}
+PROMO_CODES = {"LAUNCH99": 99.0}
+SLOTS = {"slot_12": "12:00 PM – 1:00 PM", "slot_16": "4:00 PM – 5:00 PM"}
+
+class ConsultCheckout(BaseModel):
+    project_id: str
+    tier: str
+    preferred_date: str
+    slot: str
+    phone: str
+    message: Optional[str] = ""
+    promo_code: Optional[str] = ""
+    origin_url: str
+
+async def _slot_taken(date: str, slot: str) -> bool:
+    existing = await db.consultations.find_one(
+        {"preferred_date": date, "slot": slot, "status": "paid_confirmed"}, {"_id": 0})
+    return existing is not None
+
+async def _mark_paid(session_id: str):
+    txn = await db.payment_transactions.find_one({"session_id": session_id, "payment_status": {"$ne": "paid"}}, {"_id": 0})
+    if not txn:
+        return
+    await db.payment_transactions.update_one({"session_id": session_id},
+        {"$set": {"status": "completed", "payment_status": "paid", "updated_at": datetime.now(timezone.utc).isoformat()}})
+    if txn.get("consultation_id"):
+        await db.consultations.update_one({"id": txn["consultation_id"]},
+            {"$set": {"status": "paid_confirmed", "paid_at": datetime.now(timezone.utc).isoformat()}})
+
+@api_router.get("/consultations/pricing")
+async def consult_pricing():
+    tiers = [{"id": k, **v} for k, v in CONSULT_PACKAGES.items()]
+    return {"tiers": tiers, "slots": [{"id": k, "label": v} for k, v in SLOTS.items()]}
+
+@api_router.get("/consultations/availability")
+async def consult_availability(date: str, user=Depends(get_current_user)):
+    taken = {}
+    for s in SLOTS:
+        taken[s] = await _slot_taken(date, s)
+    return {"date": date, "slots": [{"id": k, "label": v, "available": not taken[k]} for k, v in SLOTS.items()]}
+
+@api_router.post("/consultations/checkout")
+async def consult_checkout(body: ConsultCheckout, request: Request, user=Depends(get_current_user)):
+    p = await db.projects.find_one({"id": body.project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Project not found")
+    pkg = CONSULT_PACKAGES.get(body.tier)
+    if not pkg:
+        raise HTTPException(status_code=400, detail="Invalid consultation tier")
+    if body.slot not in SLOTS:
+        raise HTTPException(status_code=400, detail="Invalid slot")
+    if await _slot_taken(body.preferred_date, body.slot):
+        raise HTTPException(status_code=409, detail="That slot is already booked. Please choose another.")
+
+    amount = pkg["amount"]
+    promo = (body.promo_code or "").strip().upper()
+    applied_promo = None
+    if promo:
+        if promo not in PROMO_CODES:
+            raise HTTPException(status_code=400, detail="Invalid promo code")
+        if not pkg["discountable"]:
+            raise HTTPException(status_code=400, detail="Promo codes are not applicable to on-site consultations")
+        amount = PROMO_CODES[promo]
+        applied_promo = promo
+
+    consult_id = str(uuid.uuid4())
+    await db.consultations.insert_one({
+        "id": consult_id, "user_id": user["user_id"], "project_id": body.project_id,
+        "tier": body.tier, "tier_label": pkg["label"], "mode": pkg["mode"], "duration": pkg["duration"],
+        "preferred_date": body.preferred_date, "slot": body.slot, "slot_label": SLOTS[body.slot],
+        "phone": body.phone, "message": body.message, "amount": amount, "promo_code": applied_promo,
+        "status": "pending_payment", "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+    host_url = str(request.base_url)
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=f"{host_url}api/webhook/stripe")
+    success_url = f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{body.origin_url}/payment/cancel"
+    req = CheckoutSessionRequest(amount=amount, currency="inr", success_url=success_url, cancel_url=cancel_url,
+        metadata={"consultation_id": consult_id, "user_id": user["user_id"], "project_id": body.project_id, "tier": body.tier})
+    try:
+        session = await stripe_checkout.create_checkout_session(req)
+    except Exception as e:
+        logger.error(f"Stripe checkout error: {e}")
+        raise HTTPException(status_code=502, detail="Payment session could not be created")
+
+    await db.payment_transactions.insert_one({
+        "session_id": session.session_id, "consultation_id": consult_id, "user_id": user["user_id"],
+        "project_id": body.project_id, "amount": amount, "currency": "inr",
+        "status": "initiated", "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"checkout_url": session.url, "session_id": session.session_id}
+
+@api_router.get("/payments/status/{session_id}")
+async def payment_status(session_id: str, request: Request):
+    record = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
+    if not record:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    if record.get("payment_status") != "paid":
+        try:
+            host_url = str(request.base_url)
+            stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=f"{host_url}api/webhook/stripe")
+            status = await stripe_checkout.get_checkout_status(session_id)
+            if status.payment_status == "paid" or status.status == "complete":
+                await _mark_paid(session_id)
+                record = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
+        except Exception as e:
+            logger.warning(f"payment status check error: {e}")
+    return {"session_id": record["session_id"], "status": record["status"], "payment_status": record["payment_status"]}
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    body = await request.body()
+    sig = request.headers.get("Stripe-Signature", "")
+    try:
+        host_url = str(request.base_url)
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=f"{host_url}api/webhook/stripe")
+        resp = await stripe_checkout.handle_webhook(body, sig)
+        if getattr(resp, "payment_status", None) == "paid" and getattr(resp, "session_id", None):
+            await _mark_paid(resp.session_id)
+    except Exception as e:
+        logger.warning(f"stripe webhook error: {e}")
+    return {"status": "ok"}
 
 @api_router.post("/contact")
 async def create_contact(body: ContactCreate):

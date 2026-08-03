@@ -130,14 +130,20 @@ export default function ProjectDetail() {
 function OverviewTab({ project, docs, consultations, onGenerate, onBook }) {
   const report = project.report;
   const savings = report ? (report.optimizations || []).reduce((a, o) => a + (o.potential_saving_inr || 0), 0) : 0;
-  const latestConsult = consultations[0];
+  const CONSULT_STATUS = {
+    paid_confirmed: { label: "Paid — Confirmed", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+    pending_payment: { label: "Payment pending", cls: "bg-amber-50 text-amber-700 border-amber-200" },
+    requested: { label: "Requested", cls: "bg-slate-50 text-slate-600 border-slate-200" },
+  };
+  const latestConsult = consultations.find((c) => c.status === "paid_confirmed") || consultations[0];
+  const consultMeta = latestConsult ? (CONSULT_STATUS[latestConsult.status] || CONSULT_STATUS.requested) : null;
   const scoreColor = !report ? "#94A3B8" : report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#C25E30" : "#dc2626";
 
   const timeline = [
     { label: "Project created", date: project.created_at, done: true },
     { label: "Documents uploaded", date: docs[0]?.created_at, done: docs.length > 0, hint: `${docs.length} file(s)` },
     { label: "Health Report generated", date: report?.generated_at, done: !!report },
-    { label: "Expert consultation", date: latestConsult?.preferred_date, done: !!latestConsult, hint: latestConsult ? `${latestConsult.mode} · ${latestConsult.status}` : "Not booked" },
+    { label: "Expert consultation", date: latestConsult?.preferred_date, done: latestConsult?.status === "paid_confirmed", hint: latestConsult ? (consultMeta?.label || latestConsult.status) : "Not booked" },
   ];
 
   const tiles = [
@@ -525,64 +531,88 @@ function ChatTab({ projectId }) {
   );
 }
 
-function ConsultTab({ projectId, onBooked }) {
-  const [mode, setMode] = useState("online");
+function ConsultTab({ projectId }) {
+  const [pricing, setPricing] = useState({ tiers: [], slots: [] });
+  const [tier, setTier] = useState("online_30");
   const [date, setDate] = useState();
+  const [slot, setSlot] = useState("");
+  const [avail, setAvail] = useState({});
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
+  const [promo, setPromo] = useState("");
   const [saving, setSaving] = useState(false);
-  const [done, setDone] = useState(false);
+
+  useEffect(() => { api.get("/consultations/pricing").then((r) => setPricing(r.data)); }, []);
+
+  useEffect(() => {
+    setSlot("");
+    if (!date) { setAvail({}); return; }
+    api.get(`/consultations/availability?date=${format(date, "yyyy-MM-dd")}`).then((r) => {
+      const m = {};
+      r.data.slots.forEach((s) => { m[s.id] = s.available; });
+      setAvail(m);
+    });
+  }, [date]);
+
+  const pkg = pricing.tiers.find((t) => t.id === tier);
+  const discountable = pkg?.discountable;
+  const promoValid = promo.trim().toUpperCase() === "LAUNCH99";
+  const effectivePrice = pkg ? (promoValid && discountable ? 99 : pkg.amount) : 0;
+  const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
   const submit = async () => {
-    if (!date || !phone) { toast.error("Please select a date and enter your phone"); return; }
+    if (!date) { toast.error("Please pick a date"); return; }
+    if (!slot) { toast.error("Please select a time slot"); return; }
+    if (!phone) { toast.error("Please enter your phone number"); return; }
+    if (promo.trim() && !discountable) { toast.error("Promo codes don't apply to on-site consultations"); return; }
     setSaving(true);
     try {
-      await api.post("/consultations", { project_id: projectId, mode, preferred_date: format(date, "yyyy-MM-dd"), phone, message });
-      setDone(true);
-      onBooked && onBooked();
-      toast.success("Consultation requested! We'll reach out soon.");
-    } catch {
-      toast.error("Failed to book. Try again.");
-    } finally {
+      localStorage.setItem("bg_pending_project", projectId);
+      const res = await api.post("/consultations/checkout", {
+        project_id: projectId, tier, preferred_date: format(date, "yyyy-MM-dd"), slot,
+        phone, message, promo_code: promo.trim(), origin_url: window.location.origin,
+      });
+      window.location.href = res.data.checkout_url;
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Could not start payment. Try again.");
       setSaving(false);
     }
   };
-
-  if (done) return (
-    <div className={`${CARD} p-16 text-center`} data-testid="consult-success">
-      <div className="h-14 w-14 rounded-2xl bg-[#C25E30]/10 flex items-center justify-center mx-auto mb-4">
-        <CheckCircle2 className="h-7 w-7 text-[#C25E30]" strokeWidth={1.5} />
-      </div>
-      <h3 className="font-display text-xl font-bold text-slate-900">Request received</h3>
-      <p className="mt-2 text-slate-500">Our expert will contact you on {phone} to confirm your {mode} consultation.</p>
-      <Button variant="outline" className="mt-6 rounded-xl" onClick={() => setDone(false)} data-testid="book-another-button">Book another</Button>
-    </div>
-  );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="relative rounded-2xl overflow-hidden min-h-[300px] hidden lg:block">
         <img src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85"
           alt="Consultation" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-slate-900/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/85 to-slate-900/20" />
         <div className="absolute bottom-0 p-8">
           <h3 className="font-display text-2xl font-extrabold text-white tracking-tight">Talk to a real expert.</h3>
-          <p className="text-white/85 mt-2 text-sm leading-relaxed max-w-sm">Book an online call or an on-site visit to review your report and construction plan.</p>
+          <p className="text-white/85 mt-2 text-sm leading-relaxed max-w-sm">Paid consultations ensure you get focused, independent expert advice. Two slots available daily.</p>
+          <div className="mt-4 space-y-1.5">
+            {pricing.tiers.map((t) => (
+              <div key={t.id} className="flex items-center justify-between text-sm text-white/90 max-w-xs">
+                <span>{t.label}</span><span className="font-semibold">{inr(t.amount)}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
+
       <div className={`${CARD} p-8`}>
         <h3 className="font-display text-xl font-bold text-slate-900">Book a Consultation</h3>
         <div className="mt-6 space-y-5">
           <div>
-            <Label>Consultation mode</Label>
-            <Select value={mode} onValueChange={setMode}>
-              <SelectTrigger data-testid="consult-mode-select" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
+            <Label>Consultation type</Label>
+            <Select value={tier} onValueChange={setTier}>
+              <SelectTrigger data-testid="consult-tier-select" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="online">Online (Video call)</SelectItem>
-                <SelectItem value="site">On-site visit</SelectItem>
+                {pricing.tiers.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>{t.label} — {inr(t.amount)}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
+
           <div>
             <Label>Preferred date</Label>
             <Popover>
@@ -597,20 +627,62 @@ function ConsultTab({ projectId, onBooked }) {
               </PopoverContent>
             </Popover>
           </div>
+
+          <div>
+            <Label className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-slate-400" /> Time slot</Label>
+            <div className="grid grid-cols-2 gap-3 mt-1.5">
+              {pricing.slots.map((s) => {
+                const isAvail = !date || avail[s.id] !== false;
+                const selected = slot === s.id;
+                return (
+                  <button key={s.id} type="button" data-testid={`slot-${s.id}`}
+                    disabled={!date || !isAvail}
+                    onClick={() => setSlot(s.id)}
+                    className={`rounded-xl border px-3 py-3 text-sm font-medium transition-colors text-left
+                      ${selected ? "border-[#C25E30] bg-[#C25E30]/10 text-[#C25E30]" : "border-slate-200 text-slate-700 hover:border-[#C25E30]"}
+                      ${(!date || !isAvail) ? "opacity-40 cursor-not-allowed hover:border-slate-200" : ""}`}>
+                    {s.label}
+                    {date && !isAvail && <span className="block text-[10px] text-red-500 mt-0.5">Booked</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {!date && <p className="text-xs text-slate-400 mt-1.5">Pick a date to see available slots.</p>}
+          </div>
+
           <div>
             <Label>Phone number</Label>
             <Input data-testid="consult-phone" className="rounded-xl mt-1.5" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
+
           <div>
             <Label>Message (optional)</Label>
             <Textarea data-testid="consult-message" className="rounded-xl mt-1.5" placeholder="What would you like to discuss?" value={message} onChange={(e) => setMessage(e.target.value)} />
           </div>
+
+          <div>
+            <Label>Promo code {discountable ? "" : <span className="text-xs text-slate-400">(not valid for on-site)</span>}</Label>
+            <Input data-testid="consult-promo" disabled={!discountable} className="rounded-xl mt-1.5 uppercase"
+              placeholder={discountable ? "e.g. LAUNCH99" : "Not applicable"} value={promo} onChange={(e) => setPromo(e.target.value)} />
+            {promoValid && discountable && <p className="text-xs text-emerald-600 mt-1.5">Launch offer applied — pay just ₹99!</p>}
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+            <span className="text-sm text-slate-500">Amount payable</span>
+            <span className="font-display text-xl font-extrabold text-slate-900">
+              {promoValid && discountable && pkg && <span className="text-sm font-normal text-slate-400 line-through mr-2">{inr(pkg.amount)}</span>}
+              {inr(effectivePrice)}
+            </span>
+          </div>
+
           <Button data-testid="consult-submit-button" onClick={submit} disabled={saving}
             className="w-full bg-[#C25E30] hover:bg-[#a94e26] text-white rounded-xl h-11 transition-colors">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Request Consultation"}
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><IndianRupee className="mr-1 h-4 w-4" strokeWidth={2} /> Pay {inr(effectivePrice)} &amp; Book</>}
           </Button>
+          <p className="text-xs text-slate-400 text-center">Secure payment via Stripe. Test card: 4242 4242 4242 4242.</p>
         </div>
       </div>
     </div>
   );
 }
+
