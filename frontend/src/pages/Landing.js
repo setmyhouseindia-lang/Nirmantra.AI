@@ -1,3 +1,4 @@
+import { useState } from "react";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import {
   ArrowRight, ShieldCheck, Cpu, UserCheck, FileLock2, Home as HomeIcon,
   FilePlus2, UploadCloud, Sparkles, CalendarCheck, CheckCircle2, TrendingDown,
-  Scale, AlertTriangle, LineChart, Quote, Star, IndianRupee
+  Scale, AlertTriangle, LineChart, Quote, Star, IndianRupee, X
 } from "lucide-react";
 
 const trustBadges = [
@@ -48,8 +49,28 @@ const faqs = [
 ];
 
 export default function Landing() {
+  const [showPromo, setShowPromo] = useState(true);
   return (
     <div className="min-h-screen bg-white">
+      {showPromo && (
+        <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-[#0B7E89] to-slate-900" data-testid="promo-banner">
+          <div className="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-center gap-3">
+            <span className="hidden sm:inline-flex items-center rounded-full bg-[#EBA05B] text-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">Limited Offer</span>
+            <p className="text-white text-xs sm:text-sm text-center">
+              <Sparkles className="inline h-3.5 w-3.5 mb-0.5 text-[#EBA05B]" strokeWidth={2} />{" "}
+              <span className="font-bold">Sign up today &amp; save 5%–15%</span> on your total project cost with expert advisory.
+            </p>
+            <button onClick={startLogin} data-testid="promo-cta"
+              className="hidden md:inline-flex items-center gap-1 rounded-full bg-white text-slate-900 hover:bg-[#EBA05B] font-semibold text-xs px-3 py-1 transition-colors">
+              Sign up &amp; Save <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
+            </button>
+            <button onClick={() => setShowPromo(false)} data-testid="promo-dismiss" aria-label="Dismiss"
+              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors">
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
+        </div>
+      )}
       <PublicNav />
 
       {/* HERO */}

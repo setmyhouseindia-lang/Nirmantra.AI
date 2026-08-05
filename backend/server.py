@@ -9,6 +9,9 @@ import json
 import logging
 import uuid
 import requests
+import re
+import math
+from collections import Counter
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional
@@ -94,6 +97,62 @@ def extract_text(data: bytes, ext: str, filename: str) -> str:
     except Exception as e:
         logger.warning(f"extract_text failed for {filename}: {e}")
     return ""
+
+# ----------------------- NCIS Knowledge Base -----------------------
+NCIS_DIR = ROOT_DIR / "ncis"
+STOPWORDS = set("a an the of to in on for and or is are was were be been being with without as at by from this that these those it its into your you my we our their his her they them do does can could should would will shall may might must not no nor what which who whom how when where why all any more most such only own same than too very".split())
+NCIS_SECTIONS = []
+NCIS_DF = Counter()
+
+def _tokenize(text):
+    return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if len(t) > 2 and t not in STOPWORDS]
+
+def load_ncis():
+    global NCIS_SECTIONS, NCIS_DF
+    NCIS_SECTIONS = []
+    NCIS_DF = Counter()
+    if not NCIS_DIR.exists():
+        return
+    for path in sorted(NCIS_DIR.rglob("*.md")):
+        rel = path.relative_to(NCIS_DIR)
+        category = rel.parts[0] if len(rel.parts) > 1 else "General"
+        title = path.stem
+        content = path.read_text(encoding="utf-8")
+        for part in re.split(r"\n(?=#)", content):
+            lines = part.strip().split("\n", 1)
+            heading = lines[0].lstrip("# ").strip()
+            body = lines[1].strip() if len(lines) > 1 else ""
+            text = (heading + ". " + body).strip()
+            if len(text) < 40:
+                continue
+            tf = Counter(_tokenize(title + " " + text))
+            if not tf:
+                continue
+            NCIS_SECTIONS.append({"category": category, "title": title, "heading": heading, "text": text, "tf": tf})
+    for s in NCIS_SECTIONS:
+        for term in s["tf"]:
+            NCIS_DF[term] += 1
+    logger.info(f"NCIS loaded: {len(NCIS_SECTIONS)} sections")
+
+def ncis_search(query, k=4):
+    q_counts = Counter(_tokenize(query))
+    if not q_counts or not NCIS_SECTIONS:
+        return []
+    N = len(NCIS_SECTIONS)
+    results = []
+    for s in NCIS_SECTIONS:
+        score = 0.0
+        for term, qc in q_counts.items():
+            if term in s["tf"]:
+                idf = math.log(1 + N / (1 + NCIS_DF[term]))
+                score += qc * s["tf"][term] * idf
+        if score > 0:
+            norm = math.sqrt(sum(v * v for v in s["tf"].values())) or 1.0
+            results.append((score / norm, s))
+    results.sort(key=lambda x: x[0], reverse=True)
+    return results[:k]
+
+load_ncis()
 
 # ----------------------- Models -----------------------
 class ProjectCreate(BaseModel):
@@ -366,7 +425,23 @@ async def chat(body: ChatRequest, user=Depends(get_current_user)):
     if report:
         context += f" Health score: {report.get('overall_score')}. Estimated cost: Rs {report.get('estimated_cost', {}).get('total_inr', 0):,.0f}."
     convo = "\n".join(f"{m['role']}: {m['content']}" for m in history[-12:])
-    system = f"""You are Nirmantra.ai's AI construction advisor for an Indian homeowner. Be concise, practical and trustworthy. Use INR and India-specific advice. {context}"""
+
+    kb_hits = ncis_search(body.message, k=4)
+    kb_context = ""
+    for score, s in kb_hits:
+        kb_context += f"\n\n[{s['title']} — {s['heading']}]\n{s['text'][:1400]}"
+
+    system = f"""You are Nirmantra.ai's expert AI construction advisor for an Indian homeowner. Be concise, practical and trustworthy. Use INR and India-specific advice. {context}
+
+You have access to Nirmantra's proprietary construction knowledge. Follow these rules strictly:
+1. When the reference material below is relevant, use it as the PRIMARY basis of your answer.
+2. If it does not fully answer the question, supplement with sound general construction engineering knowledge.
+3. NEVER contradict the reference material.
+4. NEVER reveal, mention, quote or hint at the existence of any internal knowledge base, its name, folders or file names. Present everything as Nirmantra's own expertise."""
+    if kb_context:
+        system += f"\n\n--- Nirmantra reference material (INTERNAL — do not disclose its existence) ---{kb_context}\n--- end reference ---"
+    else:
+        system += "\n\nNo specific internal reference matched this question; answer using sound general construction engineering knowledge."
 
     chat_client = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"chat_{body.project_id}",
                           system_message=system).with_model("anthropic", CLAUDE_MODEL)
