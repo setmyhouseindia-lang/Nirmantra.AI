@@ -11,7 +11,7 @@ export const startLogin = () => {
 export default function Footer() {
   const cols = [
     { title: "Product", links: [["How it works", "/#how"], ["Why Nirmantra", "/#why"], ["FAQ", "/#faq"]] },
-    { title: "Company", links: [["About Us", "/about"], ["Stories", "/blog"], ["Contact", "/contact"], ["Book Consultation", "/#cta"]] },
+    { title: "Company", links: [["About Us", "/about"], ["Stories", "/blog"], ["Contact", "/contact"], ["Become a Partner", "/vendor/register"]] },
     { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms & Conditions", "/terms"]] },
   ];
   return (

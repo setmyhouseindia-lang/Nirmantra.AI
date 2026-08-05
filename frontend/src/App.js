@@ -12,6 +12,11 @@ import About from "@/pages/About";
 import Blog from "@/pages/Blog";
 import PaymentSuccess from "@/pages/PaymentSuccess";
 import PaymentCancel from "@/pages/PaymentCancel";
+import VendorRegister from "@/pages/partner/VendorRegister";
+import VendorPortal from "@/pages/partner/VendorPortal";
+import StaffLogin from "@/pages/partner/StaffLogin";
+import AdminPortal from "@/pages/partner/AdminPortal";
+import ManagerPortal from "@/pages/partner/ManagerPortal";
 import { Toaster } from "@/components/ui/sonner";
 import { Loader2 } from "lucide-react";
 
@@ -35,6 +40,11 @@ function AppRouter() {
       <Route path="/contact" element={<Contact />} />
       <Route path="/payment/success" element={<PaymentSuccess />} />
       <Route path="/payment/cancel" element={<PaymentCancel />} />
+      <Route path="/vendor/register" element={<VendorRegister />} />
+      <Route path="/vendor" element={<VendorPortal />} />
+      <Route path="/login" element={<StaffLogin />} />
+      <Route path="/admin" element={<AdminPortal />} />
+      <Route path="/manager" element={<ManagerPortal />} />
       <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
       <Route path="/project/:id" element={<Protected><ProjectDetail /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />

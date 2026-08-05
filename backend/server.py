@@ -622,6 +622,411 @@ async def create_contact(body: ContactCreate):
 async def root():
     return {"message": "Nirmantra.ai API"}
 
+# ============================================================
+#  VERIFIED PARTNER MANAGEMENT SYSTEM
+# ============================================================
+import jwt as pyjwt
+import bcrypt as bcrypt_lib
+import random
+import csv as csvmod
+from io import StringIO
+
+JWT_SECRET = os.environ["JWT_SECRET"]
+JWT_ALGO = "HS256"
+
+def hash_pw(p): return bcrypt_lib.hashpw(p.encode(), bcrypt_lib.gensalt()).decode()
+def verify_pw(p, h):
+    try: return bcrypt_lib.checkpw(p.encode(), h.encode())
+    except Exception: return False
+def make_token(uid, role):
+    return pyjwt.encode({"sub": uid, "role": role, "exp": datetime.now(timezone.utc) + timedelta(days=7)}, JWT_SECRET, algorithm=JWT_ALGO)
+
+async def get_partner(request: Request, roles=None):
+    token = request.cookies.get("partner_token")
+    auth = request.headers.get("Authorization", "")
+    if not token and auth.startswith("Bearer "):
+        token = auth[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        payload = pyjwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    u = await db.partner_users.find_one({"id": payload["sub"]}, {"_id": 0, "password_hash": 0})
+    if not u:
+        raise HTTPException(status_code=401, detail="User not found")
+    if roles and u["role"] not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    return u
+
+def require(*roles):
+    async def dep(request: Request):
+        return await get_partner(request, roles=roles)
+    return dep
+
+DEFAULT_CATEGORIES = [
+    "Turnkey Contractor", "Civil Contractor", "Labour Contractor", "Architect", "Structural Engineer",
+    "Interior Designer", "Project Management Consultant (PMC)", "Quantity Surveyor", "Electrical Contractor",
+    "Plumbing Contractor", "HVAC Contractor", "Waterproofing Contractor", "Painter", "Tile Installer",
+    "Marble & Granite Contractor", "False Ceiling Contractor", "Modular Kitchen Manufacturer",
+    "Modular Wardrobe Manufacturer", "Carpenter", "Fabricator", "Aluminium & Glass Contractor",
+    "UPVC Window Supplier", "Steel Supplier", "Cement Supplier", "Ready Mix Concrete Supplier",
+    "Brick Supplier", "Hardware Supplier", "Lighting Supplier", "Smart Home Automation", "Solar Installer",
+    "Landscape Contractor", "Lift/Elevator Supplier", "Borewell Contractor", "Furniture Manufacturer",
+    "CCTV & Security Installer",
+]
+
+DEFAULT_REWARDS = {
+    "milestones": [
+        {"pct": 30, "title": "Basic Profile Created", "reward": ""},
+        {"pct": 50, "title": "Eligible for Search Listing", "reward": ""},
+        {"pct": 75, "title": "Priority Ranking", "reward": ""},
+        {"pct": 100, "title": "Congratulations!", "reward": "2 FREE Premium Leads"},
+    ],
+    "free_leads_on_complete": 2,
+}
+
+COMPLETION_WEIGHTS = {"basic": 20, "portfolio": 25, "business": 10, "social": 10, "reviews": 15, "documents": 10, "service_areas": 10}
+
+def compute_completion(v):
+    p = v.get("profile", {})
+    score = 0.0
+    # basic (name/email/mobile always present + company, about, experience, working hours, languages)
+    basic_fields = [v.get("name"), v.get("email"), v.get("mobile"), p.get("company_name"), p.get("about"), p.get("experience_years"), p.get("working_hours"), p.get("languages")]
+    basic_ratio = sum(1 for f in basic_fields if f) / len(basic_fields)
+    score += basic_ratio * COMPLETION_WEIGHTS["basic"]
+    # portfolio: >=20 project images ideal, plus logo/cover/profile
+    media = p.get("media", [])
+    proj = [m for m in media if m.get("kind") == "project"]
+    port_ratio = min(1.0, (len(proj) / 20) * 0.7 + (0.1 if any(m["kind"] == "logo" for m in media) else 0) + (0.1 if any(m["kind"] == "cover" for m in media) else 0) + (0.1 if any(m["kind"] == "profile_photo" for m in media) else 0))
+    score += port_ratio * COMPLETION_WEIGHTS["portfolio"]
+    # business
+    biz = [p.get("business_address"), p.get("map_location"), p.get("team_size")]
+    score += (sum(1 for f in biz if f) / len(biz)) * COMPLETION_WEIGHTS["business"]
+    # social
+    social = p.get("social", {}) or {}
+    social_any = [social.get(k) for k in ["website", "google_business", "instagram", "facebook", "linkedin", "youtube"]]
+    score += min(1.0, sum(1 for f in social_any if f) / 3) * COMPLETION_WEIGHTS["social"]
+    # reviews
+    rev = p.get("reviews", [])
+    score += min(1.0, len(rev) / 3) * COMPLETION_WEIGHTS["reviews"]
+    # documents
+    docs = p.get("documents", {}) or {}
+    doc_any = [docs.get(k) for k in ["gst", "pan", "aadhaar", "trade_license", "company_registration"]]
+    score += min(1.0, sum(1 for f in doc_any if f) / 2) * COMPLETION_WEIGHTS["documents"]
+    # service areas
+    sa = [p.get("service_cities"), p.get("service_areas"), v.get("categories")]
+    score += (sum(1 for f in sa if f) / len(sa)) * COMPLETION_WEIGHTS["service_areas"]
+    return round(score)
+
+async def vendor_view(v, rewards=None):
+    if rewards is None:
+        rc = await db.reward_config.find_one({"id": "default"}, {"_id": 0})
+        rewards = rc["config"] if rc else DEFAULT_REWARDS
+    completion = compute_completion(v)
+    earned = [m for m in rewards["milestones"] if completion >= m["pct"]]
+    next_m = next((m for m in rewards["milestones"] if completion < m["pct"]), None)
+    v = {k: val for k, val in v.items() if k != "password_hash"}
+    v["completion"] = completion
+    v["rewards_earned"] = earned
+    v["next_milestone"] = next_m
+    v["searchable"] = v.get("status") == "approved" and completion >= 50
+    return v
+
+# ---------- Auth: manager/admin ----------
+class PartnerLogin(BaseModel):
+    email: str
+    password: str
+
+@api_router.post("/partner/auth/login")
+async def partner_login(body: PartnerLogin, response: Response):
+    u = await db.partner_users.find_one({"email": body.email.lower().strip(), "role": {"$in": ["admin", "manager"]}})
+    if not u or not verify_pw(body.password, u.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    token = make_token(u["id"], u["role"])
+    response.set_cookie("partner_token", token, httponly=True, secure=True, samesite="none", path="/", max_age=7*24*3600)
+    return {"token": token, "user": {"id": u["id"], "email": u["email"], "name": u["name"], "role": u["role"]}}
+
+@api_router.get("/partner/auth/me")
+async def partner_me(user=Depends(get_partner)):
+    return user
+
+@api_router.post("/partner/auth/logout")
+async def partner_logout(response: Response):
+    response.delete_cookie("partner_token", path="/")
+    return {"ok": True}
+
+# ---------- Vendor OTP (mock) ----------
+class OtpRequest(BaseModel):
+    mobile: str
+class OtpVerify(BaseModel):
+    mobile: str
+    code: str
+    name: Optional[str] = None
+    email: Optional[str] = None
+
+@api_router.post("/partner/vendor/otp/request")
+async def otp_request(body: OtpRequest):
+    mobile = body.mobile.strip()
+    if len(mobile) < 10:
+        raise HTTPException(status_code=400, detail="Enter a valid mobile number")
+    code = f"{random.randint(100000, 999999)}"
+    await db.otp_codes.update_one({"mobile": mobile}, {"$set": {"mobile": mobile, "code": code, "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    logger.info(f"[MOCK OTP] {mobile} -> {code}")
+    existing = await db.partner_users.find_one({"mobile": mobile, "role": "vendor"}, {"_id": 0})
+    # MOCK: return code so UI can display it
+    return {"sent": True, "demo_code": code, "is_new": existing is None}
+
+@api_router.post("/partner/vendor/otp/verify")
+async def otp_verify(body: OtpVerify, response: Response):
+    rec = await db.otp_codes.find_one({"mobile": body.mobile.strip()}, {"_id": 0})
+    if not rec or rec["code"] != body.code.strip():
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    u = await db.partner_users.find_one({"mobile": body.mobile.strip(), "role": "vendor"})
+    if not u:
+        if not body.name or not body.email:
+            raise HTTPException(status_code=400, detail="Name and email are required to register")
+        uid = str(uuid.uuid4())
+        u = {"id": uid, "role": "vendor", "mobile": body.mobile.strip(), "name": body.name.strip(),
+             "email": body.email.strip().lower(), "status": "pending", "verified_mobile": True,
+             "categories": [], "profile": {}, "stats": {}, "created_at": datetime.now(timezone.utc).isoformat()}
+        await db.partner_users.insert_one(u)
+    await db.otp_codes.delete_one({"mobile": body.mobile.strip()})
+    token = make_token(u["id"], "vendor")
+    response.set_cookie("partner_token", token, httponly=True, secure=True, samesite="none", path="/", max_age=7*24*3600)
+    return {"token": token, "user": {"id": u["id"], "name": u["name"], "email": u["email"], "role": "vendor"}}
+
+# ---------- Categories ----------
+@api_router.get("/partner/categories")
+async def list_categories():
+    cats = await db.vendor_categories.find({}, {"_id": 0}).sort("name", 1).to_list(500)
+    return cats
+
+class CategoryBody(BaseModel):
+    name: str
+    parent_id: Optional[str] = None
+
+@api_router.post("/partner/categories")
+async def create_category(body: CategoryBody, user=Depends(require("admin"))):
+    doc = {"id": str(uuid.uuid4()), "name": body.name.strip(), "parent_id": body.parent_id}
+    await db.vendor_categories.insert_one(doc)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@api_router.put("/partner/categories/{cid}")
+async def update_category(cid: str, body: CategoryBody, user=Depends(require("admin"))):
+    await db.vendor_categories.update_one({"id": cid}, {"$set": {"name": body.name.strip(), "parent_id": body.parent_id}})
+    return {"ok": True}
+
+@api_router.delete("/partner/categories/{cid}")
+async def delete_category(cid: str, user=Depends(require("admin"))):
+    await db.vendor_categories.delete_one({"id": cid})
+    await db.vendor_categories.delete_many({"parent_id": cid})
+    return {"ok": True}
+
+# ---------- Reward config ----------
+@api_router.get("/partner/rewards-config")
+async def get_rewards():
+    rc = await db.reward_config.find_one({"id": "default"}, {"_id": 0})
+    return rc["config"] if rc else DEFAULT_REWARDS
+
+@api_router.put("/partner/rewards-config")
+async def set_rewards(config: dict, user=Depends(require("admin"))):
+    await db.reward_config.update_one({"id": "default"}, {"$set": {"id": "default", "config": config}}, upsert=True)
+    return {"ok": True}
+
+# ---------- Vendor profile ----------
+@api_router.get("/partner/vendor/me")
+async def vendor_get_me(user=Depends(require("vendor"))):
+    v = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0})
+    return await vendor_view(v)
+
+@api_router.put("/partner/vendor/me")
+async def vendor_update_me(body: dict, user=Depends(require("vendor"))):
+    allowed_top = {"name", "email", "categories"}
+    update = {}
+    for k in allowed_top:
+        if k in body:
+            update[k] = body[k]
+    if "profile" in body and isinstance(body["profile"], dict):
+        cur = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0, "profile": 1})
+        prof = cur.get("profile", {}) or {}
+        prof.update(body["profile"])
+        update["profile"] = prof
+    if update:
+        await db.partner_users.update_one({"id": user["id"]}, {"$set": update})
+    v = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0})
+    return await vendor_view(v)
+
+@api_router.post("/partner/vendor/me/media")
+async def vendor_upload_media(kind: str = Form(...), file: UploadFile = File(...), user=Depends(require("vendor"))):
+    ext = file.filename.split(".")[-1].lower() if "." in file.filename else "bin"
+    data = await file.read()
+    path = f"{APP_NAME}/vendors/{user['id']}/{uuid.uuid4()}.{ext}"
+    ctype = file.content_type or MIME_TYPES.get(ext, "application/octet-stream")
+    result = put_object(path, data, ctype)
+    media_item = {"id": str(uuid.uuid4()), "kind": kind, "filename": file.filename,
+                  "storage_path": result["path"], "content_type": ctype,
+                  "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.partner_users.update_one({"id": user["id"]}, {"$push": {"profile.media": media_item}})
+    v = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0})
+    return await vendor_view(v)
+
+@api_router.delete("/partner/vendor/me/media/{mid}")
+async def vendor_delete_media(mid: str, user=Depends(require("vendor"))):
+    await db.partner_users.update_one({"id": user["id"]}, {"$pull": {"profile.media": {"id": mid}}})
+    v = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0})
+    return await vendor_view(v)
+
+@api_router.get("/partner/media/{uid}/{mid}")
+async def get_vendor_media(uid: str, mid: str):
+    v = await db.partner_users.find_one({"id": uid}, {"_id": 0, "profile": 1})
+    if not v:
+        raise HTTPException(status_code=404, detail="Not found")
+    media = next((m for m in (v.get("profile", {}).get("media", []) or []) if m["id"] == mid), None)
+    if not media:
+        raise HTTPException(status_code=404, detail="Not found")
+    data, ctype = get_object(media["storage_path"])
+    return Response(content=data, media_type=media.get("content_type", ctype))
+
+class VendorReview(BaseModel):
+    customer_name: str
+    rating: int
+    review: str
+
+@api_router.post("/partner/vendor/me/reviews")
+async def vendor_add_review(body: VendorReview, user=Depends(require("vendor"))):
+    review = {"id": str(uuid.uuid4()), "customer_name": body.customer_name, "rating": max(1, min(5, body.rating)),
+              "review": body.review, "status": "pending", "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.partner_users.update_one({"id": user["id"]}, {"$push": {"profile.reviews": review}})
+    v = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0})
+    return await vendor_view(v)
+
+@api_router.get("/partner/vendor/dashboard")
+async def vendor_dashboard(user=Depends(require("vendor"))):
+    v = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0})
+    vv = await vendor_view(v)
+    s = v.get("stats", {})
+    reviews = [r for r in (v.get("profile", {}).get("reviews", []) or []) if r.get("status") == "approved"]
+    avg_rating = round(sum(r["rating"] for r in reviews) / len(reviews), 1) if reviews else 0
+    rc = await db.reward_config.find_one({"id": "default"}, {"_id": 0})
+    free_leads = (rc["config"] if rc else DEFAULT_REWARDS).get("free_leads_on_complete", 2) if vv["completion"] >= 100 else 0
+    return {
+        "completion": vv["completion"], "status": v.get("status"), "searchable": vv["searchable"],
+        "rewards_earned": vv["rewards_earned"], "next_milestone": vv["next_milestone"],
+        "leads_received": s.get("leads_received", 0), "leads_accepted": s.get("leads_accepted", 0),
+        "leads_rejected": s.get("leads_rejected", 0), "quotations": s.get("quotations", 0),
+        "profile_views": s.get("profile_views", 0), "avg_rating": avg_rating,
+        "avg_response_time": s.get("avg_response_time", "—"), "subscription": s.get("subscription", "Free"),
+        "free_leads_remaining": free_leads,
+    }
+
+# ---------- Vendor Manager CRM ----------
+def quality_score(v):
+    return compute_completion(v)
+
+@api_router.get("/partner/manage/vendors")
+async def manage_list(status: Optional[str] = None, user=Depends(require("admin", "manager"))):
+    q = {"role": "vendor"}
+    if status and status != "all":
+        q["status"] = status
+    vendors = await db.partner_users.find(q, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(2000)
+    out = []
+    for v in vendors:
+        out.append({"id": v["id"], "name": v["name"], "email": v["email"], "mobile": v.get("mobile"),
+                    "status": v.get("status"), "company_name": v.get("profile", {}).get("company_name"),
+                    "categories": v.get("categories", []), "completion": compute_completion(v),
+                    "quality_score": quality_score(v), "created_at": v.get("created_at")})
+    return out
+
+@api_router.get("/partner/manage/vendors/{vid}")
+async def manage_detail(vid: str, user=Depends(require("admin", "manager"))):
+    v = await db.partner_users.find_one({"id": vid, "role": "vendor"}, {"_id": 0, "password_hash": 0})
+    if not v:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    notes = await db.vendor_notes.find({"vendor_id": vid}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    vv = await vendor_view(v)
+    vv["notes"] = notes
+    return vv
+
+class StatusBody(BaseModel):
+    status: str
+VALID_STATUSES = ["pending", "approved", "paused", "hold", "rejected", "suspended"]
+
+@api_router.put("/partner/manage/vendors/{vid}/status")
+async def manage_status(vid: str, body: StatusBody, user=Depends(require("admin", "manager"))):
+    if body.status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    await db.partner_users.update_one({"id": vid, "role": "vendor"}, {"$set": {"status": body.status}})
+    await db.vendor_notes.insert_one({"id": str(uuid.uuid4()), "vendor_id": vid, "note": f"Status changed to {body.status}",
+        "author": user["name"], "type": "status", "created_at": datetime.now(timezone.utc).isoformat()})
+    return {"ok": True}
+
+class NoteBody(BaseModel):
+    note: str
+
+@api_router.post("/partner/manage/vendors/{vid}/notes")
+async def manage_add_note(vid: str, body: NoteBody, user=Depends(require("admin", "manager"))):
+    doc = {"id": str(uuid.uuid4()), "vendor_id": vid, "note": body.note, "author": user["name"],
+           "type": "note", "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.vendor_notes.insert_one(doc)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+class BulkBody(BaseModel):
+    ids: List[str]
+    status: str
+
+@api_router.post("/partner/manage/vendors/bulk-status")
+async def manage_bulk(body: BulkBody, user=Depends(require("admin", "manager"))):
+    if body.status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    await db.partner_users.update_many({"id": {"$in": body.ids}, "role": "vendor"}, {"$set": {"status": body.status}})
+    return {"ok": True, "count": len(body.ids)}
+
+@api_router.get("/partner/manage/analytics")
+async def manage_analytics(user=Depends(require("admin", "manager"))):
+    vendors = await db.partner_users.find({"role": "vendor"}, {"_id": 0, "status": 1, "categories": 1, "profile": 1, "name": 1, "email": 1, "mobile": 1}).to_list(5000)
+    by_status = {s: 0 for s in VALID_STATUSES}
+    by_category = {}
+    total_completion = 0
+    for v in vendors:
+        by_status[v.get("status", "pending")] = by_status.get(v.get("status", "pending"), 0) + 1
+        for c in v.get("categories", []):
+            by_category[c] = by_category.get(c, 0) + 1
+        total_completion += compute_completion(v)
+    avg_completion = round(total_completion / len(vendors)) if vendors else 0
+    return {"total": len(vendors), "by_status": by_status, "by_category": by_category, "avg_completion": avg_completion}
+
+@api_router.get("/partner/manage/export")
+async def manage_export(user=Depends(require("admin", "manager"))):
+    vendors = await db.partner_users.find({"role": "vendor"}, {"_id": 0, "password_hash": 0}).to_list(5000)
+    buf = StringIO()
+    w = csvmod.writer(buf)
+    w.writerow(["Name", "Email", "Mobile", "Company", "Status", "Categories", "Completion%", "Created"])
+    for v in vendors:
+        w.writerow([v.get("name"), v.get("email"), v.get("mobile"), v.get("profile", {}).get("company_name", ""),
+                    v.get("status"), "; ".join(v.get("categories", [])), compute_completion(v), v.get("created_at", "")])
+    return Response(content=buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=vendors.csv"})
+
+async def seed_partner_system():
+    if await db.vendor_categories.count_documents({}) == 0:
+        await db.vendor_categories.insert_many([{"id": str(uuid.uuid4()), "name": n, "parent_id": None} for n in DEFAULT_CATEGORIES])
+        logger.info("Seeded default vendor categories")
+    if await db.reward_config.count_documents({"id": "default"}) == 0:
+        await db.reward_config.insert_one({"id": "default", "config": DEFAULT_REWARDS})
+    for email_key, pass_key, role, name in [("ADMIN_EMAIL", "ADMIN_PASSWORD", "admin", "Super Admin"), ("MANAGER_EMAIL", "MANAGER_PASSWORD", "manager", "Vendor Manager")]:
+        email = os.environ.get(email_key, "").lower()
+        pw = os.environ.get(pass_key, "")
+        if not email:
+            continue
+        ex = await db.partner_users.find_one({"email": email})
+        if not ex:
+            await db.partner_users.insert_one({"id": str(uuid.uuid4()), "email": email, "password_hash": hash_pw(pw),
+                "name": name, "role": role, "created_at": datetime.now(timezone.utc).isoformat()})
+        elif not verify_pw(pw, ex.get("password_hash", "")):
+            await db.partner_users.update_one({"email": email}, {"$set": {"password_hash": hash_pw(pw)}})
+    logger.info("Partner system seeded")
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -639,6 +1044,10 @@ async def startup():
         logger.info("Storage initialized")
     except Exception as e:
         logger.error(f"Storage init failed: {e}")
+    try:
+        await seed_partner_system()
+    except Exception as e:
+        logger.error(f"Partner seed failed: {e}")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
