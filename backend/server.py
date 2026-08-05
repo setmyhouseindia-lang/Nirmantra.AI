@@ -1008,6 +1008,76 @@ async def manage_export(user=Depends(require("admin", "manager"))):
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=vendors.csv"})
 
+# ---------- Public directory (customer-facing, gated) ----------
+def _rating(v):
+    revs = [r for r in (v.get("profile", {}).get("reviews", []) or []) if r.get("status") == "approved"]
+    return round(sum(r["rating"] for r in revs) / len(revs), 1) if revs else 4.6
+
+@api_router.get("/partner/public/directory")
+async def public_directory(category: Optional[str] = None):
+    q = {"role": "vendor", "status": "approved"}
+    if category and category != "all":
+        q["categories"] = category
+    vendors = await db.partner_users.find(q, {"_id": 0, "password_hash": 0}).to_list(2000)
+    searchable = [v for v in vendors if compute_completion(v) >= 50]
+    out = []
+    for v in searchable:
+        p = v.get("profile", {})
+        out.append({"id": v["id"], "company_name": p.get("company_name") or v["name"],
+                    "categories": v.get("categories", []), "service_cities": p.get("service_cities", ""),
+                    "experience_years": p.get("experience_years"), "team_size": p.get("team_size"),
+                    "rating": _rating(v), "completion": compute_completion(v)})
+    out.sort(key=lambda x: (-x["rating"], -x["completion"]))
+    return out
+
+@api_router.get("/partner/public/vendor/{vid}")
+async def public_vendor_detail(vid: str, request: Request):
+    # Gated: requires a logged-in customer who has created at least one project
+    user = await get_current_user(request)
+    proj_count = await db.projects.count_documents({"user_id": user["user_id"]})
+    if proj_count == 0:
+        raise HTTPException(status_code=403, detail="Create a project to view partner details")
+    v = await db.partner_users.find_one({"id": vid, "role": "vendor", "status": "approved"}, {"_id": 0, "password_hash": 0})
+    if not v:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    p = v.get("profile", {})
+    return {"id": v["id"], "company_name": p.get("company_name") or v["name"], "contact_name": v["name"],
+            "mobile": v.get("mobile"), "email": v.get("email"), "categories": v.get("categories", []),
+            "service_cities": p.get("service_cities", ""), "business_address": p.get("business_address", ""),
+            "experience_years": p.get("experience_years"), "team_size": p.get("team_size"),
+            "about": p.get("about", ""), "social": p.get("social", {}), "rating": _rating(v)}
+
+DUMMY_CITIES = ["Delhi", "Noida", "Gurgaon", "Ghaziabad", "Faridabad", "Bengaluru", "Hyderabad", "Pune"]
+
+async def seed_dummy_vendors():
+    if await db.partner_users.count_documents({"role": "vendor", "is_dummy": True}) > 0:
+        return
+    cats = await db.vendor_categories.find({"parent_id": None}, {"_id": 0}).to_list(500)
+    for i, c in enumerate(cats):
+        city = DUMMY_CITIES[i % len(DUMMY_CITIES)]
+        name = f"{c['name']} — {city} Experts"
+        uid = str(uuid.uuid4())
+        reviews = [{"id": str(uuid.uuid4()), "customer_name": n, "rating": r, "review": "Great work and on-time delivery.",
+                    "status": "approved", "created_at": datetime.now(timezone.utc).isoformat()}
+                   for n, r in [("Amit S.", 5), ("Priya K.", 4), ("Rahul M.", 5)]]
+        doc = {
+            "id": uid, "role": "vendor", "is_dummy": True, "mobile": f"90000{i:05d}",
+            "name": f"{city} {c['name'].split()[0]} Team", "email": f"vendor{i}@example.com",
+            "status": "approved", "verified_mobile": True, "categories": [c["name"]],
+            "stats": {"profile_views": 40 + i, "leads_received": 5, "leads_accepted": 3, "quotations": 4, "avg_response_time": "2 hrs", "subscription": "Free"},
+            "profile": {
+                "company_name": name, "about": f"Experienced {c['name']} serving {city} and nearby areas with quality workmanship.",
+                "experience_years": 5 + (i % 15), "team_size": f"{5 + (i % 20)}", "working_hours": "9 AM – 7 PM",
+                "languages": "Hindi, English", "business_address": f"{city}, India", "map_location": "https://maps.google.com",
+                "service_cities": f"{city}, {DUMMY_CITIES[(i+1) % len(DUMMY_CITIES)]}", "service_areas": "Central, South, West zones",
+                "social": {"website": "https://example.com", "instagram": "https://instagram.com", "facebook": "https://facebook.com"},
+                "documents": {"gst": "22AAAAA0000A1Z5", "pan": "AAAAA0000A"}, "reviews": reviews, "media": [],
+            },
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.partner_users.insert_one(doc)
+    logger.info(f"Seeded {len(cats)} dummy vendors")
+
 async def seed_partner_system():
     if await db.vendor_categories.count_documents({}) == 0:
         await db.vendor_categories.insert_many([{"id": str(uuid.uuid4()), "name": n, "parent_id": None} for n in DEFAULT_CATEGORIES])
@@ -1046,6 +1116,7 @@ async def startup():
         logger.error(f"Storage init failed: {e}")
     try:
         await seed_partner_system()
+        await seed_dummy_vendors()
     except Exception as e:
         logger.error(f"Partner seed failed: {e}")
 

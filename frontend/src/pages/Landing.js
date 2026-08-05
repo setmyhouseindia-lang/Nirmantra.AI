@@ -138,6 +138,26 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* VERIFIED PARTNERS BAND */}
+      <section className="max-w-7xl mx-auto px-6 pt-14 lg:pt-16">
+        <Link to="/partners" data-testid="partners-band" className="group block rounded-2xl bg-slate-900 overflow-hidden hover:shadow-lg transition-shadow">
+          <div className="px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-xl bg-[#0E9AA7] flex items-center justify-center shrink-0">
+                <ShieldCheck className="h-6 w-6 text-white" strokeWidth={1.75} />
+              </div>
+              <div>
+                <p className="font-display text-xl font-extrabold text-white">Verified Construction Partners</p>
+                <p className="text-sm text-white/70">Background-checked contractors, architects & suppliers across India.</p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 group-hover:bg-[#EBA05B] font-semibold text-sm px-5 py-2.5 transition-colors">
+              Explore partners <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" strokeWidth={2} />
+            </span>
+          </div>
+        </Link>
+      </section>
+
       {/* STORIES / BLOG PREVIEW */}
       <section className="max-w-7xl mx-auto px-6 pt-16 lg:pt-20">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

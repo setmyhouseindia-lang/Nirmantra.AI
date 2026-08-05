@@ -10,6 +10,7 @@ import Terms from "@/pages/Terms";
 import Contact from "@/pages/Contact";
 import About from "@/pages/About";
 import Blog from "@/pages/Blog";
+import Partners from "@/pages/Partners";
 import PaymentSuccess from "@/pages/PaymentSuccess";
 import PaymentCancel from "@/pages/PaymentCancel";
 import VendorRegister from "@/pages/partner/VendorRegister";
@@ -35,6 +36,7 @@ function AppRouter() {
       <Route path="/" element={<Landing />} />
       <Route path="/about" element={<About />} />
       <Route path="/blog" element={<Blog />} />
+      <Route path="/partners" element={<Partners />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/contact" element={<Contact />} />
