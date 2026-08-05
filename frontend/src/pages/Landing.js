@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
+import { STORIES } from "@/pages/Blog";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
@@ -133,6 +135,40 @@ export default function Landing() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* STORIES / BLOG PREVIEW */}
+      <section className="max-w-7xl mx-auto px-6 pt-16 lg:pt-20">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Savings stories</p>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+              Delhi-NCR homeowners saving lakhs.
+            </h2>
+          </div>
+          <Link to="/blog" data-testid="stories-viewall" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E9AA7] hover:gap-2.5 transition-all">
+            Read all stories <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          </Link>
+        </div>
+        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {STORIES.slice(0, 3).map((s) => (
+            <Link key={s.id} to="/blog" data-testid={`story-card-${s.id}`}
+              className="group card-premium rounded-2xl overflow-hidden hover:-translate-y-1.5 transition-transform duration-300">
+              <div className="relative h-48 overflow-hidden">
+                <img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 text-slate-900 px-2.5 py-1 text-xs font-bold shadow-sm">
+                  <TrendingDown className="h-3.5 w-3.5 text-[#0E9AA7]" strokeWidth={2} /> Saved {s.saving}
+                </span>
+              </div>
+              <div className="p-6">
+                <p className="text-xs text-slate-400">{s.city} · {s.area}</p>
+                <h3 className="mt-2 font-display text-lg font-bold text-slate-900 leading-snug line-clamp-2">{s.title}</h3>
+                <p className="mt-3 text-sm text-slate-600 leading-relaxed line-clamp-2">{s.summary}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#0E9AA7] group-hover:gap-2 transition-all">Read story <ArrowRight className="h-4 w-4" strokeWidth={2} /></span>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 
