@@ -15,13 +15,13 @@ const PLANS = [
     features: ["Unlimited Projects", "AI Construction Health Report", "NCIS AI Chat", "Document Storage", "Construction Checklist", "Project Scheduler", "Basic Estimate", "Construction Knowledge Library", "Email Support"],
   },
   {
-    name: "Expert Consultation", price: "Free", priceNote: "During Beta · later 30 min ₹199 / 60 min ₹499", validity: "One session",
+    name: "Expert Consultation", price: "Starting ₹199", priceNote: "30 min ₹199 · 60 min ₹499", validity: "One session",
     bestFor: "A second opinion", cta: "Book Consultation", action: "consult",
     features: ["One Online Consultation", "Project Review", "Budget Review", "Material Guidance", "Meeting Summary"],
   },
   {
     name: "Smart Construction Plan", price: "₹4,999", priceNote: "Starting price", validity: "30 Days",
-    bestFor: "Customers preparing to construct", cta: "Choose Plan", action: "consult", popular: true,
+    bestFor: "Customers preparing to construct", cta: "Get Started", action: "consult", popular: true,
     features: ["AI Estimate Studio", "Professional Estimate", "Cost Tree", "BOQ Review", "Budget Optimization", "One Expert Consultation", "Construction Roadmap", "Email Support"],
   },
   {
@@ -31,12 +31,12 @@ const PLANS = [
   },
   {
     name: "Construction Success Plan", price: "₹39,999", priceNote: "Starting price", validity: "12 Months",
-    bestFor: "End-to-end peace of mind", cta: "Talk to Advisor", action: "consult",
+    bestFor: "End-to-end peace of mind", cta: "Get Started", action: "consult",
     features: ["Dedicated Advisor", "Unlimited AI Support", "Unlimited Online Meetings", "4 Site Visits Every Month", "Monthly Executive Report", "Budget Monitoring", "Vendor Guidance", "Priority Support", "Project Reviews"],
   },
   {
     name: "Owner's Representative Plan", price: "Custom", priceNote: "Tailored engagement", validity: "As required",
-    bestFor: "NRI · Commercial · Luxury Villas · Busy Professionals", cta: "Contact Sales", action: "contact",
+    bestFor: "NRI · Commercial · Luxury Villas · Busy Professionals", cta: "Get Started", action: "contact",
     features: ["Senior Construction Advisor", "Complete Project Governance", "Executive Reporting", "Vendor Coordination", "Risk Review", "Construction Monitoring", "Unlimited Advisory", "Priority Support"],
   },
 ];
