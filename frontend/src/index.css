@@ -90,3 +90,27 @@ h1, h2, h3, h4, h5, .font-display {
 .animate-fade-up {
     animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+
+/* ---- Technology / NCIS page ---- */
+@keyframes ncis-flow-down {
+    0% { transform: translateY(-120%); opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(120%); opacity: 0; }
+}
+.ncis-flow-dot { animation: ncis-flow-down 2.2s linear infinite; }
+@keyframes ncis-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
+    50% { box-shadow: 0 0 0 5px rgba(16,185,129,0); }
+}
+.ncis-glow { animation: ncis-glow 2s ease-in-out infinite; }
+@keyframes ncis-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+.ncis-float { animation: ncis-float 5s ease-in-out infinite; }
+.ncis-grid-bg {
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 26px 26px;
+}

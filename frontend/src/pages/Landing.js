@@ -47,7 +47,7 @@ const faqs = [
   ["How accurate is the estimated construction cost?", "Estimates use India-specific 2026 market rates based on your plot size, floors, city and uploaded documents. They're a strong planning benchmark — the more documents you add, the sharper the estimate."],
   ["Is my data secure?", "Yes. Your documents are stored securely and are only accessible to you. We use encrypted storage and never share your project data."],
   ["Do I have to book a consultation?", "Not at all. The AI Construction Health Report is fully self-serve. Expert consultations are optional — book one only when you want a human advisor to review your project."],
-  ["Who is Nirmantra.ai for?", "Independent homeowners building homes typically worth ₹50 lakh to ₹2 crore, who want clarity and protection before making expensive construction decisions."],
+  ["Who is Nirmantra.ai for?", "Independent homeowners building homes typically worth ₹30 lakh to ₹9 crore, who want clarity and protection before making expensive construction decisions."],
 ];
 
 export default function Landing() {
@@ -90,7 +90,7 @@ export default function Landing() {
               India's AI-Powered Construction Advisor for Independent Homeowners
             </p>
             <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600 max-w-xl">
-              Before you invest ₹50 lakh to ₹2 crore in your dream home, let Nirmantra.ai review your project and help you avoid
+              Before you invest ₹30 lakh to ₹9 crore in your dream home, let Nirmantra.ai review your project and help you avoid
               costly mistakes, unnecessary expenses and construction delays.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">

@@ -42,6 +42,7 @@ NCIS Estimate Studio (`/estimate`) is now login-protected and every estimate tie
 - Verified: backend pytest 19/19 (iteration_5) + curl (confidence, save, recommendation, BOQ gating/generate, PDF/Excel, coupon); frontend Playwright flows pass.
 
 ## Backlog / Future
+- Technology page (2026-08-06): new public `/technology` (Powered by NCIS™) — hero, 10-engine ecosystem cards (ACTIVE/COMING SOON), animated NCIS pipeline diagram, "Why NCIS is Different" comparison table. Added to PublicNav. Landing audience figure updated to ₹30 lakh–₹9 crore.
 - Paid consultations (Stripe, emergentintegrations Flow B) added 2026-08-03: tiers online_30 ₹199 / online_60 ₹499 / onsite ₹1999; 2 fixed daily slots (12–1 PM, 4–5 PM) each bookable once/date; promo LAUNCH99→₹99 online-only; success → status paid_confirmed shown in Overview. Uses shared test key STRIPE_API_KEY=sk_test_emergent. NOTE: claimable Stripe sandbox is NOT available for India; to accept real payments the user must provide their own Stripe key (BYOK) with a registered business.
 - P1: Vision-based analysis of uploaded images (currently images noted by filename/category only; text docs fully analyzed)
 - P1: Email/SMS notification on consultation booking
