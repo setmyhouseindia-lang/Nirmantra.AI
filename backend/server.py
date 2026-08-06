@@ -515,6 +515,9 @@ async def _mark_paid(session_id: str):
     if txn.get("consultation_id"):
         await db.consultations.update_one({"id": txn["consultation_id"]},
             {"$set": {"status": "paid_confirmed", "paid_at": datetime.now(timezone.utc).isoformat()}})
+    if txn.get("purpose") == "boq" and txn.get("estimate_id"):
+        await db.estimates.update_one({"id": txn["estimate_id"]},
+            {"$set": {"boq_paid": True, "boq_paid_at": datetime.now(timezone.utc).isoformat()}})
 
 @api_router.get("/consultations/pricing")
 async def consult_pricing():
@@ -1196,6 +1199,362 @@ async def seed_partner_system():
         elif not verify_pw(pw, ex.get("password_hash", "")):
             await db.partner_users.update_one({"email": email}, {"$set": {"password_hash": hash_pw(pw)}})
     logger.info("Partner system seeded")
+
+# ============================================================
+#  MATERIAL INTELLIGENCE — Save / Confidence / AI Recommendation / BOQ / Downloads
+# ============================================================
+BOQ_PRICE = 199.0
+
+def _estimate_public(e):
+    return {k: v for k, v in e.items() if k != "_id"}
+
+class SaveEstimateBody(BaseModel):
+    project_id: str
+    inputs: dict
+    selections: List[dict]
+    totals: dict
+    options: dict
+
+def _confidence_from_cats(cats):
+    has_arch = "floor_plan" in cats
+    has_struct = "structural" in cats
+    has_soil = "soil_report" in cats
+    if has_arch and has_struct and has_soil:
+        score, band = 97, "High"
+    elif has_arch and (has_struct or has_soil):
+        score, band = 88, "Good"
+    elif has_arch:
+        score, band = 80, "Good"
+    else:
+        score, band = 68, "Assumed"
+    missing = []
+    if not has_arch: missing.append("Architectural / Floor Plan")
+    if not has_struct: missing.append("Structural Drawing")
+    if not has_soil: missing.append("Soil Report")
+    return {"score": score, "band": band, "has_architectural": has_arch,
+            "has_structural": has_struct, "has_soil": has_soil, "missing": missing}
+
+@api_router.get("/estimate/confidence/{project_id}")
+async def estimate_confidence(project_id: str, user=Depends(get_current_user)):
+    p = await db.projects.find_one({"id": project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Project not found")
+    docs = await db.documents.find({"project_id": project_id, "is_deleted": False}, {"_id": 0, "category": 1}).to_list(200)
+    cats = set(d.get("category") for d in docs)
+    return _confidence_from_cats(cats)
+
+@api_router.post("/estimate/save")
+async def estimate_save(body: SaveEstimateBody, user=Depends(get_current_user)):
+    p = await db.projects.find_one({"id": body.project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Project not found")
+    docs = await db.documents.find({"project_id": body.project_id, "is_deleted": False}, {"_id": 0, "category": 1}).to_list(200)
+    conf = _confidence_from_cats(set(d.get("category") for d in docs))
+    eid = str(uuid.uuid4())
+    doc = {
+        "id": eid, "user_id": user["user_id"], "project_id": body.project_id,
+        "project_name": p.get("name"), "inputs": body.inputs, "selections": body.selections,
+        "totals": body.totals, "options": body.options, "confidence": conf,
+        "boq_paid": False, "boq": None, "recommendation": None,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.estimates.insert_one(doc)
+    return _estimate_public(doc)
+
+@api_router.get("/estimate/list")
+async def estimate_list(project_id: Optional[str] = None, user=Depends(get_current_user)):
+    q = {"user_id": user["user_id"]}
+    if project_id:
+        q["project_id"] = project_id
+    items = await db.estimates.find(q, {"_id": 0, "boq": 0}).sort("created_at", -1).to_list(200)
+    return items
+
+@api_router.get("/estimate/item/{eid}")
+async def estimate_item(eid: str, user=Depends(get_current_user)):
+    e = await db.estimates.find_one({"id": eid, "user_id": user["user_id"]}, {"_id": 0})
+    if not e:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    return e
+
+class RecommendBody(BaseModel):
+    selections: List[dict]
+    total: float
+    base_total: float
+    estimate_id: Optional[str] = None
+
+@api_router.post("/estimate/recommendation")
+async def estimate_recommendation(body: RecommendBody, user=Depends(get_current_user)):
+    upgraded = [s for s in body.selections if (s.get("current", 0) - s.get("base", 0)) > 1]
+    lines = "\n".join(f"- {s['package']}: {s.get('brand','')} (base ₹{round(s.get('base',0)):,} → now ₹{round(s.get('current',0)):,})"
+                      for s in sorted(body.selections, key=lambda x: -(x.get('current',0)-x.get('base',0)))[:10])
+    prompt = f"""A homeowner configured a residential construction estimate in India.
+Base construction cost: ₹{round(body.base_total):,}. Current total: ₹{round(body.total):,}.
+Work packages and selected brand/finish:
+{lines}
+
+Respond with ONLY a valid JSON object (no markdown, no code fences):
+{{
+  "why": "<3-4 sentences explaining WHY the total cost is at this level and what drove any increase, India context, INR>",
+  "alternatives": [ {{"package": "<name>", "from": "<current brand>", "to": "<cheaper comparable brand>", "note": "<why this saves money with similar quality>"}} ],
+  "verdict": "<one-line value-for-money verdict>"
+}}
+Give 2-4 alternatives targeting the biggest cost drivers. If already at base spec, return alternatives as an empty array and explain it's already economical."""
+    try:
+        chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"rec_{uuid.uuid4().hex[:8]}",
+                       system_message="You are Nirmantra.ai's expert construction cost advisor. Practical, trustworthy, India-specific.").with_model("anthropic", CLAUDE_MODEL)
+        raw = (await chat.send_message(UserMessage(text=prompt))).strip()
+        if raw.startswith("```"):
+            raw = raw.split("```", 2)[1]
+            if raw.startswith("json"): raw = raw[4:]
+            raw = raw.strip().rstrip("`").strip()
+        data = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+    except Exception as e:
+        logger.error(f"recommendation error: {e}")
+        data = {"why": "Your total reflects the brands and finishes selected — premium brands carry higher material and labour rates. Foundation, structure and finishing typically drive the largest share.",
+                "alternatives": [], "verdict": "Consider mid-tier brands on the largest packages for the best value."}
+    if body.estimate_id:
+        await db.estimates.update_one({"id": body.estimate_id, "user_id": user["user_id"]}, {"$set": {"recommendation": data}})
+    return data
+
+class BoqCheckout(BaseModel):
+    estimate_id: str
+    origin_url: str
+
+@api_router.post("/estimate/boq/checkout")
+async def boq_checkout(body: BoqCheckout, request: Request, user=Depends(get_current_user)):
+    est = await db.estimates.find_one({"id": body.estimate_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not est:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    if est.get("boq_paid"):
+        return {"already_paid": True}
+    host_url = str(request.base_url)
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=f"{host_url}api/webhook/stripe")
+    success_url = f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{body.origin_url}/payment/cancel"
+    req = CheckoutSessionRequest(amount=BOQ_PRICE, currency="inr", success_url=success_url, cancel_url=cancel_url,
+        metadata={"purpose": "boq", "estimate_id": body.estimate_id, "user_id": user["user_id"]})
+    try:
+        session = await stripe_checkout.create_checkout_session(req)
+    except Exception as e:
+        logger.error(f"BOQ checkout error: {e}")
+        raise HTTPException(status_code=502, detail="Payment session could not be created")
+    await db.payment_transactions.insert_one({
+        "session_id": session.session_id, "estimate_id": body.estimate_id, "purpose": "boq",
+        "user_id": user["user_id"], "amount": BOQ_PRICE, "currency": "inr",
+        "status": "initiated", "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"checkout_url": session.url, "session_id": session.session_id}
+
+class BoqGenerate(BaseModel):
+    estimate_id: str
+
+@api_router.post("/estimate/boq/generate")
+async def boq_generate(body: BoqGenerate, user=Depends(get_current_user)):
+    est = await db.estimates.find_one({"id": body.estimate_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not est:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    if not est.get("boq_paid"):
+        raise HTTPException(status_code=402, detail="BOQ is a paid feature. Please complete payment first.")
+    if est.get("boq"):
+        return est["boq"]
+    inp = est.get("inputs", {})
+    sels = est.get("selections", [])
+    sel_lines = "\n".join(f"- {s.get('package')}: {s.get('brand','')}" for s in sels)
+    prompt = f"""Generate a PRELIMINARY Bill of Quantities (BOQ) for a residential construction project in India.
+
+Project: {est.get('project_name','')}
+Built-up area: {inp.get('bua') or inp.get('area_per_floor')} sqft, Floors: {inp.get('floors')}, City: {inp.get('city')}.
+Total estimated cost: ₹{round(est.get('totals',{}).get('total',0)):,}.
+Selected work packages / brands:
+{sel_lines}
+
+Respond with ONLY a valid JSON object (no markdown, no code fences):
+{{
+  "sections": [
+    {{"title": "<work package e.g. Foundation>", "items": [
+       {{"description": "<item>", "unit": "<Cum|Sqft|Nos|Kg|Lump sum>", "qty": <number>, "rate": <number INR>, "amount": <number INR>}}
+    ], "subtotal": <number>}}
+  ],
+  "grand_total": <number>,
+  "assumptions": ["<assumption 1>", "<assumption 2>"]
+}}
+Cover 8-12 major sections (Foundation, Structure/RCC, Masonry, Flooring, Doors & Windows, Electrical, Plumbing, Painting, Finishing, etc.) with 2-4 realistic line items each. Use realistic India 2026 rates and quantities derived from the area. Make section subtotals and grand_total consistent with the line items and broadly aligned to the total estimated cost. Provide 3-5 clear assumptions."""
+    try:
+        chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"boq_{uuid.uuid4().hex[:8]}",
+                       system_message="You are a senior quantity surveyor at Nirmantra.ai producing preliminary BOQs for Indian homes. Be realistic and consistent.").with_model("anthropic", CLAUDE_MODEL)
+        raw = (await chat.send_message(UserMessage(text=prompt))).strip()
+        if raw.startswith("```"):
+            raw = raw.split("```", 2)[1]
+            if raw.startswith("json"): raw = raw[4:]
+            raw = raw.strip().rstrip("`").strip()
+        boq = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+    except Exception as e:
+        logger.error(f"BOQ generate error: {e}")
+        raise HTTPException(status_code=502, detail="AI could not generate the BOQ. Please try again.")
+    boq["generated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.estimates.update_one({"id": body.estimate_id}, {"$set": {"boq": boq}})
+    return boq
+
+# ---------- Downloads (PDF / Excel) ----------
+def _rupee(n):
+    try: return "Rs " + format(int(round(n)), ",d")
+    except Exception: return "Rs 0"
+
+def build_estimate_pdf(est, kind="estimate"):
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib import colors
+    from reportlab.lib.units import mm
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=18*mm, bottomMargin=16*mm, leftMargin=16*mm, rightMargin=16*mm)
+    styles = getSampleStyleSheet()
+    teal = colors.HexColor("#0E9AA7"); dark = colors.HexColor("#0F172A")
+    h1 = ParagraphStyle("h1", parent=styles["Title"], textColor=dark, fontSize=20)
+    h2 = ParagraphStyle("h2", parent=styles["Heading2"], textColor=teal, fontSize=13)
+    normal = styles["Normal"]; small = ParagraphStyle("small", parent=normal, fontSize=8, textColor=colors.grey)
+    el = []
+    el.append(Paragraph("Nirmantra.ai", ParagraphStyle("brand", parent=h1, textColor=teal)))
+    inp = est.get("inputs", {}); tot = est.get("totals", {}); conf = est.get("confidence", {})
+    el.append(Paragraph("Construction Cost Estimate" if kind == "estimate" else "Preliminary Bill of Quantities", h1))
+    el.append(Paragraph(f"Project: <b>{est.get('project_name','')}</b> &nbsp;|&nbsp; City: {inp.get('city','-')} &nbsp;|&nbsp; Built-up: {round(inp.get('bua',0)):,} sqft &nbsp;|&nbsp; Floors: {inp.get('floors','-')}", normal))
+    el.append(Paragraph(f"Generated by Nirmantra.ai NCIS Estimate Studio", small))
+    el.append(Spacer(1, 8))
+
+    if kind == "estimate":
+        summ = [["Component", "Amount"],
+                ["Base Construction", _rupee(tot.get("baseTotal"))],
+                ["Upgrade Cost", _rupee(tot.get("upgradeTotal"))],
+                ["Foundation Adjustment", _rupee(tot.get("foundationAdj"))],
+                ["Plinth Adjustment", _rupee(tot.get("plinthAdj"))],
+                ["Basement Cost", _rupee(tot.get("basementCost"))],
+                ["Total Project Cost", _rupee(tot.get("total"))]]
+        t = Table(summ, colWidths=[110*mm, 60*mm])
+        t.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), teal), ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("BACKGROUND", (0,-1), (-1,-1), dark), ("TEXTCOLOR", (0,-1), (-1,-1), colors.white),
+            ("FONTNAME", (0,-1), (-1,-1), "Helvetica-Bold"),
+            ("GRID", (0,0), (-1,-1), 0.5, colors.HexColor("#E2E8F0")),
+            ("ALIGN", (1,0), (1,-1), "RIGHT"), ("FONTSIZE", (0,0), (-1,-1), 9), ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#F8FAFC")])]))
+        el.append(t); el.append(Spacer(1, 10))
+
+        opt = est.get("options", {})
+        el.append(Paragraph("Comparative Options", h2))
+        ot = Table([["Smart Budget", "Recommended", "Premium"],
+                    [_rupee(opt.get("smart")), _rupee(opt.get("recommended")), _rupee(opt.get("premium"))]], colWidths=[57*mm]*3)
+        ot.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#F1F5F9")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+            ("GRID",(0,0),(-1,-1),0.5,colors.HexColor("#E2E8F0")),("ALIGN",(0,0),(-1,-1),"CENTER"),("FONTSIZE",(0,0),(-1,-1),10),("TEXTCOLOR",(0,1),(-1,1),teal)]))
+        el.append(ot); el.append(Spacer(1, 10))
+
+        el.append(Paragraph("Work Package Breakdown", h2))
+        rows = [["Work Package", "Brand / Finish", "Cost"]]
+        for s in est.get("selections", []):
+            rows.append([s.get("package",""), s.get("brand",""), _rupee(s.get("current"))])
+        pt = Table(rows, colWidths=[70*mm, 60*mm, 40*mm])
+        pt.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),teal),("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+            ("GRID",(0,0),(-1,-1),0.5,colors.HexColor("#E2E8F0")),("ALIGN",(2,0),(2,-1),"RIGHT"),("FONTSIZE",(0,0),(-1,-1),8.5),
+            ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white, colors.HexColor("#F8FAFC")])]))
+        el.append(pt); el.append(Spacer(1, 10))
+
+        el.append(Paragraph(f"Estimate Confidence: {conf.get('score','-')}% ({conf.get('band','-')})", h2))
+        if conf.get("missing"):
+            el.append(Paragraph("Upload these documents to improve accuracy: " + ", ".join(conf["missing"]), small))
+        rec = est.get("recommendation")
+        if rec and rec.get("why"):
+            el.append(Spacer(1, 6)); el.append(Paragraph("AI Recommendation", h2))
+            el.append(Paragraph(rec.get("why",""), normal))
+            if rec.get("verdict"): el.append(Paragraph("<i>" + rec["verdict"] + "</i>", normal))
+    else:
+        boq = est.get("boq", {})
+        for sec in boq.get("sections", []):
+            el.append(Paragraph(sec.get("title",""), h2))
+            rows = [["Description", "Unit", "Qty", "Rate", "Amount"]]
+            for it in sec.get("items", []):
+                rows.append([it.get("description",""), it.get("unit",""), str(it.get("qty","")), _rupee(it.get("rate")), _rupee(it.get("amount"))])
+            rows.append(["", "", "", "Subtotal", _rupee(sec.get("subtotal"))])
+            bt = Table(rows, colWidths=[78*mm, 18*mm, 18*mm, 28*mm, 30*mm])
+            bt.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),teal),("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+                ("GRID",(0,0),(-1,-1),0.4,colors.HexColor("#E2E8F0")),("ALIGN",(2,1),(-1,-1),"RIGHT"),("FONTSIZE",(0,0),(-1,-1),8),
+                ("FONTNAME",(3,-1),(-1,-1),"Helvetica-Bold"),("ROWBACKGROUNDS",(0,1),(-1,-2),[colors.white, colors.HexColor("#F8FAFC")])]))
+            el.append(bt); el.append(Spacer(1, 8))
+        el.append(Paragraph("Grand Total: " + _rupee(boq.get("grand_total")), h2))
+        if boq.get("assumptions"):
+            el.append(Spacer(1, 6)); el.append(Paragraph("Assumptions", h2))
+            for a in boq["assumptions"]:
+                el.append(Paragraph("• " + a, small))
+    el.append(Spacer(1, 12))
+    el.append(Paragraph("This is a preliminary estimate for planning purposes and may vary with actual site conditions, market rates and final drawings. © Nirmantra.ai", small))
+    doc.build(el)
+    return buf.getvalue()
+
+def build_estimate_excel(est, kind="estimate"):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    wb = Workbook()
+    teal = PatternFill("solid", fgColor="0E9AA7"); hdr = Font(bold=True, color="FFFFFF")
+    inp = est.get("inputs", {}); tot = est.get("totals", {})
+    if kind == "estimate":
+        ws = wb.active; ws.title = "Summary"
+        ws.append(["Nirmantra.ai — Construction Cost Estimate"]); ws["A1"].font = Font(bold=True, size=14, color="0E9AA7")
+        ws.append([f"Project: {est.get('project_name','')}", f"City: {inp.get('city','')}", f"Built-up: {round(inp.get('bua',0))} sqft", f"Floors: {inp.get('floors','')}"])
+        ws.append([])
+        ws.append(["Component", "Amount (INR)"])
+        for c in ws[ws.max_row]: c.fill = teal; c.font = hdr
+        for k, v in [("Base Construction","baseTotal"),("Upgrade Cost","upgradeTotal"),("Foundation Adjustment","foundationAdj"),("Plinth Adjustment","plinthAdj"),("Basement Cost","basementCost"),("Total Project Cost","total")]:
+            ws.append([k, round(tot.get(v,0))])
+        ws.append([])
+        opt = est.get("options", {})
+        ws.append(["Comparative Options"]); ws[f"A{ws.max_row}"].font = Font(bold=True)
+        ws.append(["Smart Budget", "Recommended", "Premium"])
+        for c in ws[ws.max_row]: c.fill = teal; c.font = hdr
+        ws.append([round(opt.get("smart",0)), round(opt.get("recommended",0)), round(opt.get("premium",0))])
+        ws.column_dimensions["A"].width = 26; ws.column_dimensions["B"].width = 18
+
+        ws2 = wb.create_sheet("Packages")
+        ws2.append(["Work Package", "Brand / Finish", "Cost (INR)"])
+        for c in ws2[1]: c.fill = teal; c.font = hdr
+        for s in est.get("selections", []):
+            ws2.append([s.get("package",""), s.get("brand",""), round(s.get("current",0))])
+        for col, w in [("A",26),("B",26),("C",16)]: ws2.column_dimensions[col].width = w
+    else:
+        boq = est.get("boq", {})
+        ws = wb.active; ws.title = "BOQ"
+        ws.append(["Nirmantra.ai — Preliminary Bill of Quantities"]); ws["A1"].font = Font(bold=True, size=14, color="0E9AA7")
+        ws.append([f"Project: {est.get('project_name','')}"]); ws.append([])
+        ws.append(["Section", "Description", "Unit", "Qty", "Rate", "Amount"])
+        for c in ws[ws.max_row]: c.fill = teal; c.font = hdr
+        for sec in boq.get("sections", []):
+            for it in sec.get("items", []):
+                ws.append([sec.get("title",""), it.get("description",""), it.get("unit",""), it.get("qty",""), it.get("rate",""), it.get("amount","")])
+            ws.append([sec.get("title",""), "SUBTOTAL", "", "", "", sec.get("subtotal","")])
+        ws.append(["", "GRAND TOTAL", "", "", "", boq.get("grand_total","")])
+        ws[f"A{ws.max_row}"].font = Font(bold=True)
+        for col, w in [("A",22),("B",40),("C",10),("D",10),("E",14),("F",16)]: ws.column_dimensions[col].width = w
+        if boq.get("assumptions"):
+            wsa = wb.create_sheet("Assumptions")
+            wsa.append(["Assumptions"]); wsa["A1"].font = Font(bold=True)
+            for a in boq["assumptions"]: wsa.append([a])
+            wsa.column_dimensions["A"].width = 90
+    out = io.BytesIO(); wb.save(out); return out.getvalue()
+
+@api_router.get("/estimate/{eid}/download")
+async def estimate_download(eid: str, kind: str = Query("estimate"), fmt: str = Query("pdf"), user=Depends(get_current_user)):
+    est = await db.estimates.find_one({"id": eid, "user_id": user["user_id"]}, {"_id": 0})
+    if not est:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    if kind == "boq":
+        if not est.get("boq_paid") or not est.get("boq"):
+            raise HTTPException(status_code=402, detail="BOQ not available. Purchase and generate it first.")
+    fname_base = (est.get("project_name") or "estimate").replace(" ", "_")
+    if fmt == "excel":
+        data = build_estimate_excel(est, kind)
+        return Response(content=data, media_type=MIME_TYPES["xlsx"],
+                        headers={"Content-Disposition": f"attachment; filename={fname_base}_{kind}.xlsx"})
+    data = build_estimate_pdf(est, kind)
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition": f"attachment; filename={fname_base}_{kind}.pdf"})
 
 app.include_router(api_router)
 

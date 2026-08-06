@@ -17,7 +17,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Loader2, Sparkles, TrendingDown, AlertTriangle, ListChecks, Upload, FileText, Image as ImageIcon,
   Trash2, Send, CalendarIcon, ArrowLeft, IndianRupee, Bot, User as UserIcon, FileSpreadsheet,
-  Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard
+  Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard, Calculator, ShieldCheck, FileDown, Plus
 } from "lucide-react";
 
 const COLORS = ["#0E9AA7", "#0F172A", "#475569", "#94A3B8", "#CBD5E1", "#EBA05B", "#7C3F22"];
@@ -72,7 +72,7 @@ export default function ProjectDetail() {
   if (loading) return <div className="min-h-screen bg-[#FBFAF9]"><Navbar /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div></div>;
 
   const report = project.report;
-  const tabs = [["overview", "Overview"], ["report", "Health Report"], ["documents", "Documents"], ["chat", "AI Advisor"], ["consult", "Consultation"]];
+  const tabs = [["overview", "Overview"], ["report", "Health Report"], ["estimates", "Estimates"], ["documents", "Documents"], ["chat", "AI Advisor"], ["consult", "Consultation"]];
 
   return (
     <div className="min-h-screen bg-[#FBFAF9]">
@@ -119,6 +119,7 @@ export default function ProjectDetail() {
           </TabsContent>
 
           <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} docs={docs} onChange={refreshMeta} /></TabsContent>
+          <TabsContent value="estimates" className="mt-6"><EstimatesTab projectId={id} /></TabsContent>
           <TabsContent value="chat" className="mt-6"><ChatTab projectId={id} /></TabsContent>
           <TabsContent value="consult" className="mt-6"><ConsultTab projectId={id} onBooked={refreshMeta} /></TabsContent>
         </Tabs>
@@ -394,7 +395,8 @@ function DocumentsTab({ projectId, docs, onChange }) {
         <Select value={category} onValueChange={setCategory}>
           <SelectTrigger data-testid="doc-category-select" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="floor_plan">Floor Plan</SelectItem>
+            <SelectItem value="floor_plan">Architectural / Floor Plan</SelectItem>
+            <SelectItem value="structural">Structural Drawing</SelectItem>
             <SelectItem value="boq">BOQ</SelectItem>
             <SelectItem value="quotation">Quotation</SelectItem>
             <SelectItem value="soil_report">Soil Report</SelectItem>
@@ -444,6 +446,81 @@ function DocumentsTab({ projectId, docs, onChange }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function EstimatesTab({ projectId }) {
+  const navigate = useNavigate();
+  const [items, setItems] = useState(null);
+  const [busy, setBusy] = useState("");
+
+  useEffect(() => {
+    api.get(`/estimate/list?project_id=${projectId}`).then((r) => setItems(r.data)).catch(() => setItems([]));
+  }, [projectId]);
+
+  const download = async (eid, name, kind, fmt) => {
+    const key = `${eid}-${kind}-${fmt}`;
+    setBusy(key);
+    try {
+      const res = await api.get(`/estimate/${eid}/download?kind=${kind}&fmt=${fmt}`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = url; a.download = `${(name || "estimate").replace(/\s+/g, "_")}_${kind}.${fmt === "excel" ? "xlsx" : "pdf"}`;
+      document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
+    } catch (e) { toast.error(e?.response?.data?.detail || "Download failed"); }
+    finally { setBusy(""); }
+  };
+
+  if (items === null) return <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#0E9AA7]" /></div>;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="font-display text-lg font-bold text-slate-900">Saved Estimates</h3>
+          <p className="text-sm text-slate-500">Cost estimates you generated in the NCIS Estimate Studio for this project.</p>
+        </div>
+        <Button data-testid="estimates-open-studio" onClick={() => navigate("/estimate")} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">
+          <Calculator className="h-4 w-4 mr-2" /> Open Estimate Studio
+        </Button>
+      </div>
+      {items.length === 0 ? (
+        <div className={`${CARD} p-16 text-center`} data-testid="estimates-empty">
+          <Calculator className="h-10 w-10 text-slate-300 mx-auto mb-3" strokeWidth={1.25} />
+          <p className="text-slate-500">No estimates saved yet. Build one in the Estimate Studio and save it here.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {items.map((e) => (
+            <div key={e.id} data-testid={`estimate-card-${e.id}`} className={`${CARD} p-6`}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-display text-2xl font-extrabold text-slate-900">{compactINR(e.totals?.total)}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{e.inputs?.rate_name} · {Math.round(e.inputs?.bua || 0).toLocaleString("en-IN")} sqft · {e.inputs?.floors} floor(s)</p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7]">
+                  <ShieldCheck className="h-3.5 w-3.5" /> {e.confidence?.score}%
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-3">{e.created_at ? format(new Date(e.created_at), "PPp") : ""}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => download(e.id, e.project_name, "estimate", "pdf")} disabled={busy === `${e.id}-estimate-pdf`}>
+                  {busy === `${e.id}-estimate-pdf` ? <Loader2 className="h-4 w-4 animate-spin" /> : <><FileDown className="h-4 w-4 mr-1" /> PDF</>}
+                </Button>
+                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => download(e.id, e.project_name, "estimate", "excel")} disabled={busy === `${e.id}-estimate-excel`}>
+                  {busy === `${e.id}-estimate-excel` ? <Loader2 className="h-4 w-4 animate-spin" /> : <><FileSpreadsheet className="h-4 w-4 mr-1" /> Excel</>}
+                </Button>
+                {e.boq_paid && (
+                  <Button size="sm" className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white" onClick={() => download(e.id, e.project_name, "boq", "pdf")} disabled={busy === `${e.id}-boq-pdf`}>
+                    {busy === `${e.id}-boq-pdf` ? <Loader2 className="h-4 w-4 animate-spin" /> : <><FileDown className="h-4 w-4 mr-1" /> BOQ PDF</>}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

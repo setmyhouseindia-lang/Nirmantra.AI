@@ -10,6 +10,7 @@ export default function PaymentSuccess() {
   const [state, setState] = useState("checking"); // checking | paid | failed
   const attempts = useRef(0);
   const sessionId = params.get("session_id");
+  const boqEstimate = typeof window !== "undefined" ? localStorage.getItem("bg_boq_estimate") : null;
   const projectId = typeof window !== "undefined" ? localStorage.getItem("bg_pending_project") : null;
 
   useEffect(() => {
@@ -29,7 +30,14 @@ export default function PaymentSuccess() {
     return () => clearTimeout(timer);
   }, [sessionId]);
 
-  const goBack = () => navigate(projectId ? `/project/${projectId}` : "/dashboard");
+  const goBack = () => {
+    if (boqEstimate) {
+      localStorage.removeItem("bg_boq_estimate");
+      navigate(`/estimate?boq=${boqEstimate}`);
+      return;
+    }
+    navigate(projectId ? `/project/${projectId}` : "/dashboard");
+  };
 
   return (
     <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center px-6">
@@ -47,9 +55,9 @@ export default function PaymentSuccess() {
               <CheckCircle2 className="h-8 w-8 text-emerald-600" strokeWidth={1.75} />
             </div>
             <h1 className="font-display text-2xl font-bold text-slate-900">Payment successful!</h1>
-            <p className="mt-2 text-slate-500">Your consultation is <span className="font-semibold text-slate-700">Paid — Confirmed</span>. Our expert will contact you before your slot.</p>
+            <p className="mt-2 text-slate-500">{boqEstimate ? <>Your <span className="font-semibold text-slate-700">AI Bill of Quantities</span> is unlocked. We'll generate it now.</> : <>Your consultation is <span className="font-semibold text-slate-700">Paid — Confirmed</span>. Our expert will contact you before your slot.</>}</p>
             <Button data-testid="success-continue" onClick={goBack} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
-              Go to project <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+              {boqEstimate ? "View my BOQ" : "Go to project"} <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
             </Button>
           </>
         )}

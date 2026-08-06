@@ -39,7 +39,7 @@ function AppRouter() {
       <Route path="/about" element={<About />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/partners" element={<Partners />} />
-      <Route path="/estimate" element={<EstimateStudio />} />
+      <Route path="/estimate" element={<Protected><EstimateStudio /></Protected>} />
       <Route path="/admin/estimate" element={<AdminEstimate />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
