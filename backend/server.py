@@ -1109,6 +1109,19 @@ async def get_estimate_config():
 
 @api_router.put("/estimate/config")
 async def set_estimate_config(config: dict, user=Depends(require("admin"))):
+    if not isinstance(config.get("base_rates"), list) or not config["base_rates"]:
+        raise HTTPException(status_code=400, detail="base_rates must be a non-empty list")
+    if not isinstance(config.get("packages"), list) or not config["packages"]:
+        raise HTTPException(status_code=400, detail="packages must be a non-empty list")
+    for r in config["base_rates"]:
+        if not isinstance(r.get("rate"), (int, float)):
+            raise HTTPException(status_code=400, detail=f"Invalid rate for {r.get('name','')}")
+    for p in config["packages"]:
+        if not isinstance(p.get("pct"), (int, float)) or not p.get("upgrades"):
+            raise HTTPException(status_code=400, detail=f"Invalid package: {p.get('name','')}")
+    for grp in ("foundation", "plinth", "basement"):
+        if not isinstance(config.get(grp), dict):
+            raise HTTPException(status_code=400, detail=f"Missing {grp} rules")
     await db.estimate_config.update_one({"id": "default"}, {"$set": {"id": "default", "config": config}}, upsert=True)
     return {"ok": True}
 
