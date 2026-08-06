@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
 import LandingChat from "@/components/LandingChat";
+import OurPromise from "@/components/OurPromise";
+import { bookConsultation } from "@/components/ConsultCTA";
+import { useAuth } from "@/context/AuthContext";
 import { STORIES } from "@/pages/Blog";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -53,6 +56,8 @@ const faqs = [
 
 export default function Landing() {
   const [showPromo, setShowPromo] = useState(true);
+  const navigate = useNavigate();
+  const { user } = useAuth();
   return (
     <div className="min-h-screen bg-white">
       {showPromo && (
@@ -99,7 +104,7 @@ export default function Landing() {
                 className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-base shadow-sm transition-colors">
                 Get My Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
-              <Button onClick={startLogin} variant="outline" data-testid="hero-secondary-cta"
+              <Button onClick={() => bookConsultation(navigate, user)} variant="outline" data-testid="hero-secondary-cta"
                 className="rounded-xl h-12 px-7 text-base border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
                 Book Expert Consultation
               </Button>
@@ -141,6 +146,9 @@ export default function Landing() {
 
       {/* AI CHAT ADVISOR */}
       <LandingChat />
+
+      {/* OUR PROMISE — trust differentiator */}
+      <OurPromise />
 
       {/* VERIFIED PARTNERS BAND */}
       <section className="max-w-7xl mx-auto px-6 pt-14 lg:pt-16">

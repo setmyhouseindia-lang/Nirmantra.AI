@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
+import { bookConsultation } from "@/components/ConsultCTA";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import {
   BrainCircuit, Calculator, TrendingUp, Activity, CalendarClock, Ruler, Layers,
@@ -51,6 +53,7 @@ const Mark = ({ kind }) => {
 
 export default function Technology() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-white">
@@ -82,7 +85,7 @@ export default function Technology() {
               className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-sm font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
               Generate Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
             </Button>
-            <Button data-testid="tech-cta-secondary" variant="outline" onClick={() => navigate("/contact")}
+            <Button data-testid="tech-cta-secondary" variant="outline" onClick={() => bookConsultation(navigate, user)}
               className="rounded-xl h-12 px-7 text-sm font-semibold border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white transition-colors">
               Book Expert Consultation
             </Button>
@@ -206,7 +209,7 @@ export default function Technology() {
                 className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-sm font-semibold transition-colors">
                 Generate Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
-              <Button data-testid="tech-cta-bottom-secondary" variant="outline" onClick={() => navigate("/contact")}
+              <Button data-testid="tech-cta-bottom-secondary" variant="outline" onClick={() => bookConsultation(navigate, user)}
                 className="rounded-xl h-12 px-7 text-sm font-semibold border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white transition-colors">
                 Book Expert Consultation
               </Button>

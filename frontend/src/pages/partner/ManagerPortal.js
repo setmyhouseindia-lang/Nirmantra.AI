@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import papi, { formatErr } from "@/lib/partnerApi";
+import PartnerNav from "@/pages/partner/PartnerNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Loader2, LogOut, Download, CheckCheck, Users, FileText } from "lucide-react";
+import { Loader2, Download, CheckCheck, Users, FileText } from "lucide-react";
 
-const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["hold", "Hold"], ["paused", "Paused"], ["rejected", "Rejected"], ["suspended", "Suspended"]];
 const ACTIONS = [["approved", "Approve", "bg-emerald-600"], ["hold", "Hold", "bg-blue-600"], ["paused", "Pause", "bg-slate-500"], ["rejected", "Reject", "bg-red-600"], ["suspended", "Suspend", "bg-red-700"]];
 const SS = { pending: "bg-amber-100 text-amber-700", approved: "bg-emerald-100 text-emerald-700", paused: "bg-slate-100 text-slate-600", hold: "bg-blue-100 text-blue-700", rejected: "bg-red-100 text-red-700", suspended: "bg-red-100 text-red-700" };
@@ -24,7 +24,6 @@ export default function ManagerPortal() {
   const [loading, setLoading] = useState(true);
   const role = localStorage.getItem("partner_role");
 
-  const logout = () => { localStorage.clear(); navigate("/login"); };
   const load = async () => {
     setLoading(true);
     try {
@@ -55,15 +54,7 @@ export default function ManagerPortal() {
 
   return (
     <div className="min-h-screen bg-[#FBFAF9]">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5"><img src={LOGO} className="h-9 w-9 rounded-xl" alt="" /><span className="font-display font-extrabold text-lg">Nirmantra<span className="text-[#0E9AA7]">.ai</span> <span className="text-slate-400 text-sm font-medium">Vendor CRM</span></span></div>
-          <div className="flex items-center gap-3">
-            {role === "admin" && <Link to="/admin" className="text-sm font-medium text-slate-600 hover:text-[#0E9AA7]">Admin →</Link>}
-            <Button variant="ghost" size="sm" onClick={logout} className="text-slate-500"><LogOut className="h-4 w-4 mr-1.5" /> Sign out</Button>
-          </div>
-        </div>
-      </header>
+      <PartnerNav />
 
       <main className="max-w-7xl mx-auto px-6 py-8">
         {analytics && (

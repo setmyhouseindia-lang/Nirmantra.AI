@@ -928,6 +928,11 @@ async def vendor_update_me(body: dict, user=Depends(require("vendor"))):
 
 @api_router.post("/partner/vendor/me/media")
 async def vendor_upload_media(kind: str = Form(...), file: UploadFile = File(...), user=Depends(require("vendor"))):
+    if kind == "project":
+        vu = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0, "profile.media": 1})
+        existing = [m for m in (vu.get("profile", {}).get("media", []) or []) if m.get("kind") == "project"]
+        if len(existing) >= 20:
+            raise HTTPException(status_code=400, detail="You can upload up to 20 project images")
     ext = file.filename.split(".")[-1].lower() if "." in file.filename else "bin"
     data = await file.read()
     path = f"{APP_NAME}/vendors/{user['id']}/{uuid.uuid4()}.{ext}"

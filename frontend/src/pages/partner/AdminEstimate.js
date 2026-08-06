@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import papi, { formatErr } from "@/lib/partnerApi";
+import PartnerNav from "@/pages/partner/PartnerNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Loader2, LogOut, Save, Plus, Trash2 } from "lucide-react";
-
-const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
+import { Loader2, Save, Plus, Trash2 } from "lucide-react";
 
 export default function AdminEstimate() {
   const navigate = useNavigate();
@@ -34,16 +33,9 @@ export default function AdminEstimate() {
 
   return (
     <div className="min-h-screen bg-[#FBFAF9]">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5"><img src={LOGO} className="h-9 w-9 rounded-xl" alt="" /><span className="font-display font-extrabold text-lg">Estimate Studio <span className="text-slate-400 text-sm font-medium">Config</span></span></div>
-          <div className="flex items-center gap-3">
-            <Link to="/admin" className="text-sm text-slate-600 hover:text-[#0E9AA7]">← Admin</Link>
-            <Button onClick={save} data-testid="es-save-config" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl"><Save className="h-4 w-4 mr-1.5" /> Save</Button>
-            <Button variant="ghost" size="sm" onClick={() => { localStorage.clear(); navigate("/login"); }} className="text-slate-500"><LogOut className="h-4 w-4" /></Button>
-          </div>
-        </div>
-      </header>
+      <PartnerNav actions={
+        <Button onClick={save} data-testid="es-save-config" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl"><Save className="h-4 w-4 mr-1.5" /> Save</Button>
+      } />
       <main className="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card-premium rounded-2xl p-6">
           <h2 className="font-display text-xl font-bold text-slate-900 mb-4">Base Construction Rates (₹/sqft)</h2>

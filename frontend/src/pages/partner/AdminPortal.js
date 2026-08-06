@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import papi, { formatErr } from "@/lib/partnerApi";
+import PartnerNav from "@/pages/partner/PartnerNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Loader2, LogOut, Plus, Trash2, Pencil, Gift, Tag } from "lucide-react";
-
-const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
+import { Loader2, Plus, Trash2, Pencil, Gift, Tag } from "lucide-react";
 
 export default function AdminPortal() {
   const navigate = useNavigate();
@@ -16,7 +15,6 @@ export default function AdminPortal() {
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const logout = () => { localStorage.clear(); navigate("/login"); };
   const load = async () => {
     try {
       const [c, r] = await Promise.all([papi.get("/partner/categories"), papi.get("/partner/rewards-config")]);
@@ -39,16 +37,7 @@ export default function AdminPortal() {
 
   return (
     <div className="min-h-screen bg-[#FBFAF9]">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5"><img src={LOGO} className="h-9 w-9 rounded-xl" alt="" /><span className="font-display font-extrabold text-lg">Nirmantra<span className="text-[#0E9AA7]">.ai</span> <span className="text-slate-400 text-sm font-medium">Super Admin</span></span></div>
-          <div className="flex items-center gap-3">
-            <Link to="/manager" className="text-sm font-medium text-slate-600 hover:text-[#0E9AA7]">Vendor CRM →</Link>
-            <Link to="/admin/estimate" className="text-sm font-medium text-slate-600 hover:text-[#0E9AA7]">Estimate Config →</Link>
-            <Button variant="ghost" size="sm" onClick={logout} className="text-slate-500"><LogOut className="h-4 w-4 mr-1.5" /> Sign out</Button>
-          </div>
-        </div>
-      </header>
+      <PartnerNav />
       <main className="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 card-premium rounded-2xl p-6">
           <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2"><Tag className="h-5 w-5 text-[#0E9AA7]" /> Vendor Categories <span className="text-sm text-slate-400 font-normal">({cats.length})</span></h2>

@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   Loader2, LogOut, Gift, TrendingUp, Eye, Star, Clock, CheckCircle2, XCircle,
-  FileText, Upload, Trash2, Trophy, LayoutDashboard, Image as ImageIcon
+  FileText, Upload, Trash2, Trophy, LayoutDashboard, Image as ImageIcon, Info
 } from "lucide-react";
 
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
@@ -77,6 +77,11 @@ export default function VendorPortal() {
 
   const upload = async (e) => {
     const f = e.target.files[0]; if (!f) return;
+    if (uploadKind === "project" && (profile?.profile?.media || []).filter((m) => m.kind === "project").length >= 20) {
+      toast.error("You can upload up to 20 project images");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
     const fd = new FormData(); fd.append("kind", uploadKind); fd.append("file", f);
     try { const { data } = await papi.post("/partner/vendor/me/media", fd, { headers: { "Content-Type": "multipart/form-data" } }); setProfile(data); toast.success("Uploaded"); }
     catch (e) { toast.error(formatErr(e.response?.data?.detail)); }
@@ -151,6 +156,13 @@ export default function VendorPortal() {
         </TabsContent>
 
         <TabsContent value="profile" className="mt-6 space-y-6">
+          <div className="rounded-2xl border border-[#0E9AA7]/25 bg-[#0E9AA7]/5 p-4 flex items-start gap-3" data-testid="profile-notice">
+            <div className="h-9 w-9 rounded-xl bg-[#0E9AA7]/15 flex items-center justify-center shrink-0"><Info className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /></div>
+            <div>
+              <p className="font-semibold text-slate-900 text-sm">You can save & submit your profile anytime</p>
+              <p className="text-sm text-slate-600 mt-0.5">Your name and mobile are all we need to get started — fill in the rest whenever you like. Only <b>complete profiles get business</b>: the more complete your profile, the more customer leads you receive.</p>
+            </div>
+          </div>
           <Section title="Basic & Business Information">
             <Grid>
               <Field label="Company Name"><Input data-testid="pf-company" className="rounded-xl" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></Field>
@@ -200,15 +212,18 @@ export default function VendorPortal() {
             </Grid>
           </Section>
 
-          <Button data-testid="pf-save" onClick={save} disabled={saving} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-8">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Profile"}
-          </Button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <Button data-testid="pf-save" onClick={save} disabled={saving} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-8">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save & Submit Profile"}
+            </Button>
+            <p className="text-sm text-slate-500">Submit now and keep improving — only complete profiles get customer leads.</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="portfolio" className="mt-6 space-y-6">
           <div className="card-premium rounded-2xl p-6">
             <p className="font-display font-bold text-slate-900">Upload media</p>
-            <p className="text-sm text-slate-500 mt-1">Add your logo, cover, profile photo and at least 20 project images.</p>
+            <p className="text-sm text-slate-500 mt-1">Add your logo, cover, profile photo and up to 20 project images. Photos are optional — but a rich portfolio wins more customers.</p>
             <div className="flex flex-wrap items-center gap-3 mt-4">
               <select data-testid="media-kind" value={uploadKind} onChange={(e) => setUploadKind(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
                 <option value="logo">Company Logo</option><option value="cover">Cover Image</option><option value="profile_photo">Profile Photo</option>
@@ -216,7 +231,7 @@ export default function VendorPortal() {
               </select>
               <input ref={fileRef} type="file" data-testid="media-input" onChange={upload} accept=".png,.jpg,.jpeg,.webp,.pdf" className="hidden" />
               <Button data-testid="media-upload-btn" onClick={() => fileRef.current?.click()} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl"><Upload className="h-4 w-4 mr-2" /> Choose file</Button>
-              <span className="text-sm text-slate-500">{media.filter((m) => m.kind === "project").length} / 20 project images</span>
+              <span className="text-sm text-slate-500">{media.filter((m) => m.kind === "project").length} / 20 project images <span className="text-slate-400">(optional)</span></span>
             </div>
           </div>
           {media.length > 0 && (

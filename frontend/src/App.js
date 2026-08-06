@@ -22,6 +22,7 @@ import StaffLogin from "@/pages/partner/StaffLogin";
 import AdminPortal from "@/pages/partner/AdminPortal";
 import ManagerPortal from "@/pages/partner/ManagerPortal";
 import { Toaster } from "@/components/ui/sonner";
+import ConsultCTA from "@/components/ConsultCTA";
 import { Loader2 } from "lucide-react";
 
 function Protected({ children }) {
@@ -66,6 +67,7 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
           <AppRouter />
+          <ConsultCTA />
           <Toaster position="top-right" richColors />
         </AuthProvider>
       </BrowserRouter>
