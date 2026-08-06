@@ -22,6 +22,7 @@ export default function EstimateStudio() {
     scope: "Move In", base_rate_id: "standard", foundation_depth: 6, plinth_ft: 1.5,
   });
   const [sel, setSel] = useState({}); // packageId -> upgrade index
+  const [ai, setAi] = useState({ text: "", loading: false });
 
   useEffect(() => {
     papi.get("/estimate/config").then((r) => {
@@ -52,6 +53,30 @@ export default function EstimateStudio() {
     const total = baseTotal + upgradeTotal + foundationAdj + plinthAdj + basementCost;
     return { rate, bua, gca, baseTotal, pkgs, upgradeTotal, foundationAdj, plinthAdj, basementCost, total, fd, pl };
   }, [config, f, sel]);
+
+  const options = useMemo(() => {
+    if (!config || !calc) return null;
+    const adj = calc.foundationAdj + calc.plinthAdj + calc.basementCost;
+    const build = (pick) => calc.baseTotal + config.packages.reduce((a, p) => {
+      const base = calc.baseTotal * p.pct / 100;
+      const mults = p.upgrades.map((u) => u.multiplier);
+      const idx = sel[p.id] ?? 0;
+      const m = pick === "smart" ? Math.min(...mults) : pick === "premium" ? Math.max(...mults) : (p.upgrades[idx]?.multiplier ?? 1);
+      return a + base * (m - 1);
+    }, 0) + adj;
+    return { smart: build("smart"), recommended: build("rec"), premium: build("premium") };
+  }, [config, calc, sel]);
+
+  useEffect(() => {
+    if (!calc) return;
+    const selections = calc.pkgs.map((p) => ({ package: p.name, brand: p.upgrade, base: p.baseCost, current: p.current }));
+    const t = setTimeout(async () => {
+      setAi((s) => ({ ...s, loading: true }));
+      try { const { data } = await papi.post("/estimate/explain", { selections, total: calc.total, base_total: calc.baseTotal }); setAi({ text: data.text, loading: false }); }
+      catch { setAi({ text: "", loading: false }); }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [calc]);
 
   if (!config || !calc) return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>;
 

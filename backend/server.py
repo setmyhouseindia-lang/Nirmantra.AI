@@ -1102,10 +1102,58 @@ DEFAULT_ESTIMATE_CONFIG = {
     "basement": {"rate_per_sqft": 2100},
 }
 
+def _tiers(pairs):
+    return [{"label": l, "multiplier": m} for l, m in pairs]
+
+MATERIALS = {
+    "Structure": _tiers([("Economy Steel", 1.0), ("Kamdhenu", 1.05), ("Rathi", 1.09), ("SAIL", 1.13), ("JSW", 1.17), ("Tata Tiscon", 1.22)]),
+    "Masonry": _tiers([("JK Cement", 1.0), ("Shree", 1.03), ("ACC", 1.06), ("Ambuja", 1.09), ("UltraTech", 1.12), ("Dalmia", 1.15)]),
+    "Doors & Windows": _tiers([("Aluminium", 1.0), ("Premium Aluminium", 1.15), ("uPVC", 1.3), ("Premium uPVC", 1.5), ("System Aluminium", 1.85)]),
+    "Flooring": _tiers([("Basic Tiles", 1.0), ("Premium Tiles", 1.25), ("Vitrified", 1.5), ("Marble", 2.0), ("Italian Marble", 3.0), ("Imported Stone", 3.8)]),
+    "Plumbing": _tiers([("Economy", 1.0), ("Parryware", 1.2), ("Jaquar", 1.5), ("Kohler", 1.9), ("Grohe", 2.3), ("Imported", 2.8)]),
+    "Bathroom Fixtures": _tiers([("Basic", 1.0), ("Premium", 1.4), ("Luxury", 1.9), ("Ultra Luxury", 2.6)]),
+    "Electrical": _tiers([("Economy", 1.0), ("Anchor", 1.15), ("Havells", 1.4), ("Legrand", 1.7), ("Schneider", 2.0), ("ABB", 2.3)]),
+    "Lighting": _tiers([("Basic", 1.0), ("Philips", 1.3), ("Havells", 1.5), ("Wipro", 1.6), ("Luxury Lighting", 2.4)]),
+    "Painting": _tiers([("Economy", 1.0), ("Asian Tractor", 1.1), ("Asian Premium", 1.3), ("Asian Royale", 1.6), ("Dulux Velvet", 1.9), ("Luxury Imported", 2.5)]),
+    "Kitchen": _tiers([("Carpenter Finish", 1.0), ("Factory Basic", 1.3), ("Factory Premium", 1.7), ("Factory Luxury", 2.2), ("Imported Kitchen", 3.0)]),
+    "Wardrobes": _tiers([("Carpenter Finish", 1.0), ("Factory Finish", 1.3), ("Premium Factory", 1.7), ("Luxury", 2.2)]),
+    "False Ceiling": _tiers([("No Ceiling", 0.0), ("Basic", 1.0), ("Premium", 1.5), ("Designer", 2.2)]),
+}
+
 @api_router.get("/estimate/config")
 async def get_estimate_config():
     rc = await db.estimate_config.find_one({"id": "default"}, {"_id": 0})
-    return rc["config"] if rc else DEFAULT_ESTIMATE_CONFIG
+    cfg = rc["config"] if rc else DEFAULT_ESTIMATE_CONFIG
+    for p in cfg.get("packages", []):
+        if p["name"] in MATERIALS:
+            p["upgrades"] = MATERIALS[p["name"]]
+    cfg["materials_enabled"] = True
+    return cfg
+
+class ExplainBody(BaseModel):
+    selections: List[dict]  # [{package, brand, base, current}]
+    total: float
+    base_total: float
+
+@api_router.post("/estimate/explain")
+async def estimate_explain(body: ExplainBody):
+    upgraded = [s for s in body.selections if (s.get("current", 0) - s.get("base", 0)) > 1]
+    if not upgraded:
+        return {"text": "You're at the base specification. Upgrade any work package (brand/finish) to see how it affects your project cost and get value-for-money guidance."}
+    lines = "\n".join(f"- {s['package']}: {s['brand']} (+₹{round(s['current']-s['base']):,})" for s in sorted(upgraded, key=lambda x: -(x['current']-x['base']))[:6])
+    prompt = f"""A homeowner is configuring a construction estimate. Base construction is ₹{round(body.base_total):,}; current total is ₹{round(body.total):,}.
+They upgraded these work packages (brand/finish and extra cost):
+{lines}
+
+In 4-6 short sentences, explain WHY the cost increased, what quality/durability benefit each major upgrade gives, and give ONE practical value-for-money tip (e.g. a comparable cheaper brand) for the biggest driver. Use INR, India context. Be concise and advisory. Do not use markdown headings."""
+    try:
+        chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"estimate_{uuid.uuid4().hex[:8]}",
+                       system_message="You are Nirmantra.ai's construction cost advisor. Practical, trustworthy, India-specific.").with_model("anthropic", CLAUDE_MODEL)
+        text = await chat.send_message(UserMessage(text=prompt))
+        return {"text": text.strip()}
+    except Exception as e:
+        logger.error(f"estimate explain error: {e}")
+        return {"text": "Your upgrades increased the cost because premium brands and finishes carry higher material and labour rates. Consider mid-tier brands (e.g. Kohler vs Grohe, Vitrified vs Marble) for a similar look at better value."}
 
 @api_router.put("/estimate/config")
 async def set_estimate_config(config: dict, user=Depends(require("admin"))):
