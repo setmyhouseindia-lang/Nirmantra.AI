@@ -28,6 +28,19 @@ Premium SaaS web app for independent homeowners constructing houses in India. Cr
 - Consultation booking form (online/site, date, phone, message)
 - All 9 backend tests pass; AI report + chat verified with real Claude output; frontend e2e verified via screenshots
 
+## Implemented — Material Intelligence & Upgrade Engine (2026-08-06)
+NCIS Estimate Studio (`/estimate`) is now login-protected and every estimate ties to a project.
+- Brand hierarchies per work package (MATERIALS in server.py); upgrading a package recalculates only that package.
+- Live graphical cost impact: comparative-options bar chart + top-package chart (recharts).
+- 3 auto-generated options: Smart Budget (cheapest brand/pkg), Recommended (current selection), Premium (top brand/pkg).
+- AI Recommendation Engine: `POST /api/estimate/recommendation` (Claude sonnet-4-6) → {why, alternatives[], verdict}; persisted to estimate.
+- Estimate Confidence Score: `GET /api/estimate/confidence/{project_id}` from uploaded doc categories — floor_plan(architectural)+structural+soil_report → 97% High; arch+one → 88%; arch only → 80%; else 68% Assumed. Added "structural" upload category in ProjectDetail.
+- AI BOQ (PAID ₹199 via Stripe): `boq/checkout` → Stripe; `boq/generate` (Claude) gated by boq_paid; `_mark_paid` handles purpose=boq.
+- Launch coupon **FREEBOQ100** = 100% off BOQ for first 100 unique customers: `GET /api/estimate/boq/coupon`, `POST /api/estimate/boq/apply-coupon` (distinct user_id count in db.coupon_redemptions).
+- Downloads: `GET /api/estimate/{id}/download?kind=estimate|boq&fmt=pdf|excel` (reportlab PDF + openpyxl Excel); BOQ downloads gated by boq_paid.
+- Save/list: `POST /api/estimate/save`, `GET /api/estimate/list`; ProjectDetail has an "Estimates" tab listing saved estimates with download buttons.
+- Verified: backend pytest 19/19 (iteration_5) + curl (confidence, save, recommendation, BOQ gating/generate, PDF/Excel, coupon); frontend Playwright flows pass.
+
 ## Backlog / Future
 - Paid consultations (Stripe, emergentintegrations Flow B) added 2026-08-03: tiers online_30 ₹199 / online_60 ₹499 / onsite ₹1999; 2 fixed daily slots (12–1 PM, 4–5 PM) each bookable once/date; promo LAUNCH99→₹99 online-only; success → status paid_confirmed shown in Overview. Uses shared test key STRIPE_API_KEY=sk_test_emergent. NOTE: claimable Stripe sandbox is NOT available for India; to accept real payments the user must provide their own Stripe key (BYOK) with a registered business.
 - P1: Vision-based analysis of uploaded images (currently images noted by filename/category only; text docs fully analyzed)

@@ -1204,6 +1204,7 @@ async def seed_partner_system():
 #  MATERIAL INTELLIGENCE — Save / Confidence / AI Recommendation / BOQ / Downloads
 # ============================================================
 BOQ_PRICE = 199.0
+BOQ_COUPON = {"code": "FREEBOQ100", "limit": 100, "discount_pct": 100}
 
 def _estimate_public(e):
     return {k: v for k, v in e.items() if k != "_id"}
@@ -1319,6 +1320,38 @@ Give 2-4 alternatives targeting the biggest cost drivers. If already at base spe
 class BoqCheckout(BaseModel):
     estimate_id: str
     origin_url: str
+
+@api_router.get("/estimate/boq/coupon")
+async def boq_coupon_status():
+    used = len(await db.coupon_redemptions.distinct("user_id", {"code": BOQ_COUPON["code"]}))
+    remaining = max(0, BOQ_COUPON["limit"] - used)
+    return {"code": BOQ_COUPON["code"], "limit": BOQ_COUPON["limit"], "remaining": remaining, "active": remaining > 0}
+
+class BoqCoupon(BaseModel):
+    estimate_id: str
+    code: str
+
+@api_router.post("/estimate/boq/apply-coupon")
+async def boq_apply_coupon(body: BoqCoupon, user=Depends(get_current_user)):
+    est = await db.estimates.find_one({"id": body.estimate_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not est:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    code = (body.code or "").strip().upper()
+    if code != BOQ_COUPON["code"]:
+        raise HTTPException(status_code=400, detail="Invalid coupon code")
+    if est.get("boq_paid"):
+        return {"unlocked": True, "already": True}
+    already = await db.coupon_redemptions.find_one({"code": code, "user_id": user["user_id"]}, {"_id": 0})
+    if not already:
+        used = len(await db.coupon_redemptions.distinct("user_id", {"code": code}))
+        if used >= BOQ_COUPON["limit"]:
+            raise HTTPException(status_code=400, detail="This launch offer is fully claimed (first 100 customers only).")
+    await db.coupon_redemptions.insert_one({"id": str(uuid.uuid4()), "code": code, "user_id": user["user_id"],
+        "estimate_id": body.estimate_id, "created_at": datetime.now(timezone.utc).isoformat()})
+    await db.estimates.update_one({"id": body.estimate_id},
+        {"$set": {"boq_paid": True, "boq_coupon": code, "boq_paid_at": datetime.now(timezone.utc).isoformat()}})
+    used_now = len(await db.coupon_redemptions.distinct("user_id", {"code": code}))
+    return {"unlocked": True, "remaining": max(0, BOQ_COUPON["limit"] - used_now)}
 
 @api_router.post("/estimate/boq/checkout")
 async def boq_checkout(body: BoqCheckout, request: Request, user=Depends(get_current_user)):
