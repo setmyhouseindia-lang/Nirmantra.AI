@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
+import LandingChat from "@/components/LandingChat";
 import { STORIES } from "@/pages/Blog";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -137,6 +138,9 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* AI CHAT ADVISOR */}
+      <LandingChat />
 
       {/* VERIFIED PARTNERS BAND */}
       <section className="max-w-7xl mx-auto px-6 pt-14 lg:pt-16">
