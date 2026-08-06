@@ -1,0 +1,21 @@
+{
+  "summary": "Verified Nirmantra.ai (A) Verified Partners bug fix and (B) NCIS Estimate Studio end-to-end. Backend: GET /api/partner/public/directory returns 35 approved+searchable dummy vendors (one per DEFAULT_CATEGORIES entry, all with completion>=50). GET /api/estimate/config returns 6 base_rates, 16 packages summing to 100%, foundation {default_depth_ft:6, extra_rate_per_ft_per_sqft:50}, plinth {default_ft:1.5, extra_rate_per_ft_per_sqft:50}, basement {rate_per_sqft:2100}. Admin login POST /api/partner/auth/login → token (role admin). PUT /api/estimate/config with admin token → 200 {ok:true}, persisted (GET reflects new value). PUT with manager token → 403. PUT unauthenticated → 401. Vendor OTP request → {sent:true,demo_code:...} regression OK. Frontend: /partners rendered 35 partner cards with 'View partner details' + category chips. /estimate live engine verified: (i) upgrading es-pkg-sel-3 (Flooring) to Luxury increased ONLY the Flooring row by ₹1,62,720 (=0.6×8%×base) and es-total rose by exactly that delta — no other package changed; (ii) clicking es-rate-luxury rescaled base construction from ₹33.9L to ₹63.28L; (iii) es-foundation=10 (from default 6) added the expected foundation adjustment; (iv) Admin flow /login→/admin/estimate: filled es-cfg-rate-economy=1600, clicked es-save-config, toast 'Estimate config saved' appeared, /estimate then showed Economy '₹1,600/sqft' — confirming no hardcoded rate. Values reverted afterwards. All regression paths (admin/manager JWT, vendor OTP) intact.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/backend_test.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py PUT /api/estimate/config accepts a raw dict with no Pydantic validation — a malformed config (missing packages, non-numeric rate, pct sum ≠ 100) could brick the /estimate page for all users. Add a Pydantic model with per-package pct validation and a total-sum check.",
+    "EstimateStudio.js useEffect overrides base_rate_id to base_rates[0].id ('economy') on mount, ignoring the initial state 'standard'. Minor confusion — either init state to null or align the two.",
+    "AdminEstimate.js does not warn/block Save when pctSum != 100 (colour cue only). Consider disabling es-save-config until Σ = 100 to prevent inconsistent configs.",
+    "server.py file is now 1166 lines and holds AI, projects, docs, partners, estimate and stripe logic — recommend splitting into routers/modules for maintainability.",
+    "Directory endpoint hardcodes fallback rating 4.6 in _rating() when no approved reviews exist; consider returning null and letting the UI decide, so dummy vendors don't misleadingly all show 4.7."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (public directory, estimate config GET/PUT, auth guard, OTP)", "frontend": "100% (partners list, estimate live engine, admin editability)"},
+  "test_credentials": "admin@nirmantra.ai / Admin@2026 ; manager@nirmantra.ai / Manager@2026 ; vendor mobile OTP via /api/partner/vendor/otp/request (demo_code returned)",
+  "seed_data_creation": "None. Admin config was toggled (economy 1500→1600→1500) and fully reverted after verification.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Estimate engine is client-side (EstimateStudio.js useMemo). To assert package independence, snapshot each [data-testid=es-pkg-<i>] text before/after a select_option on es-pkg-sel-<i>. Staff login inputs on /login are plain text inputs (no type=email) — select by index or by label 'Email'/'Password'. Admin PUT payload must be the full config object (endpoint replaces the doc)."
+}

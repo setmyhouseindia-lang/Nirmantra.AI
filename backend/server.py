@@ -1078,6 +1078,45 @@ async def seed_dummy_vendors():
         await db.partner_users.insert_one(doc)
     logger.info(f"Seeded {len(cats)} dummy vendors")
 
+# ============================================================
+#  NCIS ESTIMATE STUDIO  (fully admin-editable, no hardcoded rates)
+# ============================================================
+def _pkg(name, pct):
+    return {"id": str(uuid.uuid4()), "name": name, "pct": pct,
+            "upgrades": [{"label": "Standard", "multiplier": 1.0}, {"label": "Premium", "multiplier": 1.3}, {"label": "Luxury", "multiplier": 1.6}]}
+
+DEFAULT_ESTIMATE_CONFIG = {
+    "base_rates": [
+        {"id": "economy", "name": "Economy", "rate": 1500}, {"id": "standard", "name": "Standard", "rate": 1800},
+        {"id": "classic", "name": "Classic", "rate": 2100}, {"id": "premium", "name": "Premium", "rate": 2400},
+        {"id": "luxury", "name": "Luxury", "rate": 2800}, {"id": "ultra", "name": "Ultra Luxury", "rate": 3500},
+    ],
+    "packages": [
+        _pkg("Structure", 25), _pkg("Foundation", 6), _pkg("Masonry", 7), _pkg("Flooring", 8),
+        _pkg("Doors & Windows", 7), _pkg("Electrical", 6), _pkg("Lighting", 3), _pkg("Plumbing", 6),
+        _pkg("Bathroom Fixtures", 4), _pkg("Kitchen", 5), _pkg("Wardrobes", 4), _pkg("False Ceiling", 3),
+        _pkg("Painting", 4), _pkg("Elevation", 4), _pkg("External Development", 3), _pkg("Miscellaneous", 5),
+    ],
+    "foundation": {"default_depth_ft": 6, "extra_rate_per_ft_per_sqft": 50},
+    "plinth": {"default_ft": 1.5, "extra_rate_per_ft_per_sqft": 50},
+    "basement": {"rate_per_sqft": 2100},
+}
+
+@api_router.get("/estimate/config")
+async def get_estimate_config():
+    rc = await db.estimate_config.find_one({"id": "default"}, {"_id": 0})
+    return rc["config"] if rc else DEFAULT_ESTIMATE_CONFIG
+
+@api_router.put("/estimate/config")
+async def set_estimate_config(config: dict, user=Depends(require("admin"))):
+    await db.estimate_config.update_one({"id": "default"}, {"$set": {"id": "default", "config": config}}, upsert=True)
+    return {"ok": True}
+
+async def seed_estimate_config():
+    if await db.estimate_config.count_documents({"id": "default"}) == 0:
+        await db.estimate_config.insert_one({"id": "default", "config": DEFAULT_ESTIMATE_CONFIG})
+        logger.info("Seeded estimate config")
+
 async def seed_partner_system():
     if await db.vendor_categories.count_documents({}) == 0:
         await db.vendor_categories.insert_many([{"id": str(uuid.uuid4()), "name": n, "parent_id": None} for n in DEFAULT_CATEGORIES])
@@ -1117,6 +1156,7 @@ async def startup():
     try:
         await seed_partner_system()
         await seed_dummy_vendors()
+        await seed_estimate_config()
     except Exception as e:
         logger.error(f"Partner seed failed: {e}")
 

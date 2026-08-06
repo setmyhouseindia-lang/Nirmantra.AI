@@ -11,6 +11,8 @@ import Contact from "@/pages/Contact";
 import About from "@/pages/About";
 import Blog from "@/pages/Blog";
 import Partners from "@/pages/Partners";
+import EstimateStudio from "@/pages/EstimateStudio";
+import AdminEstimate from "@/pages/partner/AdminEstimate";
 import PaymentSuccess from "@/pages/PaymentSuccess";
 import PaymentCancel from "@/pages/PaymentCancel";
 import VendorRegister from "@/pages/partner/VendorRegister";
@@ -37,6 +39,8 @@ function AppRouter() {
       <Route path="/about" element={<About />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/partners" element={<Partners />} />
+      <Route path="/estimate" element={<EstimateStudio />} />
+      <Route path="/admin/estimate" element={<AdminEstimate />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/contact" element={<Contact />} />

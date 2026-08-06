@@ -44,6 +44,7 @@ export default function AdminPortal() {
           <div className="flex items-center gap-2.5"><img src={LOGO} className="h-9 w-9 rounded-xl" alt="" /><span className="font-display font-extrabold text-lg">Nirmantra<span className="text-[#0E9AA7]">.ai</span> <span className="text-slate-400 text-sm font-medium">Super Admin</span></span></div>
           <div className="flex items-center gap-3">
             <Link to="/manager" className="text-sm font-medium text-slate-600 hover:text-[#0E9AA7]">Vendor CRM →</Link>
+            <Link to="/admin/estimate" className="text-sm font-medium text-slate-600 hover:text-[#0E9AA7]">Estimate Config →</Link>
             <Button variant="ghost" size="sm" onClick={logout} className="text-slate-500"><LogOut className="h-4 w-4 mr-1.5" /> Sign out</Button>
           </div>
         </div>
