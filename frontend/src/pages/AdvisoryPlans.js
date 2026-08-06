@@ -20,13 +20,13 @@ const COMPARE_ROWS = [
   { label: "BOQ Review", v: [false, false, true, true, true, true] },
   { label: "Expert Consultation", v: [false, "1 session", "1", true, "Unlimited", "Unlimited"] },
   { label: "Dedicated Advisor", v: [false, false, false, true, true, "Senior"] },
-  { label: "Site Visits", v: [false, false, false, "2", "4 / month", true] },
+  { label: "Site Visits", v: [false, false, false, "2", "2 / month", true] },
   { label: "Online Meetings", v: [false, "1", "1", "4", "Unlimited", "Unlimited"] },
   { label: "Monthly Reports", v: [false, false, false, true, "Executive", "Executive"] },
   { label: "WhatsApp Support", v: [false, false, false, true, true, true] },
   { label: "Priority Support", v: [false, false, false, false, true, true] },
   { label: "Response Time", v: ["Email", "—", "Email", "24 hours", "Priority", "Priority"] },
-  { label: "Price", v: ["Free", "₹199+", "₹4,999+", "₹14,999+", "₹39,999+", "Custom"], price: true },
+  { label: "Price", v: ["Free", "₹199+", "₹4,999+", "₹14,999+", "₹69,999+", "Custom"], price: true },
 ];
 
 const DPM_DELIVERABLES = [
@@ -62,18 +62,18 @@ const PLANS = [
   },
   {
     name: "Smart Construction Plan", price: "₹4,999", priceNote: "Starting price", validity: "30 Days",
-    bestFor: "Customers preparing to construct", cta: "Get Started", action: "consult", popular: true,
+    bestFor: "Customers preparing to construct", cta: "Get Started", action: "consult",
     features: ["AI Estimate Studio", "Professional Estimate", "Cost Tree", "BOQ Review", "Budget Optimization", "One Expert Consultation", "Construction Roadmap", "Email Support"],
   },
   {
     name: "Project Advisory Plan", price: "₹14,999", priceNote: "Starting price", validity: "90 Days",
-    bestFor: "Projects under construction", cta: "Get Started", action: "consult",
+    bestFor: "Projects under construction", cta: "Get Started", action: "consult", popular: true,
     features: ["Dedicated Construction Advisor", "Unlimited AI Advisory", "4 Online Meetings", "2 Site Visits", "Monthly Report", "WhatsApp Support", "Budget Review", "Vendor Guidance", "Material Guidance"],
   },
   {
-    name: "Construction Success Plan", price: "₹39,999", priceNote: "Starting price", validity: "12 Months",
+    name: "Construction Success Plan", price: "₹69,999", priceNote: "Starting price", validity: "12 Months",
     bestFor: "End-to-end peace of mind", cta: "Get Started", action: "consult",
-    features: ["Dedicated Advisor", "Unlimited AI Support", "Unlimited Online Meetings", "4 Site Visits Every Month", "Monthly Executive Report", "Budget Monitoring", "Vendor Guidance", "Priority Support", "Project Reviews"],
+    features: ["Dedicated Advisor", "Unlimited AI Support", "Unlimited Online Meetings", "2 Site Visits Every Month", "Monthly Executive Report", "Budget Monitoring", "Vendor Guidance", "Priority Support", "Project Reviews"],
   },
   {
     name: "Owner's Representative Plan", price: "Custom", priceNote: "Tailored engagement", validity: "As required",
