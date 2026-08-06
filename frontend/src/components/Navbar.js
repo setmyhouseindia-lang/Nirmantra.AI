@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { LogOut, LayoutDashboard } from "lucide-react";
+import { LogOut, LayoutDashboard, Home } from "lucide-react";
 
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 
@@ -19,6 +19,10 @@ export default function Navbar() {
         </Link>
         {user && (
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/")} data-testid="navbar-home-link"
+              className="text-slate-600 hover:text-[#0E9AA7] rounded-xl hidden sm:inline-flex">
+              <Home className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> Home
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} data-testid="navbar-dashboard-link"
               className="text-slate-600 hover:text-[#0E9AA7] rounded-xl hidden sm:inline-flex">
               <LayoutDashboard className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> Dashboard
@@ -33,7 +37,10 @@ export default function Navbar() {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl">
-                <DropdownMenuItem onClick={() => navigate("/dashboard")} className="cursor-pointer">
+                <DropdownMenuItem onClick={() => navigate("/")} data-testid="menu-home" className="cursor-pointer">
+                  <Home className="h-4 w-4 mr-2" strokeWidth={1.75} /> Home
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/dashboard")} data-testid="menu-dashboard" className="cursor-pointer">
                   <LayoutDashboard className="h-4 w-4 mr-2" strokeWidth={1.75} /> Dashboard
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

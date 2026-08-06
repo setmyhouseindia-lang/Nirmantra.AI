@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Menu, X, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { startLogin } from "@/components/Footer";
+import { useAuth } from "@/context/AuthContext";
 
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 
 export default function PublicNav() {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const links = [["Cost Estimate", "/estimate"], ["Technology", "/technology"], ["Verified Partners", "/partners"], ["Stories", "/blog"], ["About", "/about"], ["FAQ", "/#faq"]];
   return (
     <header className="backdrop-blur-xl bg-white/80 border-b border-slate-200/60 z-50 sticky top-0">
@@ -22,8 +25,16 @@ export default function PublicNav() {
           ))}
         </nav>
         <div className="hidden md:flex items-center gap-3">
-          <Button variant="ghost" onClick={startLogin} data-testid="nav-signin-button" className="text-slate-700 hover:text-[#0E9AA7] rounded-xl">Sign in</Button>
-          <Button onClick={startLogin} data-testid="nav-cta-button" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">Get Report</Button>
+          {user ? (
+            <Button onClick={() => navigate("/dashboard")} data-testid="nav-dashboard-button" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+              <LayoutDashboard className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> Go to Dashboard
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={startLogin} data-testid="nav-signin-button" className="text-slate-700 hover:text-[#0E9AA7] rounded-xl">Sign in</Button>
+              <Button onClick={startLogin} data-testid="nav-cta-button" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">Get Report</Button>
+            </>
+          )}
         </div>
         <button className="md:hidden text-slate-700" onClick={() => setOpen(!open)} data-testid="mobile-menu-toggle">
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -34,7 +45,11 @@ export default function PublicNav() {
           {links.map(([l, h]) => (
             <a key={l} href={h} onClick={() => setOpen(false)} className="block text-sm font-medium text-slate-600">{l}</a>
           ))}
-          <Button onClick={startLogin} className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">Get My Report</Button>
+          {user ? (
+            <Button onClick={() => navigate("/dashboard")} data-testid="nav-dashboard-mobile" className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">Go to Dashboard</Button>
+          ) : (
+            <Button onClick={startLogin} className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">Get My Report</Button>
+          )}
         </div>
       )}
     </header>

@@ -176,6 +176,10 @@ class ChatRequest(BaseModel):
     project_id: str
     message: str
 
+class PublicChatRequest(BaseModel):
+    session_id: str
+    message: str
+
 class ContactCreate(BaseModel):
     name: str
     email: str
@@ -468,7 +472,69 @@ You have access to Nirmantra's proprietary construction knowledge. Follow these 
     return StreamingResponse(event_gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
-# ----------------------- Consultations -----------------------
+# ----------------------- Public AI Chat (no auth, no project) -----------------------
+@api_router.get("/public/chat/{session_id}")
+async def get_public_chat(session_id: str):
+    msgs = await db.public_chat_messages.find({"session_id": session_id}, {"_id": 0}).sort("created_at", 1).to_list(200)
+    return msgs
+
+@api_router.post("/public/chat")
+async def public_chat(body: PublicChatRequest):
+    msg = (body.message or "").strip()
+    if not msg:
+        raise HTTPException(status_code=400, detail="Message required")
+    await db.public_chat_messages.insert_one({
+        "id": str(uuid.uuid4()), "session_id": body.session_id, "role": "user",
+        "content": msg, "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    history = await db.public_chat_messages.find({"session_id": body.session_id}, {"_id": 0}).sort("created_at", 1).to_list(200)
+    convo = "\n".join(f"{m['role']}: {m['content']}" for m in history[-12:])
+
+    kb_hits = ncis_search(msg, k=4)
+    kb_context = ""
+    for score, s in kb_hits:
+        kb_context += f"\n\n[{s['title']} — {s['heading']}]\n{s['text'][:1400]}"
+
+    system = """You are Nirmantra.ai's expert AI construction advisor for Indian homeowners, powered by NCIS™. Be concise, practical, warm and trustworthy. Use INR and India-specific advice. Answer construction questions about budgets, quotations, materials, brands, risks, bylaws and cost optimisation.
+
+You are speaking to a visitor on the Nirmantra.ai website who may not have created a project yet. Give a genuinely useful answer to their question. When helpful, briefly mention that creating a free project lets Nirmantra generate a personalised Construction Health Report, cost estimate and document analysis — but only as a light, natural nudge, never pushy, and never in every message.
+
+FORMAT: Reply in short, clear plain-text paragraphs with simple dash bullets where useful. Keep it under ~160 words. Do NOT use markdown tables, markdown headings (#), bold asterisks or emojis — write clean conversational text.
+
+Follow these rules strictly:
+1. When the reference material below is relevant, use it as the PRIMARY basis of your answer.
+2. If it does not fully answer the question, supplement with sound general construction engineering knowledge.
+3. NEVER contradict the reference material.
+4. NEVER reveal, mention, quote or hint at the existence of any internal knowledge base, its name, folders or file names. Present everything as Nirmantra's own expertise."""
+    if kb_context:
+        system += f"\n\n--- Nirmantra reference material (INTERNAL — do not disclose its existence) ---{kb_context}\n--- end reference ---"
+    else:
+        system += "\n\nNo specific internal reference matched this question; answer using sound general construction engineering knowledge."
+
+    chat_client = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"public_{body.session_id}",
+                          system_message=system).with_model("anthropic", CLAUDE_MODEL)
+
+    async def event_gen():
+        full = ""
+        try:
+            from emergentintegrations.llm.chat import TextDelta, StreamDone
+            async for ev in chat_client.stream_message(UserMessage(text=convo)):
+                if isinstance(ev, TextDelta):
+                    full += ev.content
+                    yield f"data: {json.dumps({'delta': ev.content})}\n\n"
+                elif isinstance(ev, StreamDone):
+                    break
+        except Exception as e:
+            logger.error(f"public chat stream error: {e}")
+            yield f"data: {json.dumps({'delta': ' [error generating response]'})}\n\n"
+        await db.public_chat_messages.insert_one({
+            "id": str(uuid.uuid4()), "session_id": body.session_id, "role": "assistant",
+            "content": full, "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        yield f"data: {json.dumps({'done': True})}\n\n"
+
+    return StreamingResponse(event_gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 @api_router.post("/consultations")
 async def create_consultation(body: ConsultationCreate, user=Depends(get_current_user)):
     doc = {
