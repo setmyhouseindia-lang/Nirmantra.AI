@@ -13,6 +13,7 @@ import Blog from "@/pages/Blog";
 import Partners from "@/pages/Partners";
 import EstimateStudio from "@/pages/EstimateStudio";
 import Technology from "@/pages/Technology";
+import AdvisoryPlans from "@/pages/AdvisoryPlans";
 import AdminEstimate from "@/pages/partner/AdminEstimate";
 import PaymentSuccess from "@/pages/PaymentSuccess";
 import PaymentCancel from "@/pages/PaymentCancel";
@@ -43,6 +44,7 @@ function AppRouter() {
       <Route path="/partners" element={<Partners />} />
       <Route path="/estimate" element={<Protected><EstimateStudio /></Protected>} />
       <Route path="/technology" element={<Technology />} />
+      <Route path="/plans" element={<AdvisoryPlans />} />
       <Route path="/admin/estimate" element={<AdminEstimate />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
