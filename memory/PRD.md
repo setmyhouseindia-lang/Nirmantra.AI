@@ -42,6 +42,7 @@ NCIS Estimate Studio (`/estimate`) is now login-protected and every estimate tie
 - Verified: backend pytest 19/19 (iteration_5) + curl (confidence, save, recommendation, BOQ gating/generate, PDF/Excel, coupon); frontend Playwright flows pass.
 
 ## Backlog / Future
+- Post-login advisor continuity (2026-08-07): home chat "Sign in to continue"/attach sets bg_chat_continue; Dashboard then redirects users-with-projects to recent project chat (/project/{id}?tab=chat) and shows an inline DashboardAdvisor (public chat) for first-time/no-project users. Verified live (streams reply).
 - Home/Project AI chat (2026-08-07): removed voice buttons; home chat limited to 3 free prompts then login-gate; attachment on home asks login + redirect to dashboard; replies use generic sans font; project ChatTab attachment uploads to Documents + AI replies (area statement for layouts via doc_context in /api/chat); uploading any document auto-regenerates the Construction Health Score. Verified by testing_agent (iteration_6, 8/8 pass).
 - Advisory Plans module (2026-08-06/07): DB-driven plans + preview + Stripe Buy Now (invoice/order/history) + My Plans + admin CRUD/revenue; every customer = AI Starter member with CRN starting NAI1101.
 - PENDING: Twilio integration (paused by user — awaiting use case + Account SID/Auth Token/phone number).

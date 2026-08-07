@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import Navbar from "@/components/Navbar";
+import DashboardAdvisor from "@/components/DashboardAdvisor";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,6 +51,19 @@ export default function Dashboard() {
     }
   };
   useEffect(() => { load(); }, []);
+
+  // After signing in from the home chat, take the user straight to an AI advisor.
+  const [showAdvisor, setShowAdvisor] = useState(false);
+  useEffect(() => {
+    if (loading) return;
+    if (localStorage.getItem("bg_chat_continue")) {
+      localStorage.removeItem("bg_chat_continue");
+      if (projects.length > 0) navigate(`/project/${projects[0].id}?tab=chat`);
+      else setShowAdvisor(true);
+    } else if (projects.length === 0) {
+      setShowAdvisor(true);
+    }
+  }, [loading, projects, navigate]);
 
   const downloadInvoice = async (txnId) => {
     try {
@@ -195,6 +209,23 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
+
+        {showAdvisor && (
+          <div className="mb-10" data-testid="advisor-section">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl font-bold text-slate-900">AI Construction Advisor</h2>
+              {projects.length > 0 && (
+                <Button variant="outline" onClick={() => navigate(`/project/${projects[0].id}?tab=chat`)} className="rounded-xl text-sm border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7]">
+                  Open advisor for {projects[0].name} <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Button>
+              )}
+            </div>
+            <DashboardAdvisor userId={user?.user_id} />
+            {projects.length === 0 && (
+              <p className="mt-3 text-sm text-slate-500">Tip: create a project below to unlock document analysis, cost estimates and your Construction Health Report.</p>
+            )}
+          </div>
+        )}
 
         <div id="plans" className="mb-10" data-testid="my-plans">
           <div className="flex items-center justify-between mb-5">

@@ -51,9 +51,10 @@ export default function LandingChat() {
 
   const handleAttach = () => {
     toast.message("Sign in to attach documents", { description: "Continue your chat in your project dashboard, where uploads are analysed and saved." });
-    localStorage.setItem("bg_chat_attach", "1");
+    localStorage.setItem("bg_chat_continue", "1");
     startLogin();
   };
+  const continueSignIn = () => { localStorage.setItem("bg_chat_continue", "1"); startLogin(); };
 
   const send = async (text) => {
     const q = (text ?? input).trim();
@@ -196,7 +197,7 @@ export default function LandingChat() {
                   <p className="text-xs text-slate-500">Sign in to keep chatting — your conversation continues in your project dashboard with document analysis.</p>
                 </div>
               </div>
-              <Button data-testid="landing-chat-login" onClick={startLogin} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-10 px-5 text-sm shrink-0 transition-colors">
+              <Button data-testid="landing-chat-login" onClick={continueSignIn} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-10 px-5 text-sm shrink-0 transition-colors">
                 Sign in to continue
               </Button>
             </div>
@@ -215,7 +216,7 @@ export default function LandingChat() {
 
           <p className="mt-4 text-center text-xs text-slate-400">
             Free to chat, no sign-up needed.{" "}
-            <button onClick={startLogin} data-testid="landing-chat-signin" className="font-semibold text-[#0E9AA7] hover:underline">Sign in</button>{" "}
+            <button onClick={continueSignIn} data-testid="landing-chat-signin" className="font-semibold text-[#0E9AA7] hover:underline">Sign in</button>{" "}
             for a personalised Construction Health Report & cost estimates.
           </p>
         </div>
