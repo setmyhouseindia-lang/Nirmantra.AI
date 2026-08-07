@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import {
   Plus, FileStack, MapPin, Layers, Loader2, Building2, ArrowRight,
-  Gauge, IndianRupee, TrendingDown, CalendarClock
+  Gauge, IndianRupee, TrendingDown, CalendarClock, Sparkles, Download, ShieldCheck
 } from "lucide-react";
 
 const emptyForm = { name: "", city: "", plot_area: "", plot_unit: "sqft", floors: "1", budget: "", construction_type: "residential", notes: "" };
@@ -29,6 +29,8 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [projects, setProjects] = useState([]);
   const [consultations, setConsultations] = useState([]);
+  const [myPlans, setMyPlans] = useState([]);
+  const [crn, setCrn] = useState(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -36,9 +38,11 @@ export default function Dashboard() {
 
   const load = async () => {
     try {
-      const [pr, co] = await Promise.all([api.get("/projects"), api.get("/consultations")]);
+      const [pr, co, mp] = await Promise.all([api.get("/projects"), api.get("/consultations"), api.get("/plans/my")]);
       setProjects(pr.data);
       setConsultations(co.data);
+      setMyPlans(mp.data.plans || []);
+      setCrn(mp.data.crn);
     } catch {
       toast.error("Failed to load dashboard");
     } finally {
@@ -46,6 +50,15 @@ export default function Dashboard() {
     }
   };
   useEffect(() => { load(); }, []);
+
+  const downloadInvoice = async (txnId) => {
+    try {
+      const res = await api.get(`/plans/invoice/${txnId}`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a"); a.href = url; a.download = `invoice_${txnId.slice(-6)}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
+    } catch { toast.error("Invoice not available"); }
+  };
 
   const submit = async () => {
     if (!form.name || !form.city || !form.plot_area || !form.budget) { toast.error("Please fill all required fields"); return; }
@@ -86,6 +99,12 @@ export default function Dashboard() {
           <div>
             <p className="text-sm text-slate-500">Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</p>
             <h1 className="mt-1 font-display text-3xl lg:text-4xl tracking-tighter font-extrabold text-slate-900">Your Construction Dashboard</h1>
+            {crn && (
+              <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="crn-badge">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full bg-slate-900 text-white px-3 py-1">CRN: {crn}</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7] px-3 py-1"><Sparkles className="h-3 w-3" /> AI Starter Member</span>
+              </div>
+            )}
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -175,6 +194,42 @@ export default function Dashboard() {
               <p className="mt-1 text-xs text-slate-500">{k.label}</p>
             </div>
           ))}
+        </div>
+
+        <div id="plans" className="mb-10" data-testid="my-plans">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="font-display text-xl font-bold text-slate-900">My Plans</h2>
+            <Button variant="outline" onClick={() => navigate("/plans")} className="rounded-xl text-sm border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7]">Explore Plans</Button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {myPlans.map((pl) => (
+              <div key={pl.id} data-testid={`myplan-${pl.id}`} className={`card-premium rounded-2xl p-6 ${pl.is_membership ? "border-[#0E9AA7]/40" : ""}`}>
+                <div className="flex items-start justify-between">
+                  <h3 className="font-display text-lg font-extrabold text-slate-900 pr-2">{pl.plan_name}</h3>
+                  <span className={`shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${pl.expired ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700"}`}>{pl.expired ? "Expired" : "Active"}</span>
+                </div>
+                {pl.is_membership ? (
+                  <p className="mt-2 text-sm text-slate-500 flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-[#0E9AA7]" /> Free membership · CRN {pl.crn}</p>
+                ) : (
+                  <>
+                    <p className="mt-2 text-sm text-slate-500">{compactINR(pl.amount)} · {pl.invoice_no}</p>
+                    <p className="mt-1 text-xs text-slate-400">{pl.expiry_at ? `Valid till ${new Date(pl.expiry_at).toLocaleDateString("en-IN")}` : "One-time"}</p>
+                  </>
+                )}
+                {(pl.addons || []).length > 0 && <p className="mt-2 text-xs text-slate-500">Add-ons: {pl.addons.join(", ")}</p>}
+                <div className="mt-4 flex gap-2">
+                  {!pl.is_membership && (
+                    <Button size="sm" variant="outline" onClick={() => downloadInvoice(pl.txn_id)} className="rounded-xl text-xs">
+                      <Download className="h-3.5 w-3.5 mr-1" /> Invoice
+                    </Button>
+                  )}
+                  {pl.expired && (
+                    <Button size="sm" onClick={() => navigate("/plans")} className="rounded-xl text-xs bg-[#0E9AA7] hover:bg-[#0B7E89] text-white">Renew</Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center justify-between mb-5">

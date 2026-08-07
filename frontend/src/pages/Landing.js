@@ -4,6 +4,7 @@ import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
 import LandingChat from "@/components/LandingChat";
 import OurPromise from "@/components/OurPromise";
+import PlansPreview from "@/components/PlansPreview";
 import { bookConsultation } from "@/components/ConsultCTA";
 import { useAuth } from "@/context/AuthContext";
 import { STORIES } from "@/pages/Blog";
@@ -150,19 +151,8 @@ export default function Landing() {
       {/* OUR PROMISE — trust differentiator */}
       <OurPromise />
 
-      {/* ADVISORY PLANS — optional premium services */}
-      <section className="max-w-7xl mx-auto px-6 pb-4" data-testid="view-plans-band">
-        <div className="rounded-3xl border border-slate-200 bg-slate-50 px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <p className="font-display text-xl font-extrabold text-slate-900">Need expert human guidance?</p>
-            <p className="text-sm text-slate-600 mt-1">Optional Construction Advisory Plans — from a free AI starter to a dedicated advisor. Always independent, zero commission.</p>
-          </div>
-          <Button onClick={() => navigate("/plans")} data-testid="view-plans-btn"
-            className="bg-slate-900 hover:bg-[#0E9AA7] text-white rounded-xl h-12 px-7 shrink-0 transition-colors">
-            View Plans <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
-          </Button>
-        </div>
-      </section>
+      {/* ADVISORY PLANS — preview (no full pricing) */}
+      <PlansPreview />
 
       {/* VERIFIED PARTNERS BAND */}
       <section className="max-w-7xl mx-auto px-6 pt-14 lg:pt-16">

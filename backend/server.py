@@ -19,6 +19,7 @@ from datetime import datetime, timezone, timedelta
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+from pymongo import ReturnDocument
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -187,6 +188,19 @@ class ContactCreate(BaseModel):
     message: str
 
 # ----------------------- Auth -----------------------
+async def ensure_crn(user_id: str):
+    existing = await db.users.find_one({"user_id": user_id}, {"_id": 0, "crn": 1})
+    if existing and existing.get("crn"):
+        return existing["crn"]
+    c = await db.counters.find_one_and_update({"_id": "crn"}, {"$inc": {"seq": 1}},
+        upsert=True, return_document=ReturnDocument.AFTER)
+    seq = c.get("seq", 1101)
+    if seq < 1101:
+        seq = 1101
+    crn = f"NAI{seq}"
+    await db.users.update_one({"user_id": user_id}, {"$set": {"crn": crn, "plan_tier": "AI Starter"}})
+    return crn
+
 async def get_current_user(request: Request, authorization: Optional[str] = Header(None)):
     token = request.cookies.get("session_token")
     if not token and authorization and authorization.startswith("Bearer "):
@@ -206,6 +220,9 @@ async def get_current_user(request: Request, authorization: Optional[str] = Head
     user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if not user.get("crn"):
+        user["crn"] = await ensure_crn(user["user_id"])
+        user["plan_tier"] = "AI Starter"
     return user
 
 @api_router.post("/auth/session")
@@ -229,6 +246,7 @@ async def create_session(response: Response, x_session_id: str = Header(None)):
             "user_id": user_id, "email": email, "name": data.get("name"),
             "picture": data.get("picture"), "created_at": datetime.now(timezone.utc).isoformat()
         })
+    await ensure_crn(user_id)
     session_token = data["session_token"]
     expires_at = datetime.now(timezone.utc) + timedelta(days=7)
     await db.user_sessions.insert_one({
@@ -241,7 +259,8 @@ async def create_session(response: Response, x_session_id: str = Header(None)):
 
 @api_router.get("/auth/me")
 async def auth_me(user=Depends(get_current_user)):
-    return {"user_id": user["user_id"], "email": user["email"], "name": user.get("name"), "picture": user.get("picture")}
+    return {"user_id": user["user_id"], "email": user["email"], "name": user.get("name"),
+            "picture": user.get("picture"), "crn": user.get("crn"), "plan_tier": user.get("plan_tier", "AI Starter")}
 
 @api_router.post("/auth/logout")
 async def logout(response: Response, request: Request):
@@ -584,6 +603,18 @@ async def _mark_paid(session_id: str):
     if txn.get("purpose") == "boq" and txn.get("estimate_id"):
         await db.estimates.update_one({"id": txn["estimate_id"]},
             {"$set": {"boq_paid": True, "boq_paid_at": datetime.now(timezone.utc).isoformat()}})
+    if txn.get("purpose") == "plan" and txn.get("plan_id"):
+        now = datetime.now(timezone.utc)
+        plan = await db.advisory_plans.find_one({"id": txn["plan_id"]}, {"_id": 0}) or {}
+        vdays = plan.get("validity_days")
+        expiry = (now + timedelta(days=vdays)).isoformat() if vdays else None
+        await db.user_plans.update_one({"txn_id": txn["session_id"]}, {"$set": {
+            "id": str(uuid.uuid4()), "txn_id": txn["session_id"], "user_id": txn["user_id"],
+            "plan_id": txn["plan_id"], "plan_name": txn.get("plan_name"), "amount": txn.get("amount"),
+            "invoice_no": txn.get("invoice_no"), "order_id": txn.get("order_id"),
+            "status": "active", "started_at": now.isoformat(), "expiry_at": expiry,
+            "addons": txn.get("addons", []),
+        }}, upsert=True)
 
 @api_router.get("/consultations/pricing")
 async def consult_pricing():
@@ -1660,6 +1691,220 @@ async def estimate_download(eid: str, kind: str = Query("estimate"), fmt: str = 
     return Response(content=data, media_type="application/pdf",
                     headers={"Content-Disposition": f"attachment; filename={fname_base}_{kind}.pdf"})
 
+# ============================================================
+#  CONSTRUCTION ADVISORY PLANS — DB-driven plans, purchases, admin CRUD, revenue
+# ============================================================
+ADVISORY_PLAN_SEED = [
+    {"slug": "ai-starter", "name": "AI Starter Plan", "category": "starter", "amount": None,
+     "price_label": "Free", "price_note": "Beta — unlimited during beta", "validity_label": "Unlimited (Beta)", "validity_days": None,
+     "best_for": "Planning stage", "billing": "free", "buyable": False, "cta": "Start Free", "action": "start", "popular": False, "order": 1,
+     "short_desc": "Free AI-powered construction intelligence to plan smarter.",
+     "features": ["Unlimited Projects", "AI Construction Health Report", "NCIS AI Chat", "Document Storage", "Construction Checklist", "Project Scheduler", "Basic Estimate", "Construction Knowledge Library", "Email Support"]},
+    {"slug": "expert-consultation", "name": "Expert Consultation", "category": "consultation", "amount": 199,
+     "price_label": "Starting ₹199", "price_note": "30 min ₹199 · 60 min ₹499", "validity_label": "One session", "validity_days": None,
+     "best_for": "A second opinion", "billing": "one_time", "buyable": True, "cta": "Book Consultation", "action": "consult", "popular": False, "order": 2,
+     "short_desc": "One-on-one guidance from an independent construction expert.",
+     "features": ["One Online Consultation", "Project Review", "Budget Review", "Material Guidance", "Meeting Summary"]},
+    {"slug": "smart-construction", "name": "Smart Construction Plan", "category": "advisory", "amount": 4999,
+     "price_label": "₹4,999", "price_note": "Starting price", "validity_label": "30 Days", "validity_days": 30,
+     "best_for": "Customers preparing to construct", "billing": "one_time", "buyable": True, "cta": "Buy Now", "action": "buy", "popular": False, "order": 3,
+     "short_desc": "AI estimate, cost tree, BOQ review and an expert consultation.",
+     "features": ["AI Estimate Studio", "Professional Estimate", "Cost Tree", "BOQ Review", "Budget Optimization", "One Expert Consultation", "Construction Roadmap", "Email Support"]},
+    {"slug": "project-advisory", "name": "Project Advisory Plan", "category": "advisory", "amount": 14999,
+     "price_label": "₹14,999", "price_note": "Starting price", "validity_label": "90 Days", "validity_days": 90,
+     "best_for": "Projects under construction", "billing": "one_time", "buyable": True, "cta": "Buy Now", "action": "buy", "popular": True, "order": 4,
+     "short_desc": "A dedicated advisor, site visits and monthly reports for live builds.",
+     "features": ["Dedicated Construction Advisor", "Unlimited AI Advisory", "4 Online Meetings", "2 Site Visits", "Monthly Report", "WhatsApp Support", "Budget Review", "Vendor Guidance", "Material Guidance"]},
+    {"slug": "construction-success", "name": "Construction Success Plan", "category": "advisory", "amount": 69999,
+     "price_label": "₹69,999", "price_note": "Starting price", "validity_label": "12 Months", "validity_days": 365,
+     "best_for": "End-to-end peace of mind", "billing": "annual", "buyable": True, "cta": "Buy Now", "action": "buy", "popular": False, "order": 5,
+     "short_desc": "Year-long governance with monthly site visits and executive reports.",
+     "features": ["Dedicated Advisor", "Unlimited AI Support", "Unlimited Online Meetings", "2 Site Visits Every Month", "Monthly Executive Report", "Budget Monitoring", "Vendor Guidance", "Priority Support", "Project Reviews"]},
+    {"slug": "owners-representative", "name": "Owner's Representative Plan", "category": "advisory", "amount": None,
+     "price_label": "Custom", "price_note": "Tailored engagement", "validity_label": "As required", "validity_days": None,
+     "best_for": "NRI · Commercial · Luxury Villas · Busy Professionals", "billing": "custom", "buyable": False, "cta": "Contact Sales", "action": "contact", "popular": False, "order": 6,
+     "short_desc": "Full project governance for NRI, commercial and luxury builds.",
+     "features": ["Senior Construction Advisor", "Complete Project Governance", "Executive Reporting", "Vendor Coordination", "Risk Review", "Construction Monitoring", "Unlimited Advisory", "Priority Support"]},
+    {"slug": "dpm", "name": "Dedicated Project Manager (DPM)", "category": "addon_dpm", "amount": 12000,
+     "price_label": "₹12,000 / month", "price_note": "Add-on only — attach to any paid plan", "validity_label": "Monthly", "validity_days": 30,
+     "best_for": "Independent on-site project monitoring", "billing": "monthly", "buyable": True, "cta": "Add DPM", "action": "buy", "popular": False, "order": 7,
+     "short_desc": "Independent monthly site monitoring, reports and risk review.",
+     "features": ["6 Site Visits Per Month (max 2 hours each)", "Weekly Progress Report", "Photo Documentation", "Quality Checklist", "Material Verification", "Execution Observation", "Progress Monitoring", "Monthly Executive Report", "Owner Coordination", "Emergency Consultation", "Priority WhatsApp", "Priority Calling", "Response Time — Within 4 Hours"]},
+]
+ADDON_SEED = [
+    ("Extra Site Visit", 2500), ("Structural Drawing Review", 3500), ("BOQ Verification", 4500),
+    ("Material Inspection", 3000), ("Construction Quality Audit", 5000), ("Waterproofing Audit", 2500),
+    ("Electrical Audit", 3500), ("Interior Design Review", 4000),
+]
+
+async def seed_advisory_plans():
+    await db.counters.update_one({"_id": "crn"}, {"$setOnInsert": {"seq": 1100}}, upsert=True)
+    if await db.advisory_plans.count_documents({}) == 0:
+        for p in ADVISORY_PLAN_SEED:
+            await db.advisory_plans.insert_one({**p, "id": str(uuid.uuid4()), "active": True,
+                "created_at": datetime.now(timezone.utc).isoformat()})
+        logger.info("Advisory plans seeded")
+    if await db.advisory_addons.count_documents({}) == 0:
+        for i, (name, price) in enumerate(ADDON_SEED):
+            await db.advisory_addons.insert_one({"id": str(uuid.uuid4()), "name": name, "amount": price,
+                "billing": "one_time", "active": True, "order": i, "created_at": datetime.now(timezone.utc).isoformat()})
+        logger.info("Advisory add-ons seeded")
+
+@api_router.get("/plans")
+async def list_plans():
+    plans = await db.advisory_plans.find({"active": True}, {"_id": 0}).sort("order", 1).to_list(100)
+    addons = await db.advisory_addons.find({"active": True}, {"_id": 0}).sort("order", 1).to_list(100)
+    return {"plans": plans, "addons": addons}
+
+@api_router.get("/plans/preview")
+async def plans_preview():
+    slugs = ["ai-starter", "expert-consultation", "project-advisory"]
+    out = []
+    for s in slugs:
+        p = await db.advisory_plans.find_one({"slug": s, "active": True}, {"_id": 0})
+        if p:
+            out.append({"name": "Construction Advisory" if s == "project-advisory" else p["name"],
+                        "short_desc": p.get("short_desc", ""), "slug": p["slug"]})
+    return out
+
+class PlanCheckout(BaseModel):
+    plan_id: str
+    origin_url: str
+    addons: Optional[List[str]] = []
+
+def _gen_invoice_no():
+    return "NIR-" + datetime.now(timezone.utc).strftime("%Y%m") + "-" + uuid.uuid4().hex[:6].upper()
+
+@api_router.post("/plans/checkout")
+async def plan_checkout(body: PlanCheckout, request: Request, user=Depends(get_current_user)):
+    plan = await db.advisory_plans.find_one({"id": body.plan_id, "active": True}, {"_id": 0})
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    if not plan.get("buyable") or not plan.get("amount"):
+        raise HTTPException(status_code=400, detail="This plan is not available for direct purchase")
+    amount = float(plan["amount"])
+    addon_docs = []
+    if body.addons:
+        addon_docs = await db.advisory_addons.find({"id": {"$in": body.addons}, "active": True}, {"_id": 0}).to_list(50)
+        amount += sum(a["amount"] for a in addon_docs)
+    invoice_no = _gen_invoice_no()
+    order_id = "ORD-" + uuid.uuid4().hex[:10].upper()
+    host_url = str(request.base_url)
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=f"{host_url}api/webhook/stripe")
+    success_url = f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{body.origin_url}/payment/cancel"
+    req = CheckoutSessionRequest(amount=amount, currency="inr", success_url=success_url, cancel_url=cancel_url,
+        metadata={"purpose": "plan", "plan_id": plan["id"], "user_id": user["user_id"], "invoice_no": invoice_no, "order_id": order_id})
+    try:
+        session = await stripe_checkout.create_checkout_session(req)
+    except Exception as e:
+        logger.error(f"Plan checkout error: {e}")
+        raise HTTPException(status_code=502, detail="Payment session could not be created")
+    await db.payment_transactions.insert_one({
+        "session_id": session.session_id, "purpose": "plan", "plan_id": plan["id"], "plan_name": plan["name"],
+        "user_id": user["user_id"], "amount": amount, "currency": "inr", "provider": "stripe",
+        "invoice_no": invoice_no, "order_id": order_id, "addons": [a["name"] for a in addon_docs],
+        "status": "initiated", "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"checkout_url": session.url, "session_id": session.session_id, "invoice_no": invoice_no, "order_id": order_id}
+
+@api_router.get("/plans/my")
+async def my_plans(user=Depends(get_current_user)):
+    items = await db.user_plans.find({"user_id": user["user_id"]}, {"_id": 0}).sort("started_at", -1).to_list(100)
+    now = datetime.now(timezone.utc)
+    for it in items:
+        it["expired"] = bool(it.get("expiry_at") and datetime.fromisoformat(it["expiry_at"]) < now)
+    starter = {"id": "ai-starter-membership", "plan_name": "AI Starter Plan", "amount": 0,
+               "status": "active", "is_membership": True, "crn": user.get("crn"),
+               "started_at": user.get("created_at"), "expiry_at": None, "expired": False}
+    return {"crn": user.get("crn"), "plans": [starter] + items}
+
+@api_router.get("/plans/invoice/{txn_id}")
+async def plan_invoice(txn_id: str, user=Depends(get_current_user)):
+    txn = await db.payment_transactions.find_one({"session_id": txn_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not txn or txn.get("payment_status") != "paid":
+        raise HTTPException(status_code=404, detail="Invoice not available")
+    u = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0}) or {}
+    data = build_invoice_pdf(txn, u)
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition": f"attachment; filename={txn.get('invoice_no','invoice')}.pdf"})
+
+def build_invoice_pdf(txn, u):
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib import colors
+    from reportlab.lib.units import mm
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=18*mm, bottomMargin=16*mm, leftMargin=16*mm, rightMargin=16*mm)
+    styles = getSampleStyleSheet(); teal = colors.HexColor("#0E9AA7"); dark = colors.HexColor("#0F172A")
+    small = ParagraphStyle("s", parent=styles["Normal"], fontSize=8, textColor=colors.grey)
+    el = [Paragraph("Nirmantra.ai", ParagraphStyle("b", parent=styles["Title"], textColor=teal, fontSize=22)),
+          Paragraph("Tax Invoice", styles["Heading2"]), Spacer(1, 4),
+          Paragraph(f"Invoice No: <b>{txn.get('invoice_no','-')}</b> &nbsp;|&nbsp; Order ID: {txn.get('order_id','-')}", styles["Normal"]),
+          Paragraph(f"Date: {txn.get('updated_at', txn.get('created_at',''))[:10]}", styles["Normal"]),
+          Paragraph(f"Billed to: {u.get('name','')} ({u.get('email','')})", styles["Normal"]), Spacer(1, 10)]
+    rows = [["Description", "Amount"], [txn.get("plan_name", "Advisory Plan"), _rupee(txn.get("amount"))]]
+    for a in txn.get("addons", []) or []:
+        rows.append([f"Add-on: {a}", ""])
+    rows.append(["Total Paid", _rupee(txn.get("amount"))])
+    t = Table(rows, colWidths=[120*mm, 50*mm])
+    t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),teal),("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+        ("BACKGROUND",(0,-1),(-1,-1),dark),("TEXTCOLOR",(0,-1),(-1,-1),colors.white),("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),
+        ("GRID",(0,0),(-1,-1),0.5,colors.HexColor("#E2E8F0")),("ALIGN",(1,0),(1,-1),"RIGHT"),("FONTSIZE",(0,0),(-1,-1),9)]))
+    el += [t, Spacer(1, 14), Paragraph("Payment received via Stripe. This is a system-generated invoice. Nirmantra.ai charges zero project commission. © Nirmantra.ai", small)]
+    doc.build(el)
+    return buf.getvalue()
+
+# ---------- Admin: Plan management + revenue ----------
+class PlanBody(BaseModel):
+    name: str; category: str = "advisory"; amount: Optional[float] = None
+    price_label: str = ""; price_note: str = ""; validity_label: str = ""; validity_days: Optional[int] = None
+    best_for: str = ""; billing: str = "one_time"; buyable: bool = True; cta: str = "Buy Now"
+    action: str = "buy"; popular: bool = False; order: int = 99; short_desc: str = ""
+    features: List[str] = []; active: bool = True
+
+@api_router.get("/admin/plans")
+async def admin_list_plans(user=Depends(require("admin"))):
+    return await db.advisory_plans.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+
+@api_router.post("/admin/plans")
+async def admin_create_plan(body: PlanBody, user=Depends(require("admin"))):
+    doc = {**body.dict(), "id": str(uuid.uuid4()), "slug": body.name.lower().replace(" ", "-")[:40],
+           "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.advisory_plans.insert_one(doc)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@api_router.put("/admin/plans/{pid}")
+async def admin_update_plan(pid: str, body: PlanBody, user=Depends(require("admin"))):
+    await db.advisory_plans.update_one({"id": pid}, {"$set": body.dict()})
+    return await db.advisory_plans.find_one({"id": pid}, {"_id": 0})
+
+@api_router.delete("/admin/plans/{pid}")
+async def admin_delete_plan(pid: str, user=Depends(require("admin"))):
+    await db.advisory_plans.delete_one({"id": pid})
+    return {"deleted": True}
+
+@api_router.get("/admin/plans/revenue")
+async def admin_plans_revenue(user=Depends(require("admin"))):
+    txns = await db.payment_transactions.find({"purpose": "plan", "payment_status": "paid"}, {"_id": 0}).to_list(5000)
+    total = sum(t.get("amount", 0) for t in txns)
+    by_plan = {}
+    for t in txns:
+        by_plan[t.get("plan_name", "—")] = by_plan.get(t.get("plan_name", "—"), 0) + t.get("amount", 0)
+    return {"total_revenue": total, "orders": len(txns), "by_plan": by_plan,
+            "recent": sorted(txns, key=lambda x: x.get("updated_at", ""), reverse=True)[:20]}
+
+@api_router.get("/admin/plans/transactions.csv")
+async def admin_plans_txn_csv(user=Depends(require("admin"))):
+    txns = await db.payment_transactions.find({"purpose": "plan"}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    lines = ["Invoice,Order ID,Plan,Amount,Status,Date"]
+    for t in txns:
+        lines.append(f"{t.get('invoice_no','')},{t.get('order_id','')},{t.get('plan_name','')},{t.get('amount','')},{t.get('payment_status','')},{t.get('created_at','')[:10]}")
+    return Response(content="\n".join(lines), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=plan_transactions.csv"})
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -1681,6 +1926,7 @@ async def startup():
         await seed_partner_system()
         await seed_dummy_vendors()
         await seed_estimate_config()
+        await seed_advisory_plans()
     except Exception as e:
         logger.error(f"Partner seed failed: {e}")
 
