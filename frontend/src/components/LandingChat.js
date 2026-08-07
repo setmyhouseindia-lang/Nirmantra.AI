@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { API } from "@/lib/api";
 import { startLogin } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import {
-  Plus, ArrowUp, Mic, AudioLines, Sparkles, Bot, User as UserIcon, Loader2, RotateCcw,
+  ArrowUp, Paperclip, Lock, Sparkles, Bot, User as UserIcon, Loader2, RotateCcw,
   Calculator, FileText, TrendingDown, ShieldAlert, Scale
 } from "lucide-react";
 
@@ -45,9 +46,20 @@ export default function LandingChat() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
+  const FREE_LIMIT = 3;
+  const [gate, setGate] = useState(false);
+
+  const handleAttach = () => {
+    toast.message("Sign in to attach documents", { description: "Continue your chat in your project dashboard, where uploads are analysed and saved." });
+    localStorage.setItem("bg_chat_attach", "1");
+    startLogin();
+  };
+
   const send = async (text) => {
     const q = (text ?? input).trim();
     if (!q || streaming || !sessionId) return;
+    const asked = messages.filter((m) => m.role === "user").length;
+    if (asked >= FREE_LIMIT) { setGate(true); return; }
     setInput("");
     setMessages((m) => [...m, { role: "user", content: q }, { role: "assistant", content: "" }]);
     setStreaming(true);
@@ -140,7 +152,7 @@ export default function LandingChat() {
                 <div className={`h-8 w-8 shrink-0 rounded-lg flex items-center justify-center ${m.role === "user" ? "bg-slate-900" : "bg-[#0E9AA7]"}`}>
                   {m.role === "user" ? <UserIcon className="h-4 w-4 text-white" strokeWidth={1.75} /> : <Bot className="h-4 w-4 text-white" strokeWidth={1.75} />}
                 </div>
-                <div className={`max-w-[82%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-slate-900 text-white rounded-tr-sm" : "bg-slate-50 border border-slate-100 text-slate-700 rounded-tl-sm"}`}>
+                <div className={`max-w-[82%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap font-sans ${m.role === "user" ? "bg-slate-900 text-white rounded-tr-sm" : "bg-slate-50 border border-slate-100 text-slate-700 rounded-tl-sm"}`}>
                   {m.content || <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
                 </div>
               </div>
@@ -161,14 +173,13 @@ export default function LandingChat() {
               className="w-full resize-none bg-transparent px-2 pt-1 text-base text-slate-800 placeholder:text-slate-400 outline-none"
             />
             <div className="flex items-center justify-between mt-2">
-              <span className="h-9 w-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-400">
-                <Plus className="h-4 w-4" strokeWidth={2} />
-              </span>
+              <button type="button" data-testid="landing-chat-attach" onClick={handleAttach}
+                className="h-9 w-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors" title="Attach a document">
+                <Paperclip className="h-4 w-4" strokeWidth={2} />
+              </button>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-600 rounded-lg bg-slate-100 px-2.5 py-1.5">NCIS™ Advisor</span>
-                <span className="h-9 w-9 rounded-full flex items-center justify-center text-slate-300"><Mic className="h-4 w-4" strokeWidth={1.75} /></span>
-                <span className="hidden sm:flex h-9 w-9 rounded-full items-center justify-center text-slate-300"><AudioLines className="h-4 w-4" strokeWidth={1.75} /></span>
-                <Button data-testid="landing-chat-send" onClick={() => send()} disabled={streaming}
+                <Button data-testid="landing-chat-send" onClick={() => send()} disabled={streaming || gate}
                   className="h-9 w-9 p-0 rounded-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white transition-colors">
                   {streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" strokeWidth={2.25} />}
                 </Button>
@@ -176,7 +187,22 @@ export default function LandingChat() {
             </div>
           </div>
 
-          {!active && (
+          {gate && (
+            <div data-testid="landing-chat-gate" className="mt-4 animate-fade-up rounded-2xl border border-[#0E9AA7]/25 bg-[#0E9AA7]/5 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-3 text-left">
+                <div className="h-10 w-10 rounded-xl bg-[#0E9AA7]/15 flex items-center justify-center shrink-0"><Lock className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /></div>
+                <div>
+                  <p className="font-semibold text-slate-900 text-sm">You've reached the free limit (3 questions)</p>
+                  <p className="text-xs text-slate-500">Sign in to keep chatting — your conversation continues in your project dashboard with document analysis.</p>
+                </div>
+              </div>
+              <Button data-testid="landing-chat-login" onClick={startLogin} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-10 px-5 text-sm shrink-0 transition-colors">
+                Sign in to continue
+              </Button>
+            </div>
+          )}
+
+          {!active && !gate && (
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {PILLS.map((p) => (
                 <button key={p.label} data-testid="landing-chat-pill" onClick={() => send(p.q)}

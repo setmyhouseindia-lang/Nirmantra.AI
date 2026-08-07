@@ -17,7 +17,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Loader2, Sparkles, TrendingDown, AlertTriangle, ListChecks, Upload, FileText, Image as ImageIcon,
   Trash2, Send, CalendarIcon, ArrowLeft, IndianRupee, Bot, User as UserIcon, FileSpreadsheet,
-  Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard, Calculator, ShieldCheck, FileDown, Plus
+  Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard, Calculator, ShieldCheck, FileDown, Plus, Paperclip
 } from "lucide-react";
 
 const COLORS = ["#0E9AA7", "#0F172A", "#475569", "#94A3B8", "#CBD5E1", "#EBA05B", "#7C3F22"];
@@ -56,6 +56,18 @@ export default function ProjectDetail() {
   }, [id]);
 
   useEffect(() => { loadProject(); refreshMeta(); }, [loadProject, refreshMeta]);
+
+  const onDocChange = useCallback(async () => {
+    await refreshMeta();
+    try {
+      toast.message("Updating your Construction Health Score…");
+      const res = await api.post(`/projects/${id}/generate-report`);
+      setProject((p) => ({ ...p, report: res.data }));
+      toast.success(`Health score updated: ${res.data?.overall_score ?? ""}`);
+    } catch {
+      toast.error("Couldn't auto-update the health score. You can regenerate it from the Health Report tab.");
+    }
+  }, [id, refreshMeta]);
 
   const generateReport = async () => {
     setGenerating(true);
@@ -119,9 +131,9 @@ export default function ProjectDetail() {
             ) : <ReportView report={report} onRegenerate={generateReport} generating={generating} />}
           </TabsContent>
 
-          <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} docs={docs} onChange={refreshMeta} /></TabsContent>
+          <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} docs={docs} onChange={onDocChange} /></TabsContent>
           <TabsContent value="estimates" className="mt-6"><EstimatesTab projectId={id} /></TabsContent>
-          <TabsContent value="chat" className="mt-6"><ChatTab projectId={id} /></TabsContent>
+          <TabsContent value="chat" className="mt-6"><ChatTab projectId={id} onDocUploaded={onDocChange} /></TabsContent>
           <TabsContent value="consult" className="mt-6"><ConsultTab projectId={id} onBooked={refreshMeta} /></TabsContent>
         </Tabs>
       </main>
@@ -526,19 +538,18 @@ function EstimatesTab({ projectId }) {
   );
 }
 
-function ChatTab({ projectId }) {
+function ChatTab({ projectId, onDocUploaded }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const scrollRef = useRef();
+  const attachRef = useRef();
 
   useEffect(() => { api.get(`/projects/${projectId}/chat`).then((res) => setMessages(res.data)); }, [projectId]);
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages]);
 
-  const send = async () => {
-    const text = input.trim();
-    if (!text || streaming) return;
-    setInput("");
+  const streamReply = async (text) => {
     setMessages((m) => [...m, { role: "user", content: text }, { role: "assistant", content: "" }]);
     setStreaming(true);
     try {
@@ -574,6 +585,38 @@ function ChatTab({ projectId }) {
     }
   };
 
+  const send = async () => {
+    const text = input.trim();
+    if (!text || streaming) return;
+    setInput("");
+    await streamReply(text);
+  };
+
+  const isLayout = (name) => /plan|layout|drawing|floor/i.test(name || "");
+
+  const onAttach = async (e) => {
+    const file = e.target.files[0];
+    if (!file || streaming || uploading) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("category", isLayout(file.name) ? "floor_plan" : "other");
+      await api.post(`/projects/${projectId}/documents`, fd, { headers: { "Content-Type": "multipart/form-data" } });
+      toast.success(`${file.name} uploaded to your documents`);
+      onDocUploaded && onDocUploaded();
+      const q = isLayout(file.name)
+        ? `I've uploaded my layout/floor plan "${file.name}". Please review it and tell me the built-up area, room-wise areas if available, and any observations.`
+        : `I've uploaded "${file.name}" to my project. Please review it and share relevant observations.`;
+      await streamReply(q);
+    } catch {
+      toast.error("Upload failed");
+    } finally {
+      setUploading(false);
+      if (attachRef.current) attachRef.current.value = "";
+    }
+  };
+
   return (
     <div className={`${CARD} flex flex-col h-[560px] overflow-hidden`}>
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-5">
@@ -583,7 +626,7 @@ function ChatTab({ projectId }) {
               <Bot className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
             </div>
             <p className="font-display font-bold text-slate-900">Ask Nirmantra.ai's AI Advisor</p>
-            <p className="text-sm text-slate-500 mt-1">e.g. "How can I reduce my foundation cost?"</p>
+            <p className="text-sm text-slate-500 mt-1">Attach a floor plan to get an instant area statement, or ask anything.</p>
           </div>
         )}
         {messages.map((m, i) => (
@@ -591,17 +634,23 @@ function ChatTab({ projectId }) {
             <div className={`h-8 w-8 shrink-0 rounded-lg flex items-center justify-center ${m.role === "user" ? "bg-slate-900" : "bg-[#0E9AA7]"}`}>
               {m.role === "user" ? <UserIcon className="h-4 w-4 text-white" strokeWidth={1.75} /> : <Bot className="h-4 w-4 text-white" strokeWidth={1.75} />}
             </div>
-            <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "bg-slate-900 text-white rounded-tr-sm" : "bg-slate-100 text-slate-800 rounded-tl-sm"}`}>
+            <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap font-sans ${m.role === "user" ? "bg-slate-900 text-white rounded-tr-sm" : "bg-slate-100 text-slate-800 rounded-tl-sm"}`}>
               {m.content || <Loader2 className="h-4 w-4 animate-spin" />}
             </div>
           </div>
         ))}
       </div>
-      <div className="border-t border-slate-200 p-4 flex gap-3">
+      <div className="border-t border-slate-200 p-4 flex gap-2 items-center">
+        <input ref={attachRef} type="file" data-testid="chat-attach-input" onChange={onAttach} className="hidden"
+          accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" />
+        <Button data-testid="chat-attach-button" type="button" variant="outline" onClick={() => attachRef.current?.click()} disabled={uploading || streaming}
+          className="rounded-xl border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] shrink-0 px-3">
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" strokeWidth={1.75} />}
+        </Button>
         <Input data-testid="chat-input" value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Type your question…" className="rounded-xl" />
         <Button data-testid="chat-send-button" onClick={send} disabled={streaming}
-          className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+          className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors shrink-0">
           <Send className="h-4 w-4" strokeWidth={1.75} />
         </Button>
       </div>

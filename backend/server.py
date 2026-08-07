@@ -447,6 +447,13 @@ async def chat(body: ChatRequest, user=Depends(get_current_user)):
     context = f"Project: {p['name']} in {p['city']}, {p['plot_area']} {p['plot_unit']}, {p['floors']} floor(s), budget Rs {p['budget']:,.0f}."
     if report:
         context += f" Health score: {report.get('overall_score')}. Estimated cost: Rs {report.get('estimated_cost', {}).get('total_inr', 0):,.0f}."
+    docs = await db.documents.find({"project_id": body.project_id, "is_deleted": False}, {"_id": 0}).sort("created_at", -1).to_list(20)
+    doc_context = ""
+    for d in docs:
+        et = (d.get("extracted_text") or "").strip()
+        doc_context += f"\n\n[{d.get('category','document')}: {d.get('original_filename','file')}]\n" + (et[:2000] if et else "(no readable text extracted — likely an image/scan; infer from filename and ask the owner for dimensions if needed)")
+    if doc_context:
+        context += " The owner has uploaded these project documents; use them to answer questions about layout, areas, quantities and dimensions:" + doc_context
     convo = "\n".join(f"{m['role']}: {m['content']}" for m in history[-12:])
 
     kb_hits = ncis_search(body.message, k=4)
