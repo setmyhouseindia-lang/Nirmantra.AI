@@ -4,7 +4,7 @@ import { SectionHead, BandBadge, StatusBadge, ScoreRing, Val, isVal, NA } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Loader2, Search, Phone, Globe, ExternalLink, MapPin, X } from "lucide-react";
+import { Loader2, Search, Phone, Globe, ExternalLink, MapPin, X, UserPlus, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 const STATUSES = ["Discovered", "Verified", "Contacted", "Onboarded", "Rejected"];
@@ -15,6 +15,7 @@ export default function VdaProspects() {
   const [f, setF] = useState({ city: "", category: "", band: "", has_phone: false, has_website: false });
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(null);
+  const [onboarding, setOnboarding] = useState(false);
 
   useEffect(() => { papi.get("/vda/categories").then((r) => setCats(r.data)).catch(() => {}); }, []);
 
@@ -43,6 +44,19 @@ export default function VdaProspects() {
   };
 
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
+
+  const onboard = async () => {
+    if (!sel) return;
+    setOnboarding(true);
+    try {
+      const { data } = await papi.post(`/vda/prospects/${sel.id}/onboard`);
+      const patch = { verification_status: "Onboarded", onboarded_vendor_id: data.vendor_id };
+      setRows((rs) => rs.map((r) => r.id === sel.id ? { ...r, ...patch } : r));
+      setSel((s) => ({ ...s, ...patch }));
+      toast.success(data.already ? "Already in Partner CRM" : `Onboarded "${data.vendor_name}" to Partner CRM (pending review)`);
+    } catch (e) { toast.error(formatErr(e.response?.data?.detail)); }
+    finally { setOnboarding(false); }
+  };
 
   return (
     <div>
@@ -139,6 +153,22 @@ export default function VdaProspects() {
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${sel.verification_status === s ? "bg-teal-500 text-white ring-teal-500" : "bg-white text-slate-600 ring-slate-200 hover:ring-teal-300"}`}>{s}</button>
                   ))}
                 </div>
+              </div>
+
+              <div className="mt-6 rounded-xl border border-teal-200 bg-teal-50 p-4">
+                {sel.onboarded_vendor_id ? (
+                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                    <CheckCircle2 className="h-5 w-5" /> Onboarded to Partner CRM (pending admin review)
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold text-slate-800">Onboard to Verified Partner CRM</p>
+                    <p className="mt-1 text-xs text-slate-500">Creates a vendor record (status: pending) pre-filled with this prospect’s public details — no re-typing.</p>
+                    <Button data-testid="prospect-onboard" onClick={onboard} disabled={onboarding} className="mt-3 h-10 rounded-xl bg-teal-500 px-5 hover:bg-teal-600">
+                      {onboarding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />} Onboard as Partner
+                    </Button>
+                  </>
+                )}
               </div>
             </>
           )}

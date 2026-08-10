@@ -11,6 +11,7 @@ export default function VdaExport() {
   const [status, setStatus] = useState("");
   const [count, setCount] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [busyX, setBusyX] = useState(false);
 
   useEffect(() => {
     const params = status ? { status } : {};
@@ -30,9 +31,22 @@ export default function VdaExport() {
     finally { setBusy(false); }
   };
 
+  const downloadXlsx = async () => {
+    setBusyX(true);
+    try {
+      const { data } = await papi.get("/vda/export.xlsx", { params: status ? { status } : {}, responseType: "blob" });
+      const url = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `vendor_prospects${status ? "_" + status.toLowerCase() : ""}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      toast.success("Excel downloaded");
+    } catch (e) { toast.error(formatErr(e.response?.data?.detail)); }
+    finally { setBusyX(false); }
+  };
+
   return (
     <div className="max-w-2xl">
-      <SectionHead title="Export" desc="Download vendor prospects as a CSV for onboarding or outreach." />
+      <SectionHead title="Export" desc="Download vendor prospects as CSV or Excel for onboarding or outreach." />
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10"><FileSpreadsheet className="h-7 w-7 text-emerald-600" /></div>
         <h3 className="mt-4 font-display text-lg font-bold text-slate-900">Export prospects</h3>
@@ -43,9 +57,14 @@ export default function VdaExport() {
           </select>
         </div>
         <p className="mt-4 text-sm text-slate-500">{count === null ? "Counting…" : <><span className="font-bold text-slate-800">{count}</span> prospect{count === 1 ? "" : "s"} will be exported.</>}</p>
-        <Button data-testid="export-download" onClick={download} disabled={busy || !count} className="mt-5 h-11 rounded-xl bg-emerald-600 px-6 hover:bg-emerald-700">
-          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />} Download CSV
-        </Button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button data-testid="export-download" onClick={download} disabled={busy || !count} variant="outline" className="h-11 rounded-xl border-slate-300 px-6">
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />} Download CSV
+          </Button>
+          <Button data-testid="export-download-xlsx" onClick={downloadXlsx} disabled={busyX || !count} className="h-11 rounded-xl bg-emerald-600 px-6 hover:bg-emerald-700">
+            {busyX ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />} Download Excel (.xlsx)
+          </Button>
+        </div>
       </div>
     </div>
   );

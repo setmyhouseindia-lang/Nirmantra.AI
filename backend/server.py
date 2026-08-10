@@ -2102,6 +2102,78 @@ async def vda_activity(user=Depends(require("admin"))):
     runs = await db.vda_runs.find({}, {"_id": 0}).sort("created_at", -1).to_list(30)
     return runs
 
+@api_router.get("/vda/export.xlsx")
+async def vda_export_xlsx(status: Optional[str] = None, user=Depends(require("admin"))):
+    q = {"verification_status": status} if status else {}
+    items = await db.vda_prospects.find(q, {"_id": 0}).sort("discovery_score", -1).to_list(5000)
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    wb = Workbook(); ws = wb.active; ws.title = "Vendor Prospects"
+    teal = PatternFill("solid", fgColor="0E9AA7"); hdr = Font(bold=True, color="FFFFFF")
+    cols = [("Business", "business_name"), ("Category", "category"), ("Subcategory", "subcategory"),
+            ("City", "city"), ("State", "state"), ("Phone", "phone"), ("Email", "email"),
+            ("Website", "website"), ("Instagram", "instagram"), ("Address", "address"),
+            ("Google Listing", "google_url"), ("Rating", "rating"), ("Reviews", "rating_count"),
+            ("Discovery Score", "discovery_score"), ("Priority", "score_band"), ("Profile %", "profile_completeness"),
+            ("Status", "verification_status"), ("Source", "source_type"), ("Discovered On", "date_discovered")]
+    ws.append([c[0] for c in cols])
+    for c in ws[1]: c.fill = teal; c.font = hdr
+    for v in items:
+        ws.append([v.get(c[1], "") for c in cols])
+    widths = [30, 20, 16, 14, 14, 16, 24, 30, 24, 40, 36, 8, 8, 14, 16, 10, 14, 28, 22]
+    for i, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = "A2"
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    fname = f"vendor_prospects{('_' + status.lower()) if status else ''}.xlsx"
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={fname}"})
+
+def _digits(s):
+    return "".join(ch for ch in (s or "") if ch.isdigit())
+
+@api_router.post("/vda/prospects/{vid}/onboard")
+async def vda_onboard(vid: str, user=Depends(require("admin"))):
+    p = await db.vda_prospects.find_one({"id": vid}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Prospect not found")
+    if p.get("onboarded_vendor_id"):
+        ex = await db.partner_users.find_one({"id": p["onboarded_vendor_id"]}, {"_id": 0, "password_hash": 0})
+        if ex:
+            return {"already": True, "vendor_id": ex["id"], "vendor_name": ex.get("name")}
+    mobile = _digits(p.get("phone")) if p.get("phone") not in (None, NA) else ""
+    now = datetime.now(timezone.utc).isoformat()
+    if mobile:
+        ex = await db.partner_users.find_one({"role": "vendor", "mobile": mobile}, {"_id": 0, "password_hash": 0})
+        if ex:
+            await db.vda_prospects.update_one({"id": vid}, {"$set": {"onboarded_vendor_id": ex["id"], "verification_status": "Onboarded", "outreach_status": "Onboarded to Partner CRM"}})
+            return {"already": True, "vendor_id": ex["id"], "vendor_name": ex.get("name")}
+    def val(k):
+        v = p.get(k)
+        return v if v not in (None, NA, "") else ""
+    website = val("website"); insta = val("instagram"); gurl = val("google_url")
+    name = val("contact_person") or val("business_name") or "Vendor"
+    social = {k: v for k, v in {"website": website, "instagram": insta, "google_business": gurl}.items() if v}
+    uid = str(uuid.uuid4())
+    doc = {
+        "id": uid, "role": "vendor", "source": "VDA", "vda_prospect_id": vid,
+        "mobile": mobile, "name": name, "email": val("email"),
+        "status": "pending", "verified_mobile": bool(mobile),
+        "categories": [p.get("category")] if p.get("category") else [],
+        "stats": {},
+        "profile": {
+            "company_name": val("business_name"), "about": "",
+            "business_address": val("address"), "map_location": gurl,
+            "service_cities": val("city"), "service_areas": val("service_areas"),
+            "social": social, "media": [], "reviews": [], "documents": {},
+        },
+        "created_at": now,
+    }
+    await db.partner_users.insert_one(doc)
+    await db.vda_prospects.update_one({"id": vid}, {"$set": {"onboarded_vendor_id": uid, "verification_status": "Onboarded", "outreach_status": "Onboarded to Partner CRM"}})
+    return {"already": False, "vendor_id": uid, "vendor_name": name}
+
 app.include_router(api_router)
 
 app.add_middleware(

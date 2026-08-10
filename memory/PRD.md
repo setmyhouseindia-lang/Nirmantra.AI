@@ -64,4 +64,8 @@ Standalone INTERNAL admin tool at `/vda` — deliberately NOT linked from the pu
 - Data integrity: missing fields stored as "Not Available" — never invented.
 - Frontend (`/app/frontend/src/pages/vda/`): dark-sidebar ops dashboard with Super-Admin-only login gate + 9 sections: Dashboard, Discover Vendors, Vendor Prospects (filter/search/detail-drawer/status), Categories (toggle/add), Verification (pipeline tabs), Reports (charts), Export (CSV), Activity Logs, Settings (rubric/source status).
 - Verified (iteration_7, 100% backend+frontend): real Noida/Interior Designer run → 50 unique prospects (46 phones, 44 websites); manager role correctly blocked (403). RBAC + all 9 sections working.
-- FUTURE: Export to Excel (currently CSV only); scheduled/bulk multi-category runs; email/instagram enrichment; convert VDA prospect → onboard into main Verified Partner system.
+- FUTURE: scheduled/bulk multi-category runs; email/instagram enrichment; convert VDA prospect → onboard into main Verified Partner system.
+
+### VDA enhancements (2026-08-10)
+- Excel (.xlsx) export: `GET /api/vda/export.xlsx` (openpyxl, styled, freeze header) alongside CSV. Export section has both CSV + Excel buttons.
+- One-Click Onboard: `POST /api/vda/prospects/{id}/onboard` (admin) creates a `partner_users` vendor (status=pending, source="VDA", pre-filled company/mobile/category/address/social from the prospect), marks prospect verification_status=Onboarded, idempotent (dedup by mobile / existing onboarded_vendor_id). Prospect drawer shows an "Onboard as Partner" button → green "Onboarded to Partner CRM (pending admin review)" state. Verified iteration_8 (frontend 100%) + curl (vendor appears in /api/partner/manage/vendors?status=pending).
