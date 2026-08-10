@@ -1,0 +1,40 @@
+{
+  "summary": "Comprehensive backend+frontend testing of the Nirmantra Customer Vendor Network (public listing, vendor profile, OTP contact flow, session persistence, vendor leads, admin leads dashboard/export, admin verify/live/remove, trust rule, review eligibility). All backend tests pass (16/16) and all key frontend flows verified end-to-end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_customer_vendor_network.py",
+    "/app/test_reports/pytest/customer_vendor.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is 2530 lines — recommend modularization into routers (public, customer, vendor, admin, leads).",
+    "get_partner() prefers cookie over Bearer header; if a shared session has multiple partner cookies (e.g. vendor then admin) the vendor cookie wins. Consider preferring Authorization header when both exist for clearer client control.",
+    "Public directory has no pagination; response caps at 3000 vendors. Fine for now but add pagination before scale.",
+    "Contact endpoint always returns v['mobile'] as phone — if a vendor has no mobile field this returns null silently; validate at contact time.",
+    "Customer OTP has no rate-limit / attempt cap; add simple per-mobile throttling in production."
+  ],
+  "updated_files": ["/app/backend/tests/test_customer_vendor_network.py"],
+  "success_rate": {"backend": "100% (16/16 pytest)", "frontend": "100% of tested flows"},
+  "test_credentials": "admin@nirmantra.ai / Admin@2026 (admin); vendor demo mobile 9000000000 (OTP shown on screen); any 10-digit mobile for customer (OTP shown in dialog).",
+  "seed_data_creation": "Created TEST_ prefixed customer (mobile 987655XXXX), a lead against the first live+verified vendor, marked one lead 'converted' to validate review eligibility, and added one TEST_excellent 5-star review.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend pytest lives at /app/backend/tests/test_customer_vendor_network.py — run with `REACT_APP_BACKEND_URL=<public_url> pytest -o addopts='' ...` since /app/backend/pytest.ini adds xdist flags that require the -o override or pytest-xdist. All 35 demo vendors are migrated Live+Verified at startup via migrate_vendors_public().",
+  "verified_flows": [
+    "GET /api/partner/public/directory returns 35 verified cards, no phone/mobile leaked",
+    "GET /api/partner/public/vendor/{id} returns email, no phone, verified=true",
+    "Unverified vendor is hidden from directory and returns 404 on profile",
+    "POST /api/customer/otp/request + verify → JWT customer token",
+    "POST /api/partner/public/vendor/{id}/contact creates lead and reveals phone+email (401 without token)",
+    "OTP session persists in localStorage → 2nd vendor contact skips OTP (verified in browser)",
+    "Vendor leads endpoint hides customer_id, exposes counts + status dropdown update works",
+    "Admin /api/partner/manage/leads aggregation + /export.xlsx returns valid xlsx (PK header)",
+    "Review eligibility: 403 for new leads, allowed after admin marks lead 'converted'",
+    "Manager portal has Live+Removed tabs; vendor detail exposes verify-toggle, status-live, remove-vendor"
+  ]
+}

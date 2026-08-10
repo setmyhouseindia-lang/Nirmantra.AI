@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   Loader2, LogOut, Gift, TrendingUp, Eye, Star, Clock, CheckCircle2, XCircle,
-  FileText, Upload, Trash2, Trophy, LayoutDashboard, Image as ImageIcon, Info
+  FileText, Upload, Trash2, Trophy, LayoutDashboard, Image as ImageIcon, Info, Inbox, MessageSquare
 } from "lucide-react";
 
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
@@ -42,6 +42,15 @@ export default function VendorPortal() {
   const [saving, setSaving] = useState(false);
   const fileRef = useRef();
   const [uploadKind, setUploadKind] = useState("project");
+  const [leads, setLeads] = useState(null);
+
+  const loadLeads = async () => {
+    try { const { data } = await papi.get("/partner/vendor/leads"); setLeads(data); } catch {}
+  };
+  const setLeadStatus = async (id, status) => {
+    try { await papi.put(`/partner/vendor/leads/${id}/status`, { status }); loadLeads(); toast.success(`Marked ${status}`); }
+    catch (e) { toast.error(formatErr(e.response?.data?.detail)); }
+  };
 
   const logout = () => { localStorage.removeItem("partner_token"); localStorage.removeItem("partner_role"); navigate("/vendor/register"); };
 
@@ -50,7 +59,7 @@ export default function VendorPortal() {
       const [p, d, c] = await Promise.all([papi.get("/partner/vendor/me"), papi.get("/partner/vendor/dashboard"), papi.get("/partner/categories")]);
       setProfile(p.data); setDash(d.data); setCats(c.data);
       const pr = p.data.profile || {};
-      setForm({ company_name: pr.company_name || "", about: pr.about || "", experience_years: pr.experience_years || "", team_size: pr.team_size || "", working_hours: pr.working_hours || "", languages: pr.languages || "", business_address: pr.business_address || "", map_location: pr.map_location || "", service_cities: pr.service_cities || "", service_areas: pr.service_areas || "", categories: p.data.categories || [], social: pr.social || {}, documents: pr.documents || {} });
+      setForm({ company_name: pr.company_name || "", about: pr.about || "", intro: pr.intro || "", subcategory: pr.subcategory || "", projects_handled: pr.projects_handled || "", services: pr.services || "", team: pr.team || "", experience_years: pr.experience_years || "", team_size: pr.team_size || "", working_hours: pr.working_hours || "", languages: pr.languages || "", business_address: pr.business_address || "", map_location: pr.map_location || "", service_cities: pr.service_cities || "", service_areas: pr.service_areas || "", categories: p.data.categories || [], social: pr.social || {}, documents: pr.documents || {} });
     } catch (e) {
       if (e.response?.status === 401) navigate("/vendor/register");
     }
@@ -64,7 +73,9 @@ export default function VendorPortal() {
     setSaving(true);
     try {
       const body = { categories: form.categories, profile: {
-        company_name: form.company_name, about: form.about, experience_years: form.experience_years ? Number(form.experience_years) : "", team_size: form.team_size,
+        company_name: form.company_name, about: form.about, intro: form.intro, subcategory: form.subcategory,
+        projects_handled: form.projects_handled ? Number(form.projects_handled) : "", services: form.services, team: form.team,
+        experience_years: form.experience_years ? Number(form.experience_years) : "", team_size: form.team_size,
         working_hours: form.working_hours, languages: form.languages, business_address: form.business_address, map_location: form.map_location,
         service_cities: form.service_cities, service_areas: form.service_areas, social: form.social, documents: form.documents } };
       const { data } = await papi.put("/partner/vendor/me", body);
@@ -116,6 +127,7 @@ export default function VendorPortal() {
           <TabsTrigger value="dashboard" data-testid="vtab-dashboard" className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2"><LayoutDashboard className="h-4 w-4 mr-1.5" /> Dashboard</TabsTrigger>
           <TabsTrigger value="profile" data-testid="vtab-profile" className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2">Profile</TabsTrigger>
           <TabsTrigger value="portfolio" data-testid="vtab-portfolio" className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2">Portfolio</TabsTrigger>
+          <TabsTrigger value="leads" data-testid="vtab-leads" onClick={loadLeads} className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2"><Inbox className="h-4 w-4 mr-1.5" /> Leads</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard" className="mt-6 space-y-6">
@@ -164,14 +176,21 @@ export default function VendorPortal() {
             </div>
           </div>
           <Section title="Basic & Business Information">
+            <Field label={`Professional Introduction (max 600 characters) — ${(form.intro || "").length}/600`}>
+              <Textarea data-testid="pf-intro" maxLength={600} className="rounded-xl min-h-[90px]" placeholder="Introduce your business to customers — what you do best, your approach and why homeowners trust you." value={form.intro} onChange={(e) => setForm({ ...form, intro: e.target.value })} />
+            </Field>
             <Grid>
               <Field label="Company Name"><Input data-testid="pf-company" className="rounded-xl" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></Field>
+              <Field label="Sub-category"><Input data-testid="pf-subcategory" className="rounded-xl" placeholder="e.g. Residential, Luxury" value={form.subcategory} onChange={(e) => setForm({ ...form, subcategory: e.target.value })} /></Field>
               <Field label="Years of Experience"><Input type="number" className="rounded-xl" value={form.experience_years} onChange={(e) => setForm({ ...form, experience_years: e.target.value })} /></Field>
+              <Field label="Total Projects Handled"><Input data-testid="pf-projects" type="number" className="rounded-xl" value={form.projects_handled} onChange={(e) => setForm({ ...form, projects_handled: e.target.value })} /></Field>
               <Field label="Team Size"><Input className="rounded-xl" value={form.team_size} onChange={(e) => setForm({ ...form, team_size: e.target.value })} /></Field>
               <Field label="Working Hours"><Input className="rounded-xl" placeholder="9 AM – 6 PM" value={form.working_hours} onChange={(e) => setForm({ ...form, working_hours: e.target.value })} /></Field>
               <Field label="Languages Spoken"><Input className="rounded-xl" placeholder="Hindi, English" value={form.languages} onChange={(e) => setForm({ ...form, languages: e.target.value })} /></Field>
               <Field label="Google Map Location"><Input className="rounded-xl" placeholder="Maps link" value={form.map_location} onChange={(e) => setForm({ ...form, map_location: e.target.value })} /></Field>
             </Grid>
+            <Field label="Services Offered"><Input data-testid="pf-services" className="rounded-xl" placeholder="e.g. Turnkey construction, renovation, site supervision" value={form.services} onChange={(e) => setForm({ ...form, services: e.target.value })} /></Field>
+            <Field label="Key Team / Members"><Input data-testid="pf-team" className="rounded-xl" placeholder="e.g. Lead architect, 2 site engineers, skilled crew" value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} /></Field>
             <Field label="Business Address"><Input className="rounded-xl" value={form.business_address} onChange={(e) => setForm({ ...form, business_address: e.target.value })} /></Field>
             <Field label="About Company"><Textarea className="rounded-xl" value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} /></Field>
           </Section>
@@ -246,11 +265,43 @@ export default function VendorPortal() {
             </div>
           )}
         </TabsContent>
+        <TabsContent value="leads" className="mt-6 space-y-6">
+          {!leads ? <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#0E9AA7]" /></div> : (
+            <>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                {[["Total", leads.total], ["New", leads.new], ["Contacted", leads.contacted], ["Pending", leads.pending], ["Converted", leads.converted], ["Closed", leads.closed]].map(([l, val]) => (
+                  <div key={l} className="card-premium rounded-xl p-4" data-testid={`lead-stat-${l}`}><p className="font-display text-2xl font-extrabold text-[#0E9AA7]">{val}</p><p className="text-xs text-slate-500">{l}</p></div>
+                ))}
+              </div>
+              <div className="card-premium rounded-2xl overflow-hidden">
+                {leads.leads.length === 0 ? <div className="p-14 text-center text-slate-500"><Inbox className="h-9 w-9 text-slate-300 mx-auto mb-2" />No leads yet. Complete your profile to receive customer leads.</div> : (
+                  <div className="overflow-x-auto"><table className="w-full text-sm" data-testid="vendor-leads-table">
+                    <thead className="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th className="text-left p-3">Customer</th><th className="text-left p-3">Requirement</th><th className="text-left p-3">City</th><th className="text-left p-3">Date</th><th className="text-left p-3">Status</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {leads.leads.map((l) => (
+                        <tr key={l.id} className="hover:bg-slate-50">
+                          <td className="p-3"><p className="font-medium text-slate-800">{l.customer_name}</p><p className="text-xs text-slate-400">{l.customer_mobile}</p></td>
+                          <td className="p-3 text-slate-600 max-w-[280px]"><div className="line-clamp-2">{l.project_requirement}</div></td>
+                          <td className="p-3 text-slate-600">{l.city}</td>
+                          <td className="p-3 text-xs text-slate-500 whitespace-nowrap">{l.date} {l.time}</td>
+                          <td className="p-3">
+                            <select value={l.status} data-testid={`vlead-status-${l.id}`} onChange={(e) => setLeadStatus(l.id, e.target.value)} className="text-xs font-semibold px-2 py-1 rounded-lg border border-slate-200 capitalize">
+                              {["new", "contacted", "pending", "closed", "converted"].map((s) => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table></div>
+                )}
+              </div>
+            </>
+          )}
+        </TabsContent>
       </Tabs>
     </Shell>
   );
 }
-
 const Section = ({ title, children }) => (<div className="card-premium rounded-2xl p-6"><h3 className="font-display text-lg font-bold text-slate-900 mb-4">{title}</h3><div className="space-y-4">{children}</div></div>);
 const Grid = ({ children }) => <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{children}</div>;
 const Field = ({ label, children }) => <div><Label className="text-xs text-slate-500">{label}</Label><div className="mt-1.5">{children}</div></div>;

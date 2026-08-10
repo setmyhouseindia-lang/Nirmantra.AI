@@ -1,149 +1,116 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import PublicNav from "@/components/PublicNav";
-import Footer, { startLogin } from "@/components/Footer";
-import { useAuth } from "@/context/AuthContext";
-import api from "@/lib/api";
-import papi, { formatErr } from "@/lib/partnerApi";
+import Footer from "@/components/Footer";
+import capi, { mediaFull } from "@/lib/customerApi";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { toast } from "sonner";
-import { ShieldCheck, Star, MapPin, Briefcase, Lock, Search, Loader2, Phone, Mail, Globe } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  ShieldCheck, Star, MapPin, Briefcase, Search, Loader2, Layers, BadgeCheck, ArrowRight, Building2,
+} from "lucide-react";
+
+const initials = (s) => (s || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 export default function Partners() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
   const [partners, setPartners] = useState([]);
   const [cats, setCats] = useState([]);
-  const [active, setActive] = useState("all");
+  const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [hasProject, setHasProject] = useState(false);
-  const [gate, setGate] = useState(null);     // {mode:'login'|'project'}
-  const [detail, setDetail] = useState(null);
-  const [fetching, setFetching] = useState(false);
+  const [f, setF] = useState({ category: "all", city: "all", subcategory: "" });
+  const [q, setQ] = useState("");
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [d, c] = await Promise.all([papi.get("/partner/public/directory"), papi.get("/partner/categories")]);
-        setPartners(d.data); setCats(c.data);
-      } catch {} finally { setLoading(false); }
-    })();
+    Promise.all([capi.get("/partner/categories"), capi.get("/partner/public/cities")])
+      .then(([c, ci]) => { setCats(c.data); setCities(ci.data); }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (user) api.get("/projects").then((r) => setHasProject(r.data.length > 0)).catch(() => {});
-  }, [user]);
-
-  const filtered = active === "all" ? partners : partners.filter((p) => p.categories.includes(active));
-
-  const viewDetails = async (p) => {
-    if (!user) { setGate({ mode: "login" }); return; }
-    if (!hasProject) { setGate({ mode: "project" }); return; }
-    setFetching(true);
+  const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const { data } = await papi.get(`/partner/public/vendor/${p.id}`);
-      setDetail(data);
-    } catch (e) {
-      if (e.response?.status === 403) setGate({ mode: "project" });
-      else toast.error(formatErr(e.response?.data?.detail));
-    } finally { setFetching(false); }
-  };
+      const params = {};
+      if (f.category !== "all") params.category = f.category;
+      if (f.city !== "all") params.city = f.city;
+      if (f.subcategory.trim()) params.subcategory = f.subcategory.trim();
+      const { data } = await capi.get("/partner/public/directory", { params });
+      setPartners(data);
+    } catch { setPartners([]); }
+    finally { setLoading(false); }
+  }, [f]);
+  useEffect(() => { load(); }, [load]);
+
+  const shown = partners.filter((p) => !q || p.company_name.toLowerCase().includes(q.toLowerCase()));
+  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
 
   return (
     <div className="min-h-screen bg-white">
       <PublicNav />
-      <section className="hero-wash">
-        <div className="max-w-6xl mx-auto px-6 pt-16 pb-10 lg:pt-20 text-center">
+
+      <section className="hero-wash border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-6 pt-16 pb-10 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
             <ShieldCheck className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
-            <span className="text-xs font-semibold tracking-wide text-slate-600">{partners.length}+ verified professionals across India</span>
+            <span className="text-xs font-semibold tracking-wide text-slate-600">Nirmantra Verified Partner Network</span>
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-extrabold text-slate-900 leading-[1.05]">
-            Verified Construction <span className="text-[#0E9AA7]">Partners.</span>
-          </h1>
-          <p className="mt-6 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
-            Contractors, architects, engineers and suppliers — background-checked and quality-scored.
-            Create your project to unlock partner contact details.
-          </p>
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">Find your construction partner</h1>
+          <p className="mt-4 text-base text-slate-500 max-w-2xl mx-auto">Discover verified contractors, architects, designers and specialists — evaluated by Nirmantra. Your number stays private until you choose to connect.</p>
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-6 py-10">
-        <div className="flex gap-2 overflow-x-auto pb-3 mb-6">
-          <button onClick={() => setActive("all")} data-testid="cat-filter-all" className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${active === "all" ? "bg-[#0E9AA7] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>All</button>
-          {cats.map((c) => (
-            <button key={c.id} onClick={() => setActive(c.name)} className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap ${active === c.name ? "bg-[#0E9AA7] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{c.name}</button>
-          ))}
+      {/* Filters */}
+      <div className="sticky top-16 z-30 bg-white/90 backdrop-blur border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input data-testid="partners-search" className="rounded-xl pl-9" placeholder="Search partner name…" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <select data-testid="filter-city" className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm" value={f.city} onChange={(e) => set("city", e.target.value)}>
+            <option value="all">All Cities</option>
+            {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select data-testid="filter-category" className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm max-w-[220px]" value={f.category} onChange={(e) => set("category", e.target.value)}>
+            <option value="all">All Categories</option>
+            {cats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+          </select>
+          <Input data-testid="filter-subcategory" className="rounded-xl w-40" placeholder="Sub-category" value={f.subcategory} onChange={(e) => set("subcategory", e.target.value)} />
         </div>
+      </div>
 
-        {loading ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div> : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((p) => (
-              <div key={p.id} data-testid={`partner-card-${p.id}`} className="card-premium rounded-2xl p-6 flex flex-col">
-                <div className="flex items-start justify-between">
-                  <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center"><Briefcase className="h-5 w-5 text-[#0E9AA7]" /></div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600"><Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> {p.rating}</span>
+      {/* Grid */}
+      <main className="max-w-6xl mx-auto px-6 py-10">
+        <p className="text-sm text-slate-500 mb-5" data-testid="partners-count">{loading ? "Loading partners…" : `${shown.length} verified partner${shown.length === 1 ? "" : "s"}`}</p>
+        {loading ? (
+          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>
+        ) : shown.length === 0 ? (
+          <div className="text-center py-24 text-slate-500"><Building2 className="h-10 w-10 text-slate-300 mx-auto mb-3" />No partners match your filters yet.</div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="partners-grid">
+            {shown.map((p) => (
+              <div key={p.id} data-testid={`partner-card-${p.id}`} className="card-premium rounded-2xl overflow-hidden group flex flex-col hover:-translate-y-0.5 transition-transform">
+                <div className="relative h-36 bg-gradient-to-br from-[#0E9AA7] to-[#0B5563] overflow-hidden">
+                  {p.cover_url ? <img src={mediaFull(p.cover_url)} alt="" className="h-full w-full object-cover opacity-90 group-hover:scale-105 transition-transform" />
+                    : <div className="h-full w-full flex items-center justify-center"><span className="font-display text-3xl font-extrabold text-white/90">{initials(p.company_name)}</span></div>}
+                  {p.verified && <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 text-emerald-700 px-2.5 py-1 text-[11px] font-bold shadow"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span>}
+                  {p.review_count > 0 && <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 text-amber-600 px-2 py-1 text-[11px] font-bold shadow"><Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {p.rating}</span>}
                 </div>
-                <h3 className="mt-4 font-display text-lg font-bold text-slate-900">{p.company_name}</h3>
-                <p className="mt-1 text-xs text-slate-500">{p.categories.join(", ")}</p>
-                <div className="mt-3 space-y-1.5 text-sm text-slate-600">
-                  <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-400" /> {p.service_cities || "India"}</p>
-                  <p className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-slate-400" /> {p.experience_years || "—"} yrs · Team {p.team_size || "—"}</p>
+                <div className="p-5 flex flex-col flex-1">
+                  <h3 className="font-display text-lg font-bold text-slate-900 leading-tight">{p.company_name}</h3>
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5 text-[#0E9AA7]" />{(p.categories || [])[0]}</span>
+                    <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#0E9AA7]" />{p.city || (p.service_cities || "").split(",")[0]}</span>
+                  </div>
+                  {p.about && <p className="mt-3 text-sm text-slate-500 line-clamp-2">{p.about}</p>}
+                  <div className="mt-3 flex items-center gap-4 text-xs text-slate-500">
+                    {p.experience_years ? <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" />{p.experience_years} yrs</span> : null}
+                    {p.projects_handled ? <span className="inline-flex items-center gap-1"><Layers className="h-3.5 w-3.5" />{p.projects_handled} projects</span> : null}
+                  </div>
+                  <Button data-testid={`view-profile-${p.id}`} onClick={() => navigate(`/partner/${p.id}`)} className="mt-4 w-full rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89] mt-auto">View Profile <ArrowRight className="h-4 w-4 ml-1.5" /></Button>
                 </div>
-                <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold"><ShieldCheck className="h-3 w-3" /> Verified Partner</span>
-                <Button data-testid={`view-partner-${p.id}`} onClick={() => viewDetails(p)} disabled={fetching}
-                  className="mt-5 w-full bg-slate-900 hover:bg-[#0E9AA7] text-white rounded-xl transition-colors">
-                  <Lock className="h-4 w-4 mr-2" /> View partner details
-                </Button>
               </div>
             ))}
           </div>
         )}
-      </section>
-
-      {/* Gate dialog */}
-      <Dialog open={!!gate} onOpenChange={(o) => !o && setGate(null)}>
-        <DialogContent className="rounded-2xl max-w-md text-center" data-testid="gate-dialog">
-          <DialogHeader><DialogTitle className="font-display text-2xl text-center">Unlock partner details</DialogTitle></DialogHeader>
-          <div className="py-2">
-            <div className="h-14 w-14 rounded-2xl bg-[#0E9AA7]/10 flex items-center justify-center mx-auto mb-4"><Lock className="h-7 w-7 text-[#0E9AA7]" /></div>
-            {gate?.mode === "login" ? (
-              <>
-                <p className="text-slate-600">Create your project to view verified partner contact details, portfolios and connect directly.</p>
-                <Button data-testid="gate-signin" onClick={startLogin} className="mt-6 w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11">Sign in & Create Project</Button>
-              </>
-            ) : (
-              <>
-                <p className="text-slate-600">You're signed in! Create your first project to unlock partner contact details.</p>
-                <Button data-testid="gate-createproject" onClick={() => navigate("/dashboard")} className="mt-6 w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11">Create My Project</Button>
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Detail dialog */}
-      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="rounded-2xl max-w-lg" data-testid="partner-detail">
-          {detail && (<>
-            <DialogHeader><DialogTitle className="font-display text-2xl">{detail.company_name}</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600"><Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> {detail.rating}</span>
-              <p className="text-sm text-slate-600">{detail.about}</p>
-              <div className="grid grid-cols-1 gap-2 text-sm">
-                <p className="flex items-center gap-2 text-slate-700"><Phone className="h-4 w-4 text-[#0E9AA7]" /> {detail.mobile}</p>
-                <p className="flex items-center gap-2 text-slate-700"><Mail className="h-4 w-4 text-[#0E9AA7]" /> {detail.email}</p>
-                <p className="flex items-center gap-2 text-slate-700"><MapPin className="h-4 w-4 text-[#0E9AA7]" /> {detail.service_cities} · {detail.business_address}</p>
-                <p className="flex items-center gap-2 text-slate-700"><Briefcase className="h-4 w-4 text-[#0E9AA7]" /> {detail.experience_years} yrs · Team {detail.team_size}</p>
-                {detail.social?.website && <a href={detail.social.website} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[#0E9AA7]"><Globe className="h-4 w-4" /> Website</a>}
-              </div>
-              <p className="text-xs text-slate-400">{detail.categories.join(", ")}</p>
-            </div>
-          </>)}
-        </DialogContent>
-      </Dialog>
-
+      </main>
       <Footer />
     </div>
   );

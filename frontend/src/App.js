@@ -11,6 +11,7 @@ import Contact from "@/pages/Contact";
 import About from "@/pages/About";
 import Blog from "@/pages/Blog";
 import Partners from "@/pages/Partners";
+import VendorProfile from "@/pages/VendorProfile";
 import EstimateStudio from "@/pages/EstimateStudio";
 import Technology from "@/pages/Technology";
 import AdvisoryPlans from "@/pages/AdvisoryPlans";
@@ -23,6 +24,7 @@ import VendorPortal from "@/pages/partner/VendorPortal";
 import StaffLogin from "@/pages/partner/StaffLogin";
 import AdminPortal from "@/pages/partner/AdminPortal";
 import ManagerPortal from "@/pages/partner/ManagerPortal";
+import AdminLeads from "@/pages/partner/AdminLeads";
 import VDA from "@/pages/vda/VDA";
 import { Toaster } from "@/components/ui/sonner";
 import ConsultCTA from "@/components/ConsultCTA";
@@ -44,6 +46,7 @@ function AppRouter() {
       <Route path="/about" element={<About />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/partners" element={<Partners />} />
+      <Route path="/partner/:id" element={<VendorProfile />} />
       <Route path="/estimate" element={<Protected><EstimateStudio /></Protected>} />
       <Route path="/technology" element={<Technology />} />
       <Route path="/plans" element={<AdvisoryPlans />} />
@@ -59,6 +62,7 @@ function AppRouter() {
       <Route path="/login" element={<StaffLogin />} />
       <Route path="/admin" element={<AdminPortal />} />
       <Route path="/manager" element={<ManagerPortal />} />
+      <Route path="/admin/leads" element={<AdminLeads />} />
       <Route path="/vda" element={<VDA />} />
       <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
       <Route path="/project/:id" element={<Protected><ProjectDetail /></Protected>} />

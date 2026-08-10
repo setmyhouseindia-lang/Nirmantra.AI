@@ -57,7 +57,24 @@ NCIS Estimate Studio (`/estimate`) is now login-protected and every estimate tie
 - P2: Multi-user collaboration on a project
 - P2: Signed short-lived download URLs
 
-## Nirmantra Vendor Discovery Agent — VDA (2026-08-10)
+## Customer Vendor Network (2026-08-10)
+Customer-facing Vendor Listing + Profile + OTP Contact + Leads + Dashboards. Tested 100% (iteration_9, 16/16 backend + all frontend flows).
+**Trust model:** vendor doc gets `verified` (bool) + status `live`; public shows ONLY Live+Verified ("Nirmantra Verified Partner" badge only when verified). Workflow: Discovery→Prospect→Registration→Admin Review→Verify→Approve→Live. Demo vendors migrated Live+Verified via `migrate_vendors_public()` at startup.
+**Privacy:** phone NEVER on public listing/profile; revealed only after customer OTP verification via the contact flow. Business email shown on profile.
+**Backend (server.py):**
+- Public: `GET /partner/public/directory` (filters city/category/subcategory, live+verified, no phone), `GET /partner/public/vendor/{id}` (no phone, email+portfolio+reviews), `GET /partner/public/cities` (metros + managed + live cities, ~expandable to 100).
+- Customer OTP session (mock, JWT role=customer, cookie `customer_token`): `POST /customer/otp/request`, `/customer/otp/verify`, `GET /customer/me`, `get_customer` dep.
+- Contact→Lead: `POST /partner/public/vendor/{id}/contact` (creates lead in `db.leads`, in-app `vendor_notifications`, reveals phone/email). Session persists → contact many vendors, no re-OTP.
+- Reviews (verified customer only): `GET .../can-review` + `POST .../review` gated to customers with a closed/converted/completed lead.
+- Vendor leads: `GET /partner/vendor/leads` (counts + hides customer_id), `PUT /partner/vendor/leads/{id}/status`.
+- Admin leads: `GET /partner/manage/leads` (filters vendor/city/category/status/date + aggregates), `GET /partner/manage/leads/export.xlsx`, `PUT .../{id}/status`.
+- Admin control: `PUT /partner/manage/vendors/{id}/verify`, `.../profile` (edit), `DELETE .../{id}` (remove→status removed), review moderation `GET/PUT .../reviews`, cities CRUD `/partner/manage/cities`. VALID_STATUSES += live, removed.
+- Vendor profile new fields: intro (≤600), subcategory, projects_handled, services, team.
+**Frontend:** Partners.js (listing), VendorProfile.js (`/partner/:id`), ContactVendorDialog.jsx (OTP), customerApi.js, AdminLeads.js (`/admin/leads`), VendorPortal Leads tab + new fields, ManagerPortal Live/Verify/Remove controls, PartnerNav Leads link.
+**Incentive retained:** 100% profile completion = 2 free leads.
+**FUTURE:** real SMS OTP (Twilio, paused); email lead notifications (Resend); listing pagination; per-mobile OTP rate-limit; modularize server.py into routers.
+
+
 Standalone INTERNAL admin tool at `/vda` — deliberately NOT linked from the public Nirmantra site (public "Book Expert Consultation" CTA is hidden on /vda). Discovers publicly listed construction businesses via **Google Places Classic API** (`textsearch/json` + `place/details/json`; the provided key only supports the Classic API, NOT Places API New).
 - Backend (`/app/backend/server.py` ~L1918-2103): all `/api/vda/*` endpoints protected with `Depends(require("admin"))` (partner JWT). Endpoints: POST `/vda/discover`, GET/POST/PUT `/vda/categories`, GET `/vda/prospects` (+filters city/category/band/has_phone/has_website), GET `/vda/prospects/{id}`, PUT `/vda/prospects/{id}/status`, GET `/vda/dashboard`, GET `/vda/export.csv`, GET `/vda/activity`.
 - Workflow: query Google → structure → **dedup** (Google Place ID / normalized name+city / website) → **Discovery Score /100** (rubric: category+20, city+15, phone+15, website+10, email+10, portfolio+10, reviews+10, instagram+5, experience+5 → bands High≥80 / Medium≥60 / Low<60) → **profile completeness %** → store in `vda_prospects`; runs logged in `vda_runs`.

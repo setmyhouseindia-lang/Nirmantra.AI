@@ -839,6 +839,7 @@ async def vendor_view(v, rewards=None):
     v["completion"] = completion
     v["rewards_earned"] = earned
     v["next_milestone"] = next_m
+    v["verified"] = v.get("verified", False)
     v["searchable"] = v.get("status") == "approved" and completion >= 50
     return v
 
@@ -960,6 +961,8 @@ async def vendor_update_me(body: dict, user=Depends(require("vendor"))):
         cur = await db.partner_users.find_one({"id": user["id"]}, {"_id": 0, "profile": 1})
         prof = cur.get("profile", {}) or {}
         prof.update(body["profile"])
+        if prof.get("intro"):
+            prof["intro"] = str(prof["intro"])[:600]
         update["profile"] = prof
     if update:
         await db.partner_users.update_one({"id": user["id"]}, {"$set": update})
@@ -1047,7 +1050,7 @@ async def manage_list(status: Optional[str] = None, user=Depends(require("admin"
     out = []
     for v in vendors:
         out.append({"id": v["id"], "name": v["name"], "email": v["email"], "mobile": v.get("mobile"),
-                    "status": v.get("status"), "company_name": v.get("profile", {}).get("company_name"),
+                    "status": v.get("status"), "verified": v.get("verified", False), "company_name": v.get("profile", {}).get("company_name"),
                     "categories": v.get("categories", []), "completion": compute_completion(v),
                     "quality_score": quality_score(v), "created_at": v.get("created_at")})
     return out
@@ -1064,7 +1067,7 @@ async def manage_detail(vid: str, user=Depends(require("admin", "manager"))):
 
 class StatusBody(BaseModel):
     status: str
-VALID_STATUSES = ["pending", "approved", "paused", "hold", "rejected", "suspended"]
+VALID_STATUSES = ["pending", "approved", "live", "paused", "hold", "rejected", "suspended", "removed"]
 
 @api_router.put("/partner/manage/vendors/{vid}/status")
 async def manage_status(vid: str, body: StatusBody, user=Depends(require("admin", "manager"))):
@@ -1122,44 +1125,337 @@ async def manage_export(user=Depends(require("admin", "manager"))):
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=vendors.csv"})
 
-# ---------- Public directory (customer-facing, gated) ----------
+# ---------- Public directory (customer-facing) ----------
+METRO_CITIES = ["New Delhi", "Delhi", "Noida", "Greater Noida", "Gurgaon", "Ghaziabad", "Faridabad",
+    "Mumbai", "Navi Mumbai", "Thane", "Pune", "Bengaluru", "Hyderabad", "Chennai", "Kolkata",
+    "Ahmedabad", "Surat", "Jaipur", "Lucknow", "Chandigarh", "Indore", "Bhopal", "Nagpur", "Kochi",
+    "Coimbatore", "Visakhapatnam", "Patna", "Bhubaneswar", "Dehradun", "Mysuru"]
+
+def _reviews_approved(v):
+    return [r for r in (v.get("profile", {}).get("reviews", []) or []) if r.get("status") == "approved"]
+
 def _rating(v):
-    revs = [r for r in (v.get("profile", {}).get("reviews", []) or []) if r.get("status") == "approved"]
-    return round(sum(r["rating"] for r in revs) / len(revs), 1) if revs else 4.6
+    revs = _reviews_approved(v)
+    return round(sum(r["rating"] for r in revs) / len(revs), 1) if revs else 0
+
+def _cover_media(v):
+    media = v.get("profile", {}).get("media", []) or []
+    imgs = [m for m in media if (m.get("content_type", "").startswith("image")) and m.get("kind") in ("cover", "project", "profile_photo")]
+    return imgs[0] if imgs else None
+
+def _is_public(v):
+    return v.get("status") == "live" and v.get("verified") is True
+
+def _card(v):
+    p = v.get("profile", {})
+    cover = _cover_media(v)
+    revs = _reviews_approved(v)
+    return {"id": v["id"], "company_name": p.get("company_name") or v["name"],
+            "categories": v.get("categories", []), "subcategory": p.get("subcategory", ""),
+            "service_cities": p.get("service_cities", ""),
+            "city": (p.get("service_cities", "") or "").split(",")[0].strip(),
+            "experience_years": p.get("experience_years"), "projects_handled": p.get("projects_handled"),
+            "team_size": p.get("team_size"), "about": (p.get("intro") or p.get("about") or "")[:160],
+            "rating": _rating(v), "review_count": len(revs), "completion": compute_completion(v),
+            "verified": True, "cover_url": f"/api/partner/media/{v['id']}/{cover['id']}" if cover else None}
+
+@api_router.get("/partner/public/cities")
+async def public_cities():
+    vendors = await db.partner_users.find({"role": "vendor"}, {"_id": 0, "profile.service_cities": 1, "status": 1, "verified": 1}).to_list(5000)
+    found = set()
+    for v in vendors:
+        if _is_public(v):
+            for c in (v.get("profile", {}).get("service_cities", "") or "").split(","):
+                c = c.strip()
+                if c:
+                    found.add(c)
+    managed = [c["name"] for c in await db.vendor_cities.find({}, {"_id": 0}).to_list(500)]
+    return sorted(set(managed) | found | set(METRO_CITIES))
 
 @api_router.get("/partner/public/directory")
-async def public_directory(category: Optional[str] = None):
-    q = {"role": "vendor", "status": "approved"}
+async def public_directory(category: Optional[str] = None, subcategory: Optional[str] = None, city: Optional[str] = None):
+    q = {"role": "vendor", "status": "live", "verified": True}
     if category and category != "all":
         q["categories"] = category
-    vendors = await db.partner_users.find(q, {"_id": 0, "password_hash": 0}).to_list(2000)
-    searchable = [v for v in vendors if compute_completion(v) >= 50]
+    vendors = await db.partner_users.find(q, {"_id": 0, "password_hash": 0}).to_list(3000)
     out = []
-    for v in searchable:
+    for v in vendors:
+        if compute_completion(v) < 50:
+            continue
         p = v.get("profile", {})
-        out.append({"id": v["id"], "company_name": p.get("company_name") or v["name"],
-                    "categories": v.get("categories", []), "service_cities": p.get("service_cities", ""),
-                    "experience_years": p.get("experience_years"), "team_size": p.get("team_size"),
-                    "rating": _rating(v), "completion": compute_completion(v)})
-    out.sort(key=lambda x: (-x["rating"], -x["completion"]))
+        if city and city != "all" and city.lower() not in (p.get("service_cities", "") or "").lower():
+            continue
+        if subcategory and subcategory != "all" and subcategory.lower() not in (p.get("subcategory", "") or "").lower():
+            continue
+        out.append(_card(v))
+    out.sort(key=lambda x: (-x["rating"], -x["review_count"], -x["completion"]))
     return out
 
 @api_router.get("/partner/public/vendor/{vid}")
-async def public_vendor_detail(vid: str, request: Request):
-    # Gated: requires a logged-in customer who has created at least one project
-    user = await get_current_user(request)
-    proj_count = await db.projects.count_documents({"user_id": user["user_id"]})
-    if proj_count == 0:
-        raise HTTPException(status_code=403, detail="Create a project to view partner details")
-    v = await db.partner_users.find_one({"id": vid, "role": "vendor", "status": "approved"}, {"_id": 0, "password_hash": 0})
-    if not v:
+async def public_vendor_detail(vid: str):
+    v = await db.partner_users.find_one({"id": vid, "role": "vendor"}, {"_id": 0, "password_hash": 0})
+    if not v or not _is_public(v):
         raise HTTPException(status_code=404, detail="Partner not found")
     p = v.get("profile", {})
-    return {"id": v["id"], "company_name": p.get("company_name") or v["name"], "contact_name": v["name"],
-            "mobile": v.get("mobile"), "email": v.get("email"), "categories": v.get("categories", []),
-            "service_cities": p.get("service_cities", ""), "business_address": p.get("business_address", ""),
-            "experience_years": p.get("experience_years"), "team_size": p.get("team_size"),
-            "about": p.get("about", ""), "social": p.get("social", {}), "rating": _rating(v)}
+    media = [m for m in (p.get("media", []) or []) if m.get("content_type", "").startswith("image") and m.get("kind") in ("project", "cover", "logo", "profile_photo", "before_after")]
+    portfolio = [{"id": m["id"], "url": f"/api/partner/media/{v['id']}/{m['id']}", "kind": m["kind"]} for m in media]
+    revs = _reviews_approved(v)
+    reviews = [{"customer_name": r.get("customer_name"), "rating": r.get("rating"), "review": r.get("review"),
+                "verified_customer": r.get("verified_customer", False), "created_at": r.get("created_at")} for r in revs]
+    social = p.get("social", {}) or {}
+    return {"id": v["id"], "company_name": p.get("company_name") or v["name"], "verified": True,
+            "intro": p.get("intro", ""), "about": p.get("about", ""), "categories": v.get("categories", []),
+            "subcategory": p.get("subcategory", ""), "service_cities": p.get("service_cities", ""),
+            "service_areas": p.get("service_areas", ""), "experience_years": p.get("experience_years"),
+            "projects_handled": p.get("projects_handled"), "services": p.get("services", ""),
+            "team": p.get("team", ""), "team_size": p.get("team_size"), "email": v.get("email"),
+            "instagram": social.get("instagram", ""), "website": social.get("website", ""),
+            "rating": _rating(v), "review_count": len(revs), "portfolio": portfolio, "reviews": reviews}
+
+# ---------- Customer OTP session (mock) ----------
+async def get_customer(request: Request):
+    token = request.cookies.get("customer_token")
+    auth = request.headers.get("Authorization", "")
+    if not token and auth.startswith("Bearer "):
+        token = auth[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Verify your mobile to continue")
+    try:
+        payload = pyjwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
+        if payload.get("role") != "customer":
+            raise HTTPException(status_code=401, detail="Invalid session")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=401, detail="Session expired")
+    c = await db.customers.find_one({"id": payload["sub"]}, {"_id": 0})
+    if not c:
+        raise HTTPException(status_code=401, detail="Customer not found")
+    return c
+
+class CustOtpReq(BaseModel):
+    mobile: str
+class CustOtpVerify(BaseModel):
+    mobile: str
+    code: str
+    name: Optional[str] = None
+
+@api_router.post("/customer/otp/request")
+async def customer_otp_request(body: CustOtpReq):
+    mobile = body.mobile.strip()
+    if len(mobile) < 10:
+        raise HTTPException(status_code=400, detail="Enter a valid mobile number")
+    code = f"{random.randint(100000, 999999)}"
+    await db.customer_otp.update_one({"mobile": mobile}, {"$set": {"mobile": mobile, "code": code, "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    logger.info(f"[MOCK CUSTOMER OTP] {mobile} -> {code}")
+    return {"sent": True, "demo_code": code}
+
+@api_router.post("/customer/otp/verify")
+async def customer_otp_verify(body: CustOtpVerify, response: Response):
+    rec = await db.customer_otp.find_one({"mobile": body.mobile.strip()}, {"_id": 0})
+    if not rec or rec["code"] != body.code.strip():
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    c = await db.customers.find_one({"mobile": body.mobile.strip()})
+    if not c:
+        cid = str(uuid.uuid4())
+        c = {"id": cid, "mobile": body.mobile.strip(), "name": (body.name or "").strip() or "Customer", "created_at": datetime.now(timezone.utc).isoformat()}
+        await db.customers.insert_one(c)
+    elif body.name and (not c.get("name") or c.get("name") == "Customer"):
+        await db.customers.update_one({"id": c["id"]}, {"$set": {"name": body.name.strip()}})
+        c["name"] = body.name.strip()
+    await db.customer_otp.delete_one({"mobile": body.mobile.strip()})
+    token = pyjwt.encode({"sub": c["id"], "role": "customer", "exp": datetime.now(timezone.utc) + timedelta(days=7)}, JWT_SECRET, algorithm=JWT_ALGO)
+    response.set_cookie("customer_token", token, httponly=True, secure=True, samesite="none", path="/", max_age=7*24*3600)
+    return {"token": token, "customer": {"id": c["id"], "name": c.get("name"), "mobile": c["mobile"]}}
+
+@api_router.get("/customer/me")
+async def customer_me(c=Depends(get_customer)):
+    return {"id": c["id"], "name": c.get("name"), "mobile": c["mobile"]}
+
+# ---------- Contact vendor -> lead ----------
+class ContactVendorBody(BaseModel):
+    project_requirement: str
+    city: Optional[str] = ""
+    category: Optional[str] = ""
+
+@api_router.post("/partner/public/vendor/{vid}/contact")
+async def contact_vendor(vid: str, body: ContactVendorBody, c=Depends(get_customer)):
+    v = await db.partner_users.find_one({"id": vid, "role": "vendor"}, {"_id": 0, "password_hash": 0})
+    if not v or not _is_public(v):
+        raise HTTPException(status_code=404, detail="Partner not found")
+    now = datetime.now(timezone.utc)
+    p = v.get("profile", {})
+    lead = {"id": str(uuid.uuid4()), "vendor_id": vid, "vendor_name": p.get("company_name") or v["name"],
+            "customer_id": c["id"], "customer_name": c.get("name"), "customer_mobile": c["mobile"],
+            "city": body.city or (p.get("service_cities", "") or "").split(",")[0].strip(),
+            "category": body.category or (v.get("categories") or [""])[0],
+            "project_requirement": body.project_requirement, "contact_event_type": "contact_reveal",
+            "source": "Vendor Listing", "status": "new", "created_at": now.isoformat(),
+            "date": now.strftime("%Y-%m-%d"), "time": now.strftime("%H:%M")}
+    await db.leads.insert_one(lead)
+    await db.partner_users.update_one({"id": vid}, {"$inc": {"stats.leads_received": 1}})
+    await db.vendor_notifications.insert_one({"id": str(uuid.uuid4()), "vendor_id": vid, "type": "lead",
+        "title": "New customer lead", "body": f"{c.get('name')} is interested — {body.project_requirement[:80]}",
+        "lead_id": lead["id"], "read": False, "created_at": now.isoformat()})
+    return {"ok": True, "lead_id": lead["id"],
+            "contact": {"phone": v.get("mobile"), "email": v.get("email"),
+                        "instagram": (p.get("social", {}) or {}).get("instagram", ""),
+                        "company_name": p.get("company_name") or v["name"]}}
+
+# ---------- Reviews (verified customer only) ----------
+async def _can_review(vid, customer_id):
+    return await db.leads.find_one({"vendor_id": vid, "customer_id": customer_id, "status": {"$in": ["closed", "converted", "completed"]}}, {"_id": 0, "id": 1}) is not None
+
+@api_router.get("/partner/public/vendor/{vid}/can-review")
+async def can_review(vid: str, c=Depends(get_customer)):
+    return {"eligible": await _can_review(vid, c["id"])}
+
+class ReviewBody(BaseModel):
+    rating: int
+    review: str
+
+@api_router.post("/partner/public/vendor/{vid}/review")
+async def add_customer_review(vid: str, body: ReviewBody, c=Depends(get_customer)):
+    if not await _can_review(vid, c["id"]):
+        raise HTTPException(status_code=403, detail="Only customers who completed a project with this partner via Nirmantra can review.")
+    review = {"id": str(uuid.uuid4()), "customer_name": c.get("name"), "customer_id": c["id"],
+              "rating": max(1, min(5, body.rating)), "review": body.review, "verified_customer": True,
+              "status": "approved", "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.partner_users.update_one({"id": vid}, {"$push": {"profile.reviews": review}})
+    return {"ok": True}
+
+# ---------- Vendor leads dashboard ----------
+LEAD_STATUSES = ["new", "contacted", "pending", "closed", "converted"]
+
+@api_router.get("/partner/vendor/leads")
+async def vendor_leads(user=Depends(require("vendor"))):
+    leads = await db.leads.find({"vendor_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(2000)
+    def cnt(s): return sum(1 for l in leads if l.get("status") == s)
+    return {"leads": [{k: val for k, val in l.items() if k != "customer_id"} for l in leads],
+            "total": len(leads), "new": cnt("new"), "contacted": cnt("contacted"),
+            "pending": cnt("pending"), "closed": cnt("closed"), "converted": cnt("converted")}
+
+class LeadStatusBody(BaseModel):
+    status: str
+
+@api_router.put("/partner/vendor/leads/{lid}/status")
+async def vendor_lead_status(lid: str, body: LeadStatusBody, user=Depends(require("vendor"))):
+    if body.status not in LEAD_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    await db.leads.update_one({"id": lid, "vendor_id": user["id"]}, {"$set": {"status": body.status, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    return {"ok": True}
+
+# ---------- Admin leads dashboard ----------
+@api_router.get("/partner/manage/leads")
+async def manage_leads(vendor_id: Optional[str] = None, city: Optional[str] = None, category: Optional[str] = None,
+                       status: Optional[str] = None, date_from: Optional[str] = None, date_to: Optional[str] = None,
+                       user=Depends(require("admin", "manager"))):
+    q = {}
+    if vendor_id: q["vendor_id"] = vendor_id
+    if city: q["city"] = city
+    if category: q["category"] = category
+    if status and status != "all": q["status"] = status
+    if date_from or date_to:
+        q["date"] = {}
+        if date_from: q["date"]["$gte"] = date_from
+        if date_to: q["date"]["$lte"] = date_to
+    leads = await db.leads.find(q, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    def cnt(s): return sum(1 for l in leads if l.get("status") == s)
+    by_city = {}; by_cat = {}; by_vendor = {}
+    for l in leads:
+        by_city[l.get("city", "—")] = by_city.get(l.get("city", "—"), 0) + 1
+        by_cat[l.get("category", "—")] = by_cat.get(l.get("category", "—"), 0) + 1
+        by_vendor[l.get("vendor_name", "—")] = by_vendor.get(l.get("vendor_name", "—"), 0) + 1
+    return {"leads": leads, "total": len(leads), "new": cnt("new"), "contacted": cnt("contacted"),
+            "pending": cnt("pending"), "closed": cnt("closed"), "converted": cnt("converted"),
+            "by_city": by_city, "by_category": by_cat, "by_vendor": by_vendor}
+
+@api_router.get("/partner/manage/leads/export.xlsx")
+async def manage_leads_export(status: Optional[str] = None, user=Depends(require("admin", "manager"))):
+    q = {} if not status or status == "all" else {"status": status}
+    leads = await db.leads.find(q, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    wb = Workbook(); ws = wb.active; ws.title = "Leads"
+    teal = PatternFill("solid", fgColor="0E9AA7"); hdr = Font(bold=True, color="FFFFFF")
+    cols = [("Vendor", "vendor_name"), ("Category", "category"), ("City", "city"), ("Customer", "customer_name"),
+            ("Customer Mobile", "customer_mobile"), ("Lead Date", "date"), ("Lead Time", "time"),
+            ("Project Requirement", "project_requirement"), ("Lead Status", "status")]
+    ws.append([c[0] for c in cols])
+    for cc in ws[1]: cc.fill = teal; cc.font = hdr
+    for l in leads: ws.append([l.get(k, "") for _, k in cols])
+    for i, w in enumerate([26, 20, 16, 20, 16, 14, 10, 44, 12], 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = "A2"
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=nirmantra_leads.xlsx"})
+
+@api_router.put("/partner/manage/leads/{lid}/status")
+async def manage_lead_status(lid: str, body: LeadStatusBody, user=Depends(require("admin", "manager"))):
+    if body.status not in LEAD_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    await db.leads.update_one({"id": lid}, {"$set": {"status": body.status}})
+    return {"ok": True}
+
+# ---------- Admin: verify, edit, review moderation, cities ----------
+class VerifyBody(BaseModel):
+    verified: bool
+
+@api_router.put("/partner/manage/vendors/{vid}/verify")
+async def manage_verify(vid: str, body: VerifyBody, user=Depends(require("admin"))):
+    await db.partner_users.update_one({"id": vid, "role": "vendor"}, {"$set": {"verified": body.verified}})
+    await db.vendor_notes.insert_one({"id": str(uuid.uuid4()), "vendor_id": vid,
+        "note": f"{'Verified as Nirmantra Partner' if body.verified else 'Verification removed'} by {user['name']}",
+        "author": user["name"], "type": "verify", "created_at": datetime.now(timezone.utc).isoformat()})
+    return {"ok": True}
+
+@api_router.put("/partner/manage/vendors/{vid}/profile")
+async def manage_edit_profile(vid: str, body: dict, user=Depends(require("admin", "manager"))):
+    update = {}
+    for k in ("name", "email", "categories"):
+        if k in body: update[k] = body[k]
+    if "profile" in body and isinstance(body["profile"], dict):
+        cur = await db.partner_users.find_one({"id": vid}, {"_id": 0, "profile": 1})
+        prof = cur.get("profile", {}) or {}; prof.update(body["profile"]); update["profile"] = prof
+    if update:
+        await db.partner_users.update_one({"id": vid, "role": "vendor"}, {"$set": update})
+    return {"ok": True}
+
+@api_router.delete("/partner/manage/vendors/{vid}")
+async def manage_remove(vid: str, user=Depends(require("admin"))):
+    await db.partner_users.update_one({"id": vid, "role": "vendor"}, {"$set": {"status": "removed", "verified": False}})
+    return {"ok": True}
+
+@api_router.get("/partner/manage/vendors/{vid}/reviews")
+async def manage_reviews(vid: str, user=Depends(require("admin", "manager"))):
+    v = await db.partner_users.find_one({"id": vid}, {"_id": 0, "profile.reviews": 1})
+    return (v.get("profile", {}) or {}).get("reviews", []) if v else []
+
+class ReviewModBody(BaseModel):
+    status: str
+
+@api_router.put("/partner/manage/vendors/{vid}/reviews/{rid}")
+async def manage_review_mod(vid: str, rid: str, body: ReviewModBody, user=Depends(require("admin", "manager"))):
+    await db.partner_users.update_one({"id": vid, "profile.reviews.id": rid}, {"$set": {"profile.reviews.$.status": body.status}})
+    return {"ok": True}
+
+# ---------- Cities management ----------
+@api_router.get("/partner/manage/cities")
+async def list_cities_admin(user=Depends(require("admin", "manager"))):
+    return await db.vendor_cities.find({}, {"_id": 0}).sort("name", 1).to_list(500)
+
+@api_router.post("/partner/manage/cities")
+async def add_city(body: dict, user=Depends(require("admin"))):
+    doc = {"id": str(uuid.uuid4()), "name": body.get("name", "").strip()}
+    await db.vendor_cities.insert_one(doc)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@api_router.delete("/partner/manage/cities/{cid}")
+async def del_city(cid: str, user=Depends(require("admin"))):
+    await db.vendor_cities.delete_one({"id": cid})
+    return {"ok": True}
 
 DUMMY_CITIES = ["Delhi", "Noida", "Gurgaon", "Ghaziabad", "Faridabad", "Bengaluru", "Hyderabad", "Pune"]
 
@@ -1191,6 +1487,34 @@ async def seed_dummy_vendors():
         }
         await db.partner_users.insert_one(doc)
     logger.info(f"Seeded {len(cats)} dummy vendors")
+
+async def migrate_vendors_public():
+    # Seed managed cities once
+    if await db.vendor_cities.count_documents({}) == 0:
+        await db.vendor_cities.insert_many([{"id": str(uuid.uuid4()), "name": c} for c in METRO_CITIES])
+    # Make demo vendors Live + Verified and enrich new profile fields (idempotent)
+    dummies = await db.partner_users.find({"role": "vendor", "is_dummy": True}, {"_id": 0}).to_list(2000)
+    for v in dummies:
+        p = v.get("profile", {}) or {}
+        cat = (v.get("categories") or ["Contractor"])[0]
+        city = (p.get("service_cities", "") or "City").split(",")[0].strip()
+        set_fields = {"status": "live", "verified": True}
+        pset = {}
+        if not p.get("intro"):
+            pset["profile.intro"] = (f"{p.get('company_name', cat)} is a Nirmantra Verified {cat} based in {city}, "
+                f"delivering dependable, on-time workmanship for independent home builders. Transparent pricing, quality materials and clear communication on every project.")[:600]
+        if not p.get("projects_handled"):
+            pset["profile.projects_handled"] = 20 + (hash(v["id"]) % 180)
+        if not p.get("services"):
+            pset["profile.services"] = f"{cat} services, consultation, execution, site supervision"
+        if not p.get("team"):
+            pset["profile.team"] = "Experienced project lead, site engineers and skilled on-ground crew"
+        if not p.get("subcategory"):
+            pset["profile.subcategory"] = "Residential"
+        set_fields.update(pset)
+        await db.partner_users.update_one({"id": v["id"]}, {"$set": set_fields})
+    logger.info(f"migrate_vendors_public: {len(dummies)} demo vendors set Live+Verified")
+
 
 # ============================================================
 #  NCIS ESTIMATE STUDIO  (fully admin-editable, no hardcoded rates)
@@ -2194,6 +2518,7 @@ async def startup():
     try:
         await seed_partner_system()
         await seed_dummy_vendors()
+        await migrate_vendors_public()
         await seed_estimate_config()
         await seed_advisory_plans()
         await seed_vda()
