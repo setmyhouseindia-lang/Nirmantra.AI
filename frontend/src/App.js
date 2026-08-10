@@ -23,6 +23,7 @@ import VendorPortal from "@/pages/partner/VendorPortal";
 import StaffLogin from "@/pages/partner/StaffLogin";
 import AdminPortal from "@/pages/partner/AdminPortal";
 import ManagerPortal from "@/pages/partner/ManagerPortal";
+import VDA from "@/pages/vda/VDA";
 import { Toaster } from "@/components/ui/sonner";
 import ConsultCTA from "@/components/ConsultCTA";
 import { Loader2 } from "lucide-react";
@@ -58,6 +59,7 @@ function AppRouter() {
       <Route path="/login" element={<StaffLogin />} />
       <Route path="/admin" element={<AdminPortal />} />
       <Route path="/manager" element={<ManagerPortal />} />
+      <Route path="/vda" element={<VDA />} />
       <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
       <Route path="/project/:id" element={<Protected><ProjectDetail /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />

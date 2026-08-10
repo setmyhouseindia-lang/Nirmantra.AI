@@ -56,3 +56,12 @@ NCIS Estimate Studio (`/estimate`) is now login-protected and every estimate tie
 - P2: Report PDF export / share link
 - P2: Multi-user collaboration on a project
 - P2: Signed short-lived download URLs
+
+## Nirmantra Vendor Discovery Agent — VDA (2026-08-10)
+Standalone INTERNAL admin tool at `/vda` — deliberately NOT linked from the public Nirmantra site (public "Book Expert Consultation" CTA is hidden on /vda). Discovers publicly listed construction businesses via **Google Places Classic API** (`textsearch/json` + `place/details/json`; the provided key only supports the Classic API, NOT Places API New).
+- Backend (`/app/backend/server.py` ~L1918-2103): all `/api/vda/*` endpoints protected with `Depends(require("admin"))` (partner JWT). Endpoints: POST `/vda/discover`, GET/POST/PUT `/vda/categories`, GET `/vda/prospects` (+filters city/category/band/has_phone/has_website), GET `/vda/prospects/{id}`, PUT `/vda/prospects/{id}/status`, GET `/vda/dashboard`, GET `/vda/export.csv`, GET `/vda/activity`.
+- Workflow: query Google → structure → **dedup** (Google Place ID / normalized name+city / website) → **Discovery Score /100** (rubric: category+20, city+15, phone+15, website+10, email+10, portfolio+10, reviews+10, instagram+5, experience+5 → bands High≥80 / Medium≥60 / Low<60) → **profile completeness %** → store in `vda_prospects`; runs logged in `vda_runs`.
+- Data integrity: missing fields stored as "Not Available" — never invented.
+- Frontend (`/app/frontend/src/pages/vda/`): dark-sidebar ops dashboard with Super-Admin-only login gate + 9 sections: Dashboard, Discover Vendors, Vendor Prospects (filter/search/detail-drawer/status), Categories (toggle/add), Verification (pipeline tabs), Reports (charts), Export (CSV), Activity Logs, Settings (rubric/source status).
+- Verified (iteration_7, 100% backend+frontend): real Noida/Interior Designer run → 50 unique prospects (46 phones, 44 websites); manager role correctly blocked (403). RBAC + all 9 sections working.
+- FUTURE: Export to Excel (currently CSV only); scheduled/bulk multi-category runs; email/instagram enrichment; convert VDA prospect → onboard into main Verified Partner system.

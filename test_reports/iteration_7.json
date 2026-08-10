@@ -1,0 +1,27 @@
+{
+  "summary": "End-to-end tested Nirmantra VDA (Vendor Discovery Agent) at /vda. Backend: all /api/vda/* endpoints verified via curl with admin JWT (dashboard, categories, prospects, activity, export.csv=200). Manager JWT correctly returns 403 on /api/vda/dashboard (RBAC enforced). Frontend: Playwright covered all 9 nav sections. Manager login blocked at gate with correct toast; admin login opens dashboard with 9 nav items. Dashboard shows all stat cards (Unique 50, Total Discovered 53, Duplicates 3, Avg Completeness 58%, with_phone 46, website 44, email 0, IG 0), Priority Distribution + Contactability pie charts, and Recent Discovery Runs table. Discover form with target=3 for Noida/Interior Designer returned discovered=3, unique=0, duplicates=3 (correct because prior 50-seed already contained these). Prospects table has 50 rows, row click opens Sheet drawer with 5 status buttons. Categories add works (TEST_Category_XYZ added). Verification has 5 tabs. Reports renders 15 SVG chart elements with Category/City breakdowns. Export CSV downloads vendor_prospects.csv. Activity Logs expandable, shows Search started / Google Places returned N / Duplicate merged / Completed step logs. Settings shows Google Places status, workspace stats and Discovery Score rubric. No public 'Book Expert Consultation' CTA present in /vda. Standalone requirement met.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Prospect Sheet drawer & other Dialogs", "issues": ["Console a11y warning: 'Missing Description or aria-describedby for DialogContent' — add DialogDescription or aria-describedby to Radix DialogContent for accessibility compliance."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Optional/A11y) Add DialogDescription (or aria-describedby) to Radix Dialog/Sheet content components used in Prospects drawer to remove console accessibility warning."
+  ],
+  "critical_code_review_comments": [
+    "VDA.js Gate: after successful admin login the partner_token is stored but the useEffect that hits /partner/auth/me only runs on mount — currently handled by onAuthed calling setState('ready') so this is fine, but noting for future refactor.",
+    "Discover form defaults target=50 which can burn Google quota if a user accidentally clicks Run; consider defaulting to a smaller number (e.g. 10) or adding a confirm dialog for target>20.",
+    "papi is created with withCredentials: true and also sends Bearer token — dual auth is fine but ensure backend CORS allows credentials with the explicit frontend origin (verified working)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "Super Admin admin@nirmantra.ai / Admin@2026 (works, admin role). Manager manager@nirmantra.ai / Manager@2026 (works, manager role, correctly blocked from /vda).",
+  "seed_data_creation": "Ran a target=3 discovery for Noida/Interior Designer (all 3 detected as duplicates of the prior seeded 50-run — expected). Also created category 'TEST_Category_XYZ' via Categories UI (still in DB, main agent can clean up if desired).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "VDA is fully functional. Total unique prospects in DB = 50 (Noida/Interior Designer). Two discovery runs exist in Activity Logs. If retesting, avoid running discovery with large targets to preserve Google Places quota. All data-testid attributes match spec."
+}

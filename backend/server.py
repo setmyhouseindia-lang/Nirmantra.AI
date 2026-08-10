@@ -20,6 +20,8 @@ from datetime import datetime, timezone, timedelta
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
 from pymongo import ReturnDocument
+import httpx
+import asyncio
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -1912,6 +1914,194 @@ async def admin_plans_txn_csv(user=Depends(require("admin"))):
     return Response(content="\n".join(lines), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=plan_transactions.csv"})
 
+# ============================================================
+#  NIRMANTRA VENDOR DISCOVERY AGENT (internal tool) — /api/vda/*
+# ============================================================
+GOOGLE_PLACES_API_KEY = os.environ.get("GOOGLE_PLACES_API_KEY")
+VDA_CATEGORIES = ["Civil Contractor","Turnkey Contractor","Labour Contractor","Architect","Structural Engineer","Interior Designer","Modular Kitchen","Carpenter","Plumber","Electrician","Painter","Tile Contractor","Marble Contractor","Granite Contractor","Waterproofing Contractor","Aluminium Contractor","UPVC Window Contractor","Glass Contractor","Fabricator","HVAC Contractor","Electrical Contractor","Plumbing Contractor","False Ceiling Contractor","Landscape Contractor","Flooring Contractor"]
+NA = "Not Available"
+
+async def seed_vda():
+    if await db.vda_categories.count_documents({}) == 0:
+        for i, c in enumerate(VDA_CATEGORIES):
+            await db.vda_categories.insert_one({"id": str(uuid.uuid4()), "name": c, "subcategories": [], "active": True, "order": i})
+
+def _norm(s):
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+def _score(v):
+    pts = 0; reasons = []
+    if v.get("category"): pts += 20; reasons.append("Category matched (+20)")
+    if v.get("city") or v.get("service_areas"): pts += 15; reasons.append("City/service area (+15)")
+    if v.get("phone") not in (None, NA): pts += 15; reasons.append("Public phone (+15)")
+    if v.get("website") not in (None, NA): pts += 10; reasons.append("Website (+10)")
+    if v.get("email") not in (None, NA): pts += 10; reasons.append("Public email (+10)")
+    if v.get("portfolio") not in (None, NA): pts += 10; reasons.append("Portfolio (+10)")
+    if v.get("instagram") not in (None, NA): pts += 5; reasons.append("Instagram (+5)")
+    if v.get("rating_count"): pts += 10; reasons.append("Public reviews (+10)")
+    if v.get("years_experience") not in (None, NA): pts += 5; reasons.append("Experience info (+5)")
+    band = "High Priority" if pts >= 80 else "Medium Priority" if pts >= 60 else "Low Priority"
+    return pts, band, reasons
+
+def _completeness(v):
+    fields = ["business_name","phone","email","website","instagram","address","google_url","services","years_experience","portfolio"]
+    filled = sum(1 for f in fields if v.get(f) not in (None, NA, "", []))
+    return int(round(filled / len(fields) * 100))
+
+async def _places_search(query, target):
+    results = []; token = None
+    async with httpx.AsyncClient(timeout=25) as client:
+        for _ in range(min(3, (target // 20) + 1)):
+            params = {"query": query, "key": GOOGLE_PLACES_API_KEY}
+            if token: params["pagetoken"] = token
+            r = await client.get("https://maps.googleapis.com/maps/api/place/textsearch/json", params=params)
+            data = r.json()
+            if data.get("status") not in ("OK", "ZERO_RESULTS"):
+                raise HTTPException(status_code=502, detail=f"Google Places error: {data.get('status')} {data.get('error_message','')}")
+            results.extend(data.get("results", []))
+            token = data.get("next_page_token")
+            if not token or len(results) >= target: break
+            await asyncio.sleep(2)
+        # enrich with details (phone/website)
+        details = {}
+        for p in results[:target]:
+            pid = p.get("place_id")
+            try:
+                dr = await client.get("https://maps.googleapis.com/maps/api/place/details/json",
+                    params={"place_id": pid, "key": GOOGLE_PLACES_API_KEY,
+                            "fields": "formatted_phone_number,international_phone_number,website,url"})
+                details[pid] = (dr.json().get("result") or {})
+            except Exception:
+                details[pid] = {}
+    return results[:target], details
+
+class VdaDiscover(BaseModel):
+    city: str; state: str = ""; category: str; subcategory: str = ""; target: int = 50
+
+@api_router.post("/vda/discover")
+async def vda_discover(body: VdaDiscover, user=Depends(require("admin"))):
+    if not GOOGLE_PLACES_API_KEY:
+        raise HTTPException(status_code=400, detail="Google Places API key not configured")
+    run_id = str(uuid.uuid4()); now = datetime.now(timezone.utc).isoformat()
+    query = f"{body.category}{(' ' + body.subcategory) if body.subcategory else ''} in {body.city}, {body.state}".strip()
+    log = [{"t": now, "msg": f"Search started: {query} (target {body.target})"}]
+    places, details = await _places_search(query, body.target)
+    log.append({"t": datetime.now(timezone.utc).isoformat(), "msg": f"Google Places returned {len(places)} results"})
+    discovered = 0; created = 0; dupes = 0
+    for p in places:
+        discovered += 1
+        gid = p.get("place_id"); name = p.get("name")
+        det = details.get(gid, {})
+        phone = det.get("formatted_phone_number") or det.get("international_phone_number") or NA
+        website = det.get("website") or NA
+        gurl = det.get("url") or NA
+        addr = p.get("formatted_address") or NA
+        rec = {"business_name": name or NA, "contact_person": NA, "category": body.category, "subcategory": body.subcategory or NA,
+               "city": body.city, "state": body.state, "service_areas": body.city, "phone": phone, "email": NA,
+               "website": website, "instagram": NA, "google_url": gurl, "address": addr, "years_experience": NA,
+               "services": ", ".join(t.replace("_", " ") for t in (p.get("types") or [])[:5]) or NA, "portfolio": NA,
+               "rating": p.get("rating"), "rating_count": p.get("user_ratings_total"),
+               "source_url": gurl, "source_type": "Public Business Listing (Google)"}
+        # dedup: google id, or normalized name+phone, or website
+        existing = await db.vda_prospects.find_one({"$or": [
+            {"google_place_id": gid},
+            {"norm_name": _norm(name), "city": body.city},
+            {"website_norm": _norm(website)} if website != NA else {"_never": 1},
+        ]}, {"_id": 0, "id": 1, "sources": 1})
+        if existing:
+            dupes += 1
+            await db.vda_prospects.update_one({"id": existing["id"]}, {
+                "$addToSet": {"sources": {"url": gurl, "type": "Public Business Listing (Google)", "date": now}},
+                "$set": {"last_verified": now}})
+            log.append({"t": now, "msg": f"Duplicate merged: {name}"})
+            continue
+        pts, band, reasons = _score(rec)
+        vid = "VDA" + uuid.uuid4().hex[:8].upper()
+        doc = {**rec, "id": vid, "google_place_id": gid, "norm_name": _norm(name), "website_norm": _norm(website),
+               "discovery_score": pts, "score_band": band, "score_reasons": reasons, "profile_completeness": _completeness(rec),
+               "verification_status": "Discovered", "duplicate_status": "Unique", "outreach_status": NA,
+               "last_contacted": NA, "contact_channel": NA, "opt_in": False, "opt_out": False, "notes": "",
+               "sources": [{"url": gurl, "type": "Public Business Listing (Google)", "date": now}],
+               "date_discovered": now, "last_verified": now, "run_id": run_id}
+        await db.vda_prospects.insert_one(doc)
+        created += 1
+    log.append({"t": datetime.now(timezone.utc).isoformat(), "msg": f"Completed: discovered {discovered}, created {created}, duplicates {dupes}"})
+    await db.vda_runs.insert_one({"id": run_id, "city": body.city, "state": body.state, "category": body.category,
+        "target": body.target, "discovered": discovered, "unique": created, "duplicates": dupes,
+        "created_at": now, "log": log})
+    return {"run_id": run_id, "discovered": discovered, "unique": created, "duplicates": dupes}
+
+@api_router.get("/vda/categories")
+async def vda_cats(user=Depends(require("admin"))):
+    return await db.vda_categories.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+
+@api_router.post("/vda/categories")
+async def vda_add_cat(body: dict, user=Depends(require("admin"))):
+    doc = {"id": str(uuid.uuid4()), "name": body.get("name"), "subcategories": body.get("subcategories", []), "active": True, "order": 999}
+    await db.vda_categories.insert_one(doc); return {k: v for k, v in doc.items() if k != "_id"}
+
+@api_router.put("/vda/categories/{cid}")
+async def vda_edit_cat(cid: str, body: dict, user=Depends(require("admin"))):
+    await db.vda_categories.update_one({"id": cid}, {"$set": {k: body[k] for k in ("name", "active", "subcategories") if k in body}})
+    return {"ok": True}
+
+@api_router.get("/vda/prospects")
+async def vda_prospects(city: Optional[str] = None, category: Optional[str] = None, band: Optional[str] = None,
+                        status: Optional[str] = None, has_phone: Optional[bool] = None, has_website: Optional[bool] = None,
+                        user=Depends(require("admin"))):
+    q = {}
+    if city: q["city"] = city
+    if category: q["category"] = category
+    if band: q["score_band"] = band
+    if status: q["verification_status"] = status
+    if has_phone: q["phone"] = {"$ne": NA}
+    if has_website: q["website"] = {"$ne": NA}
+    return await db.vda_prospects.find(q, {"_id": 0}).sort("discovery_score", -1).to_list(2000)
+
+@api_router.get("/vda/prospects/{vid}")
+async def vda_prospect(vid: str, user=Depends(require("admin"))):
+    v = await db.vda_prospects.find_one({"id": vid}, {"_id": 0})
+    if not v: raise HTTPException(status_code=404, detail="Not found")
+    return v
+
+@api_router.put("/vda/prospects/{vid}/status")
+async def vda_status(vid: str, body: dict, user=Depends(require("admin"))):
+    upd = {k: body[k] for k in ("verification_status", "outreach_status", "notes", "duplicate_status") if k in body}
+    await db.vda_prospects.update_one({"id": vid}, {"$set": upd}); return {"ok": True}
+
+@api_router.get("/vda/dashboard")
+async def vda_dashboard(user=Depends(require("admin"))):
+    items = await db.vda_prospects.find({}, {"_id": 0}).to_list(5000)
+    runs = await db.vda_runs.find({}, {"_id": 0}).sort("created_at", -1).to_list(50)
+    tot = len(items)
+    def cnt(f): return sum(1 for v in items if v.get(f) not in (None, NA))
+    avg = int(round(sum(v.get("profile_completeness", 0) for v in items) / tot)) if tot else 0
+    return {
+        "unique": tot,
+        "discovered": sum(r.get("discovered", 0) for r in runs),
+        "duplicates": sum(r.get("duplicates", 0) for r in runs),
+        "with_phone": cnt("phone"), "with_email": cnt("email"), "with_website": cnt("website"), "with_instagram": cnt("instagram"),
+        "high": sum(1 for v in items if v.get("score_band") == "High Priority"),
+        "medium": sum(1 for v in items if v.get("score_band") == "Medium Priority"),
+        "low": sum(1 for v in items if v.get("score_band") == "Low Priority"),
+        "avg_completeness": avg, "runs": runs[:10],
+    }
+
+@api_router.get("/vda/export.csv")
+async def vda_export(status: Optional[str] = None, user=Depends(require("admin"))):
+    q = {"verification_status": status} if status else {}
+    items = await db.vda_prospects.find(q, {"_id": 0}).to_list(5000)
+    cols = ["business_name","category","city","phone","email","website","instagram","google_url","discovery_score","profile_completeness","source_url","date_discovered","verification_status","outreach_status"]
+    lines = [",".join(cols)]
+    for v in items:
+        lines.append(",".join('"' + str(v.get(c, "")).replace('"', "'") + '"' for c in cols))
+    return Response(content="\n".join(lines), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=vendor_prospects.csv"})
+
+@api_router.get("/vda/activity")
+async def vda_activity(user=Depends(require("admin"))):
+    runs = await db.vda_runs.find({}, {"_id": 0}).sort("created_at", -1).to_list(30)
+    return runs
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -1934,6 +2124,7 @@ async def startup():
         await seed_dummy_vendors()
         await seed_estimate_config()
         await seed_advisory_plans()
+        await seed_vda()
     except Exception as e:
         logger.error(f"Partner seed failed: {e}")
 

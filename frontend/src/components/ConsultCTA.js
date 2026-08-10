@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { startLogin } from "@/components/Footer";
 import api from "@/lib/api";
@@ -18,6 +18,8 @@ export async function bookConsultation(navigate, user) {
 export default function ConsultCTA() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/vda")) return null;
   return (
     <button data-testid="floating-consult-cta" onClick={() => bookConsultation(navigate, user)}
       aria-label="Book Expert Consultation"
