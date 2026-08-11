@@ -5,6 +5,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import io
+import resend
 import json
 import logging
 import uuid
@@ -721,10 +722,53 @@ async def stripe_webhook(request: Request):
         logger.warning(f"stripe webhook error: {e}")
     return {"status": "ok"}
 
+NOTIFY_EMAIL = os.environ.get("NOTIFY_EMAIL", "")
+SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "onboarding@resend.dev")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+
+async def send_notification_email(subject: str, html: str, reply_to: str = None):
+    """Sends an admin notification email via Resend. No-ops safely if not configured."""
+    if not RESEND_API_KEY or not NOTIFY_EMAIL:
+        logger.info(f"[EMAIL SKIPPED — Resend not configured] {subject}")
+        return
+    try:
+        resend.api_key = RESEND_API_KEY
+        params = {"from": f"Nirmantra.ai <{SENDER_EMAIL}>", "to": [NOTIFY_EMAIL], "subject": subject, "html": html}
+        if reply_to:
+            params["reply_to"] = reply_to
+        res = await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"[EMAIL SENT] {subject} -> {NOTIFY_EMAIL} id={res.get('id') if isinstance(res, dict) else res}")
+    except Exception as e:
+        logger.warning(f"[EMAIL FAILED] {subject}: {e}")
+
+def _email_shell(title, rows_html, cta_note=""):
+    body_rows = "".join(
+        f'<tr><td style="padding:6px 0;color:#64748b;font-size:13px;width:150px;vertical-align:top">{k}</td>'
+        f'<td style="padding:6px 0;color:#0f172a;font-size:14px;font-weight:600">{v}</td></tr>'
+        for k, v in rows_html)
+    return f"""
+    <div style="background:#f1f5f9;padding:24px;font-family:Arial,Helvetica,sans-serif">
+      <table style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0" cellpadding="0" cellspacing="0" width="100%">
+        <tr><td style="background:#0E9AA7;padding:18px 24px;color:#fff;font-size:18px;font-weight:700">Nirmantra.ai</td></tr>
+        <tr><td style="padding:24px">
+          <p style="margin:0 0 16px;font-size:16px;font-weight:700;color:#0f172a">{title}</p>
+          <table cellpadding="0" cellspacing="0" width="100%">{body_rows}</table>
+          {f'<p style="margin:18px 0 0;font-size:13px;color:#64748b">{cta_note}</p>' if cta_note else ''}
+        </td></tr>
+        <tr><td style="padding:14px 24px;background:#f8fafc;color:#94a3b8;font-size:11px;border-top:1px solid #e2e8f0">Automated notification from Nirmantra.ai</td></tr>
+      </table>
+    </div>"""
+
 @api_router.post("/contact")
 async def create_contact(body: ContactCreate):
     doc = {"id": str(uuid.uuid4()), **body.model_dump(), "created_at": datetime.now(timezone.utc).isoformat()}
     await db.contacts.insert_one(doc)
+    html = _email_shell("New Contact Us enquiry", [
+        ("Name", doc.get("name", "—")), ("Email", doc.get("email", "—")),
+        ("Phone", doc.get("phone", "—")), ("Message", doc.get("message", "—")),
+        ("Received", doc["created_at"][:19].replace("T", " ") + " UTC"),
+    ], "Reply directly to this email to reach the enquirer.")
+    await send_notification_email(f"New enquiry from {doc.get('name', 'website')}", html, reply_to=doc.get("email"))
     return {"ok": True}
 
 @api_router.get("/")
@@ -1297,6 +1341,13 @@ async def contact_vendor(vid: str, body: ContactVendorBody, c=Depends(get_custom
     await db.vendor_notifications.insert_one({"id": str(uuid.uuid4()), "vendor_id": vid, "type": "lead",
         "title": "New customer lead", "body": f"{c.get('name')} is interested — {body.project_requirement[:80]}",
         "lead_id": lead["id"], "read": False, "created_at": now.isoformat()})
+    lead_html = _email_shell("New vendor lead", [
+        ("Vendor", lead["vendor_name"]), ("Category", lead["category"]), ("City", lead["city"]),
+        ("Customer", lead["customer_name"]), ("Customer Mobile", lead["customer_mobile"]),
+        ("Requirement", lead["project_requirement"]),
+        ("When", f'{lead["date"]} {lead["time"]} UTC'),
+    ], "A customer requested this partner's contact via the Nirmantra vendor network.")
+    await send_notification_email(f"New lead: {lead['customer_name']} → {lead['vendor_name']}", lead_html)
     return {"ok": True, "lead_id": lead["id"],
             "contact": {"phone": v.get("mobile"), "email": v.get("email"),
                         "instagram": (p.get("social", {}) or {}).get("instagram", ""),
@@ -1346,6 +1397,42 @@ async def vendor_lead_status(lid: str, body: LeadStatusBody, user=Depends(requir
     return {"ok": True}
 
 # ---------- Admin leads dashboard ----------
+@api_router.get("/partner/manage/customers")
+async def manage_customers(user=Depends(require("admin", "manager"))):
+    users = await db.users.find({}, {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1}).to_list(20000)
+    projects = await db.projects.find({}, {"_id": 0, "id": 1, "user_id": 1, "name": 1, "city": 1, "budget": 1, "construction_type": 1, "created_at": 1, "report.overall_score": 1}).to_list(50000)
+    proj_by_user = {}
+    by_city = {}
+    proj_rows = []
+    umap = {u["user_id"]: u for u in users}
+    for p in projects:
+        proj_by_user.setdefault(p["user_id"], []).append(p)
+        city = (p.get("city") or "—").strip() or "—"
+        by_city[city] = by_city.get(city, 0) + 1
+        owner = umap.get(p["user_id"], {})
+        proj_rows.append({"id": p.get("id"), "name": p.get("name"), "city": city,
+                          "budget": p.get("budget"), "construction_type": p.get("construction_type"),
+                          "score": (p.get("report") or {}).get("overall_score"),
+                          "owner_name": owner.get("name", "—"), "owner_email": owner.get("email", "—"),
+                          "created_at": p.get("created_at")})
+    proj_rows.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    cust_rows = []
+    for u in users:
+        ps = proj_by_user.get(u["user_id"], [])
+        cust_rows.append({"user_id": u["user_id"], "name": u.get("name", "—"), "email": u.get("email", "—"),
+                          "created_at": u.get("created_at"), "project_count": len(ps),
+                          "cities": sorted({(p.get("city") or "").strip() for p in ps if p.get("city")})})
+    cust_rows.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    website_chats = len(await db.public_chat_messages.distinct("session_id"))
+    project_chat_users = len(await db.chat_messages.distinct("user_id"))
+    return {
+        "totals": {"customers": len(users), "projects": len(projects),
+                   "projects_with_report": sum(1 for p in projects if p.get("report")),
+                   "website_ai_chats": website_chats, "project_ai_chat_users": project_chat_users},
+        "by_city": dict(sorted(by_city.items(), key=lambda x: -x[1])),
+        "customers": cust_rows, "projects": proj_rows,
+    }
+
 @api_router.get("/partner/manage/leads")
 async def manage_leads(vendor_id: Optional[str] = None, city: Optional[str] = None, category: Optional[str] = None,
                        status: Optional[str] = None, date_from: Optional[str] = None, date_to: Optional[str] = None,

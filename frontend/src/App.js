@@ -25,6 +25,7 @@ import StaffLogin from "@/pages/partner/StaffLogin";
 import AdminPortal from "@/pages/partner/AdminPortal";
 import ManagerPortal from "@/pages/partner/ManagerPortal";
 import AdminLeads from "@/pages/partner/AdminLeads";
+import AdminCustomers from "@/pages/partner/AdminCustomers";
 import VDA from "@/pages/vda/VDA";
 import { Toaster } from "@/components/ui/sonner";
 import ConsultCTA from "@/components/ConsultCTA";
@@ -63,6 +64,7 @@ function AppRouter() {
       <Route path="/admin" element={<AdminPortal />} />
       <Route path="/manager" element={<ManagerPortal />} />
       <Route path="/admin/leads" element={<AdminLeads />} />
+      <Route path="/admin/customers" element={<AdminCustomers />} />
       <Route path="/vda" element={<VDA />} />
       <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
       <Route path="/project/:id" element={<Protected><ProjectDetail /></Protected>} />

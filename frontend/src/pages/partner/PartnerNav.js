@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut, Users, Tag, SlidersHorizontal, Package, Inbox } from "lucide-react";
+import { LogOut, Users, Tag, SlidersHorizontal, Package, Inbox, LineChart } from "lucide-react";
 
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 
@@ -13,6 +13,7 @@ export default function PartnerNav({ actions }) {
   const items = [
     { to: "/manager", label: "Vendors", icon: Users, show: true },
     { to: "/admin/leads", label: "Leads", icon: Inbox, show: true },
+    { to: "/admin/customers", label: "Customers", icon: LineChart, show: true },
     { to: "/admin", label: "Categories & Rewards", icon: Tag, show: role === "admin" },
     { to: "/admin/plans", label: "Advisory Plans", icon: Package, show: role === "admin" },
     { to: "/admin/estimate", label: "Estimate Config", icon: SlidersHorizontal, show: role === "admin" },

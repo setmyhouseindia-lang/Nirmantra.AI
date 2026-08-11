@@ -1,5 +1,20 @@
 # BuildGuard — Product Requirements
 
+## Admin Customers & Activity Dashboard (2026-08-10)
+New admin analytics view at **/admin/customers** (admin+manager; PartnerNav link "Customers"). Answers: how many customers signed up, projects created, AI chats, + customer details and city-wise projects.
+- Backend: `GET /api/partner/manage/customers` → totals {customers (users), projects, projects_with_report, website_ai_chats (distinct public_chat_messages.session_id), project_ai_chat_users (distinct chat_messages.user_id)}, by_city map, customers[] (name/email/signup date/project_count/cities), projects[] (name/city/type/budget/score/owner/created).
+- Frontend: AdminCustomers.js — 5 stat cards, "Projects by City" bar chart (recharts), Customers/Projects tabs with search.
+- Verified: endpoint returns live data (5 customers, 3 projects, 8 website chats, city split); compiles clean, no runtime errors. NOTE: website AI chats are anonymous visitor sessions (not linked to signed-in users).
+
+
+## Email Notifications — Resend (2026-08-10)
+Admin email notifications to **NOTIFY_EMAIL** (set to setmyhouseindia@gmail.com) via Resend, on: (1) Contact Us form submit (`POST /api/contact`), (2) new vendor lead (`POST /api/partner/public/vendor/{id}/contact`).
+- Helper `send_notification_email(subject, html, reply_to)` in server.py — non-blocking (asyncio.to_thread), NO-OPS safely + logs `[EMAIL SKIPPED]` if `RESEND_API_KEY` unset. `_email_shell()` builds branded HTML.
+- .env keys added: `NOTIFY_EMAIL`, `SENDER_EMAIL` (default onboarding@resend.dev), `RESEND_API_KEY` (EMPTY — user must paste their `re_...` key). requirements.txt: resend==2.35.0.
+- ⚠️ PENDING USER: paste Resend API key (sign up at resend.com with setmyhouseindia@gmail.com so onboarding@resend.dev can deliver to it without domain verification). Then restart backend. For production nimantra.net, add RESEND_API_KEY to prod env + redeploy.
+- Verified: contact form saves + email hook fires (skips cleanly without key). Real delivery UNTESTED (no key provided).
+
+
 ## Original Problem Statement
 Premium SaaS web app for independent homeowners constructing houses in India. Create projects, enter plot & budget details, upload construction documents (floor plans, BOQ, quotations, images, soil reports), receive an AI-generated Construction Health Report (overall score, estimated cost, optimizations, risks, next steps, CTA to book consultation). Clean, premium, mobile-responsive, trust-inspiring. Includes auth, project dashboard, secure document storage, AI chat, consultation booking.
 
