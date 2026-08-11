@@ -12,6 +12,7 @@ Admin email notifications to **NOTIFY_EMAIL** (set to setmyhouseindia@gmail.com)
 - Helper `send_notification_email(subject, html, reply_to)` in server.py — non-blocking (asyncio.to_thread), NO-OPS safely + logs `[EMAIL SKIPPED]` if `RESEND_API_KEY` unset. `_email_shell()` builds branded HTML.
 - .env keys added: `NOTIFY_EMAIL`, `SENDER_EMAIL` (default onboarding@resend.dev), `RESEND_API_KEY` (EMPTY — user must paste their `re_...` key). requirements.txt: resend==2.35.0.
 - ⚠️ PENDING USER: paste Resend API key (sign up at resend.com with setmyhouseindia@gmail.com so onboarding@resend.dev can deliver to it without domain verification). Then restart backend. For production nimantra.net, add RESEND_API_KEY to prod env + redeploy.
+- ✅ ACTIVATED (2026-08-11): RESEND_API_KEY set in preview .env. Verified REAL email delivery (Resend email id returned) for Contact Us submit. Lead emails use same helper. STILL PENDING: add RESEND_API_KEY to production env + redeploy for nimantra.net. Optional: verify nirmantra.net domain in Resend to send from a branded address (currently onboarding@resend.dev).
 - Verified: contact form saves + email hook fires (skips cleanly without key). Real delivery UNTESTED (no key provided).
 
 
