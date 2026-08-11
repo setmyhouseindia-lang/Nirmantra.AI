@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import api from "@/lib/api";
+import { payWithRazorpay } from "@/lib/razorpay";
 import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -173,10 +174,11 @@ export default function EstimateStudio() {
     try {
       const id = await ensureSaved();
       if (!id) return;
-      const { data } = await api.post("/estimate/boq/checkout", { estimate_id: id, origin_url: window.location.origin });
-      if (data.already_paid) { generateBoq(id); return; }
-      localStorage.setItem("bg_boq_estimate", id);
-      window.location.href = data.checkout_url;
+      await payWithRazorpay({
+        purpose: "boq", estimate_id: id, description: "Detailed BOQ (₹199)",
+        onSuccess: () => { toast.success("Payment successful!"); generateBoq(id); },
+        onFailure: (e) => { if (e?.message !== "cancelled") toast.error(e?.response?.data?.detail || "Payment could not be completed"); },
+      });
     } catch (e) { toast.error(e?.response?.data?.detail || "Could not start payment"); }
   };
 

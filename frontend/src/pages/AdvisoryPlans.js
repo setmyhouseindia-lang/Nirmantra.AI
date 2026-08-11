@@ -5,6 +5,7 @@ import Footer, { startLogin } from "@/components/Footer";
 import { bookConsultation } from "@/components/ConsultCTA";
 import { useAuth } from "@/context/AuthContext";
 import api, { API } from "@/lib/api";
+import { payWithRazorpay } from "@/lib/razorpay";
 import { Button } from "@/components/ui/button";
 import { Check, ShieldCheck, Sparkles, ArrowRight, Star, Briefcase, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -31,9 +32,12 @@ export default function AdvisoryPlans() {
     if (!user) { startLogin(); return; }
     setBusy(plan.id);
     try {
-      const { data } = await api.post("/plans/checkout", { plan_id: plan.id, origin_url: window.location.origin, addons: addonIds });
-      localStorage.setItem("bg_plan_purchase", "1");
-      window.location.href = data.checkout_url;
+      await payWithRazorpay({
+        purpose: "plan", plan_id: plan.id, description: plan.name,
+        prefill: { email: user.email || "", name: user.name || "" },
+        onSuccess: () => { toast.success("Payment successful! Your plan is now active."); navigate("/dashboard"); },
+        onFailure: (e) => { if (e?.message !== "cancelled") toast.error(e?.response?.data?.detail || "Payment could not be completed"); setBusy(""); },
+      });
     } catch (e) { toast.error(e?.response?.data?.detail || "Could not start payment"); setBusy(""); }
   };
 

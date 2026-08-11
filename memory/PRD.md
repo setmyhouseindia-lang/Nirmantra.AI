@@ -1,6 +1,13 @@
 # BuildGuard — Product Requirements
 
-## OTP delivery bug fix — SMS not Voice (2026-08-11)
+## Razorpay Payments (replaces Stripe) (2026-08-11)
+User: "replace Stripe with Razorpay everywhere" + "don't need stripe now". Keys in backend env `RAZORPAY_KEY_ID` (rzp_test_TOQb18HgGYCvGH) + `RAZORPAY_KEY_SECRET` (only Key ID exposed to browser).
+- Backend (server.py): `razorpay` SDK client. `GET /api/razorpay/config` (key_id, enabled), `POST /api/razorpay/create-order` (auth; purpose 'boq'→BOQ_PRICE ₹199 / 'plan'→advisory_plans price; stores payment_transactions pending), `POST /api/razorpay/verify` (utility.verify_payment_signature; on success marks txn paid + fulfills: boq→estimates.boq_paid=true, plan→users.plans addToSet). Degrades gracefully (503) if keys unset.
+- Frontend: `lib/razorpay.js` `payWithRazorpay()` (loads checkout.js, create-order → Razorpay modal → verify). Wired EstimateStudio `unlockBoq` (₹199 BOQ) + AdvisoryPlans `buyNow`. Stripe endpoints still exist in backend but are NO LONGER called by frontend.
+- Verified (curl, live test keys): create-order returns real order_id; invalid signature→400; valid signature (HMAC computed)→{paid:true} + boq_paid set true. Compiles clean.
+- ⚠️ Follow-ups: (1) Advisory Plans ADDONS not yet included in Razorpay amount (base plan price only); (2) consultations checkout (ProjectDetail.js /consultations/checkout) still on Stripe — migrate next; (3) real card modal flow not auto-tested (Razorpay-hosted); (4) PROD: add RAZORPAY_KEY_ID/SECRET to nimantra.net env + redeploy.
+
+
 Bug: user received OTP via VOICE CALL / non-delivery. Root cause: `_send_via_2factor` appended `/AUTOGEN` as a template segment on a custom-OTP call → 2Factor voice fallback. Fix: switched to 2Factor's canonical **AUTOGEN SMS session flow** — `_twofactor_send` GETs `/SMS/{intl}/AUTOGEN` (their approved OTP SMS template) returning a session id; `_twofactor_verify` GETs `/SMS/VERIFY/{session_id}/{otp}`. Cores store `session_id` (not local hash). **Vendor onboarding OTP** (`/partner/vendor/otp/*`) now uses the same cores (removed mock demo_code). Optional `TWOFACTOR_TEMPLATE` env for a custom DLT template. Frontend: removed demo-OTP display from VendorRegister.js + ContactVendorDialog.jsx. Verified iteration_10 (8/8 backend + frontend 100%): SMS channel confirmed via log `[2Factor SMS AUTOGEN] channel=SMS`, no code/key leak, wrong-OTP 400, rate-limit 429. OTP tests: /app/backend/tests/test_otp_2factor.py (consume live SMS credits).
 
 

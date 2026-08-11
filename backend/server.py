@@ -3,6 +3,7 @@ from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+import razorpay
 import os
 import io
 import resend
@@ -2027,6 +2028,87 @@ async def boq_checkout(body: BoqCheckout, request: Request, user=Depends(get_cur
 
 class BoqGenerate(BaseModel):
     estimate_id: str
+
+# ---------- Razorpay (India payments) ----------
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "")
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "")
+_rzp_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)) if (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET) else None
+
+class RzpOrder(BaseModel):
+    purpose: str
+    estimate_id: Optional[str] = None
+    plan_id: Optional[str] = None
+
+class RzpVerify(BaseModel):
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+@api_router.get("/razorpay/config")
+async def razorpay_config():
+    return {"key_id": RAZORPAY_KEY_ID, "enabled": bool(_rzp_client)}
+
+async def _rzp_amount_for(body: RzpOrder, user):
+    if body.purpose == "boq":
+        est = await db.estimates.find_one({"id": body.estimate_id, "user_id": user["user_id"]}, {"_id": 0})
+        if not est:
+            raise HTTPException(status_code=404, detail="Estimate not found")
+        if est.get("boq_paid"):
+            raise HTTPException(status_code=400, detail="Already paid")
+        return BOQ_PRICE, {"purpose": "boq", "estimate_id": body.estimate_id}
+    if body.purpose == "plan":
+        plan = await db.advisory_plans.find_one({"id": body.plan_id}, {"_id": 0})
+        if not plan or not plan.get("price"):
+            raise HTTPException(status_code=404, detail="Plan not found")
+        return int(plan["price"]), {"purpose": "plan", "plan_id": body.plan_id, "plan_name": plan.get("name")}
+    raise HTTPException(status_code=400, detail="Invalid purpose")
+
+@api_router.post("/razorpay/create-order")
+async def razorpay_create_order(body: RzpOrder, user=Depends(get_current_user)):
+    if not _rzp_client:
+        raise HTTPException(status_code=503, detail="Payments are not configured. Please try again later.")
+    amount, meta = await _rzp_amount_for(body, user)
+    try:
+        order = await asyncio.to_thread(_rzp_client.order.create, {
+            "amount": amount * 100, "currency": "INR", "payment_capture": 1,
+            "notes": {**meta, "user_id": user["user_id"]}})
+    except Exception as e:
+        logger.error(f"Razorpay order error: {e}")
+        raise HTTPException(status_code=502, detail="Could not start payment. Please try again.")
+    await db.payment_transactions.insert_one({
+        "provider": "razorpay", "order_id": order["id"], "amount": amount, "currency": "inr",
+        "user_id": user["user_id"], **meta, "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()})
+    return {"order_id": order["id"], "amount": amount * 100, "currency": "INR", "key_id": RAZORPAY_KEY_ID}
+
+@api_router.post("/razorpay/verify")
+async def razorpay_verify(body: RzpVerify, user=Depends(get_current_user)):
+    if not _rzp_client:
+        raise HTTPException(status_code=503, detail="Payments are not configured.")
+    try:
+        _rzp_client.utility.verify_payment_signature({
+            "razorpay_order_id": body.razorpay_order_id,
+            "razorpay_payment_id": body.razorpay_payment_id,
+            "razorpay_signature": body.razorpay_signature})
+    except Exception:
+        await db.payment_transactions.update_one({"order_id": body.razorpay_order_id, "user_id": user["user_id"]},
+            {"$set": {"payment_status": "failed"}})
+        raise HTTPException(status_code=400, detail="Payment verification failed.")
+    txn = await db.payment_transactions.find_one({"order_id": body.razorpay_order_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not txn:
+        raise HTTPException(status_code=404, detail="Order not found")
+    await db.payment_transactions.update_one({"order_id": body.razorpay_order_id},
+        {"$set": {"payment_status": "paid", "razorpay_payment_id": body.razorpay_payment_id,
+                  "paid_at": datetime.now(timezone.utc).isoformat()}})
+    if txn.get("purpose") == "boq" and txn.get("estimate_id"):
+        await db.estimates.update_one({"id": txn["estimate_id"], "user_id": user["user_id"]},
+            {"$set": {"boq_paid": True}})
+    elif txn.get("purpose") == "plan" and txn.get("plan_id"):
+        await db.users.update_one({"user_id": user["user_id"]},
+            {"$addToSet": {"plans": {"plan_id": txn["plan_id"], "name": txn.get("plan_name"),
+                                     "purchased_at": datetime.now(timezone.utc).isoformat(),
+                                     "order_id": body.razorpay_order_id}}})
+    return {"paid": True, "purpose": txn.get("purpose")}
 
 @api_router.post("/estimate/boq/generate")
 async def boq_generate(body: BoqGenerate, user=Depends(get_current_user)):
