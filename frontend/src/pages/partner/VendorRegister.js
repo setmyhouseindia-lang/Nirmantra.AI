@@ -16,7 +16,6 @@ export default function VendorRegister() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [demo, setDemo] = useState("");
   const [isNew, setIsNew] = useState(true);
   const [loading, setLoading] = useState(false);
 
@@ -27,8 +26,8 @@ export default function VendorRegister() {
     setLoading(true);
     try {
       const { data } = await papi.post("/partner/vendor/otp/request", { mobile });
-      setDemo(data.demo_code); setIsNew(data.is_new); setStep("otp");
-      toast.success("OTP sent (demo)");
+      setIsNew(data.is_new); setStep("otp");
+      toast.success("OTP sent to your mobile");
     } catch (e) { toast.error(formatErr(e.response?.data?.detail)); }
     finally { setLoading(false); }
   };
@@ -77,7 +76,7 @@ export default function VendorRegister() {
           </div>
         ) : (
           <div className="mt-6 space-y-4">
-            {demo && <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-sm text-amber-800" data-testid="vr-demo-code">Demo OTP: <span className="font-bold tracking-widest">{demo}</span></div>}
+            {null}
             <div><Label>OTP code *</Label><Input data-testid="vr-otp" className="rounded-xl mt-1.5 tracking-[0.3em] text-center text-lg" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} /></div>
             <Button data-testid="vr-verify" onClick={verify} disabled={loading} className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & Continue"}

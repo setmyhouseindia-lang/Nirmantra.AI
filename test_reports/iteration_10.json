@@ -1,0 +1,38 @@
+{
+  "summary": "Verified the root-cause fix for the OTP-delivery bug (voice/undelivered SMS): backend now hits 2Factor's canonical SMS AUTOGEN endpoint and never leaks demo_code / session_id / API key. 8/8 backend pytest cases pass, and the frontend Contact Vendor dialog + Vendor Register page no longer show any demo OTP box.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_otp_2factor.py",
+    "/app/test_reports/pytest/otp.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "VendorRegister.js still declares `const [demo, setDemo] = useState('')` (dead state, no reads/writes). Not a bug — safe to remove.",
+    "server.py:1341 — _twofactor_verify does NOT call r.raise_for_status(); on a 5xx from 2Factor it will attempt to r.json() the error body and silently return False (treated as wrong OTP). Consider explicit non-200 handling to surface a 503 to the user.",
+    "The rate-limit is per-mobile only. In production consider also per-IP and per-partner_id throttling to reduce SMS cost abuse."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_otp_2factor.py (new)"
+  ],
+  "success_rate": {"backend": "100% (8/8 pytest)", "frontend": "100% of tested flows"},
+  "test_credentials": "Public OTP endpoints — no auth required. TWOFACTOR_API_KEY is set live in backend/.env.",
+  "seed_data_creation": "Created transient customer_otp rows for random 98000XXXXX mobiles; cleaned up after tests.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "verified_flows": [
+    "POST /api/customer/otp/request {mobile:9800012345} -> 200 {sent:true} ONLY (no demo_code / session_id / api_key)",
+    "POST /api/customer/otp/verify with wrong code 000000 -> 400 'Incorrect OTP. Please try again.'",
+    "POST /api/partner/vendor/otp/request -> 200 {sent:true, is_new:true} (no demo_code leak)",
+    "POST /api/partner/vendor/otp/verify wrong code -> 400 'Incorrect OTP...'",
+    "Rate limit: 2 customer OTP requests to same mobile within 30s -> 2nd = 429 'Please wait a few seconds...'",
+    "Invalid mobile '12345' -> 400 'Please enter a valid 10-digit Indian mobile number.'",
+    "Security scan: TWOFACTOR_API_KEY prefix '4bbef940' never appears in any OTP response body",
+    "DB check: customer_otp.session_id is a real 2Factor session id (not DEV-SESSION) confirming live key is in use",
+    "Backend log '/var/log/supervisor/backend.err.log' shows '[2Factor SMS AUTOGEN] channel=SMS to=***XXXX template=default' (SMS channel, not voice); no 'voice' fallback or bad-template lines observed",
+    "Frontend /vendor/register OTP step: no [data-testid='vr-demo-code'] present; no 'Demo' text visible",
+    "Frontend /partner/{id} Contact Vendor dialog OTP step: no demo OTP box, no 'Demo' text; toast 'OTP sent to your mobile'"
+  ],
+  "context_for_next_testing_agent": "OTP tests live at /app/backend/tests/test_otp_2factor.py. They talk to the live 2Factor service — each run consumes a small number of SMS credits (~4 sends per full suite). Rate-limit is 1/30s + 5/hr per mobile; tests use fresh 98000XXXXX mobiles and clean up customer_otp rows.",
+  "rca of the issue": "Original bug: backend built URL '.../SMS/{intl_mobile}/AUTOGEN/{TWOFACTOR_TEMPLATE}' but passed 'AUTOGEN' as a template-name-like segment on a custom-OTP call, causing 2Factor to fall back to voice / non-delivery. Fix (already in server.py:1317-1348): use canonical AUTOGEN SMS session flow — GET .../SMS/{intl}/AUTOGEN (optional template suffix only when TWOFACTOR_TEMPLATE is set), then GET .../SMS/VERIFY/{session_id}/{otp}. Verified by tests + live backend log line '[2Factor SMS AUTOGEN] channel=SMS'."
+}

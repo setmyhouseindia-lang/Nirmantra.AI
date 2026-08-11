@@ -943,31 +943,24 @@ class OtpVerify(BaseModel):
 
 @api_router.post("/partner/vendor/otp/request")
 async def otp_request(body: OtpRequest):
-    mobile = body.mobile.strip()
-    if len(mobile) < 10:
-        raise HTTPException(status_code=400, detail="Enter a valid mobile number")
-    code = f"{random.randint(100000, 999999)}"
-    await db.otp_codes.update_one({"mobile": mobile}, {"$set": {"mobile": mobile, "code": code, "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
-    logger.info(f"[MOCK OTP] {mobile} -> {code}")
-    existing = await db.partner_users.find_one({"mobile": mobile, "role": "vendor"}, {"_id": 0})
-    # MOCK: return code so UI can display it
-    return {"sent": True, "demo_code": code, "is_new": existing is None}
+    national = await _otp_request_core(body.mobile)
+    existing = await db.partner_users.find_one({"mobile": national, "role": "vendor"}, {"_id": 0})
+    return {"sent": True, "is_new": existing is None}
 
 @api_router.post("/partner/vendor/otp/verify")
 async def otp_verify(body: OtpVerify, response: Response):
-    rec = await db.otp_codes.find_one({"mobile": body.mobile.strip()}, {"_id": 0})
-    if not rec or rec["code"] != body.code.strip():
-        raise HTTPException(status_code=400, detail="Invalid OTP")
-    u = await db.partner_users.find_one({"mobile": body.mobile.strip(), "role": "vendor"})
+    national = await _otp_verify_core(body.mobile, body.code)
+    u = await db.partner_users.find_one({"mobile": national, "role": "vendor"})
     if not u:
         if not body.name or not body.email:
             raise HTTPException(status_code=400, detail="Name and email are required to register")
         uid = str(uuid.uuid4())
-        u = {"id": uid, "role": "vendor", "mobile": body.mobile.strip(), "name": body.name.strip(),
+        u = {"id": uid, "role": "vendor", "mobile": national, "name": body.name.strip(),
              "email": body.email.strip().lower(), "status": "pending", "verified_mobile": True,
              "categories": [], "profile": {}, "stats": {}, "created_at": datetime.now(timezone.utc).isoformat()}
         await db.partner_users.insert_one(u)
-    await db.otp_codes.delete_one({"mobile": body.mobile.strip()})
+    else:
+        await db.partner_users.update_one({"id": u["id"]}, {"$set": {"verified_mobile": True}})
     token = make_token(u["id"], "vendor")
     response.set_cookie("partner_token", token, httponly=True, secure=True, samesite="none", path="/", max_age=7*24*3600)
     return {"token": token, "user": {"id": u["id"], "name": u["name"], "email": u["email"], "role": "vendor"}}
@@ -1307,6 +1300,7 @@ class CustOtpVerify(BaseModel):
     name: Optional[str] = None
 
 TWOFACTOR_API_KEY = os.environ.get("TWOFACTOR_API_KEY", "")
+TWOFACTOR_TEMPLATE = os.environ.get("TWOFACTOR_TEMPLATE", "")
 
 def _normalize_indian_mobile(raw: str):
     digits = re.sub(r"\D", "", raw or "")
@@ -1320,24 +1314,38 @@ def _normalize_indian_mobile(raw: str):
 def _otp_hash(mobile: str, code: str) -> str:
     return hmac.new((JWT_SECRET or "s").encode(), f"{mobile}:{code}".encode(), hashlib.sha256).hexdigest()
 
-async def _send_via_2factor(intl_mobile: str, code: str):
-    """Send OTP SMS via 2Factor (backend-only). Raises HTTPException with user-safe message on failure."""
+async def _twofactor_send(intl_mobile: str):
+    """Trigger 2Factor AUTOGEN SMS OTP (uses their pre-approved OTP SMS template). Returns session id."""
     if not TWOFACTOR_API_KEY:
-        logger.info(f"[OTP DEV — 2Factor not configured] {intl_mobile} -> {code}")
-        return
+        logger.info(f"[OTP DEV — 2Factor not configured] would SMS ***{intl_mobile[-4:]} (dev code 123456)")
+        return "DEV-SESSION"
     from urllib.parse import quote
-    url = f"https://2factor.in/API/V1/{quote(TWOFACTOR_API_KEY, safe='')}/SMS/{intl_mobile}/{code}/AUTOGEN"
+    tmpl = f"/{quote(TWOFACTOR_TEMPLATE, safe='')}" if TWOFACTOR_TEMPLATE else ""
+    url = f"https://2factor.in/API/V1/{quote(TWOFACTOR_API_KEY, safe='')}/SMS/{intl_mobile}/AUTOGEN{tmpl}"
+    logger.info(f"[2Factor SMS AUTOGEN] channel=SMS to=***{intl_mobile[-4:]} template={'custom' if TWOFACTOR_TEMPLATE else 'default'}")
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=4.0)) as client:
-            r = await client.get(url)
-            r.raise_for_status()
-            data = r.json()
+            r = await client.get(url); r.raise_for_status(); data = r.json()
     except (httpx.TimeoutException, httpx.HTTPStatusError, httpx.RequestError, ValueError) as e:
         logger.warning(f"[2Factor transport error] {e}")
         raise HTTPException(status_code=503, detail="We couldn't send the OTP right now. Please try again in a moment.")
     if data.get("Status") != "Success":
         logger.warning(f"[2Factor rejected] {data.get('Details')}")
         raise HTTPException(status_code=502, detail="We couldn't send the OTP right now. Please try again shortly.")
+    return data.get("Details")
+
+async def _twofactor_verify(session_id: str, code: str) -> bool:
+    if not TWOFACTOR_API_KEY:
+        return (code or "").strip() == "123456"
+    from urllib.parse import quote
+    url = f"https://2factor.in/API/V1/{quote(TWOFACTOR_API_KEY, safe='')}/SMS/VERIFY/{quote(session_id or '', safe='')}/{quote((code or '').strip(), safe='')}"
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=4.0)) as client:
+            r = await client.get(url); r.raise_for_status(); data = r.json()
+    except (httpx.TimeoutException, httpx.HTTPStatusError, httpx.RequestError, ValueError) as e:
+        logger.warning(f"[2Factor verify transport error] {e}")
+        raise HTTPException(status_code=503, detail="Could not verify OTP right now. Please try again.")
+    return data.get("Status") == "Success"
 
 async def _otp_request_core(mobile_raw):
     national, intl = _normalize_indian_mobile(mobile_raw)
@@ -1352,14 +1360,13 @@ async def _otp_request_core(mobile_raw):
         ws = rec.get("window_start"); sends = rec.get("sends", 0)
         if ws and (now - datetime.fromisoformat(ws)).total_seconds() < 3600 and sends >= 5:
             raise HTTPException(status_code=429, detail="Too many OTP requests. Please try again after an hour.")
-    code = f"{secrets.randbelow(900000) + 100000}"
     ws = rec.get("window_start") if rec else None
     sends = rec.get("sends", 0) if rec else 0
     if not ws or (now - datetime.fromisoformat(ws)).total_seconds() >= 3600:
         ws = now.isoformat(); sends = 0
-    await _send_via_2factor(intl, code)
+    session_id = await _twofactor_send(intl)
     await db.customer_otp.update_one({"mobile": national}, {"$set": {
-        "mobile": national, "code_hash": _otp_hash(national, code),
+        "mobile": national, "session_id": session_id,
         "created_at": now.isoformat(), "expires_at": (now + timedelta(minutes=10)).isoformat(),
         "attempts": 0, "window_start": ws, "sends": sends + 1}}, upsert=True)
     return national
@@ -1369,7 +1376,7 @@ async def _otp_verify_core(mobile_raw, code):
     if not national:
         raise HTTPException(status_code=400, detail="Please enter a valid mobile number.")
     rec = await db.customer_otp.find_one({"mobile": national}, {"_id": 0})
-    if not rec or not rec.get("code_hash"):
+    if not rec or not rec.get("session_id"):
         raise HTTPException(status_code=400, detail="Please request a new OTP.")
     if datetime.fromisoformat(rec["expires_at"]) < datetime.now(timezone.utc):
         await db.customer_otp.delete_one({"mobile": national})
@@ -1377,7 +1384,8 @@ async def _otp_verify_core(mobile_raw, code):
     if rec.get("attempts", 0) >= 5:
         await db.customer_otp.delete_one({"mobile": national})
         raise HTTPException(status_code=429, detail="Too many incorrect attempts. Please request a new OTP.")
-    if not hmac.compare_digest(rec["code_hash"], _otp_hash(national, (code or "").strip())):
+    ok = await _twofactor_verify(rec["session_id"], code)
+    if not ok:
         await db.customer_otp.update_one({"mobile": national}, {"$inc": {"attempts": 1}})
         raise HTTPException(status_code=400, detail="Incorrect OTP. Please try again.")
     await db.customer_otp.delete_one({"mobile": national})
