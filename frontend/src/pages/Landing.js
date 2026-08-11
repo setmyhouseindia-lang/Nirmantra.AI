@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
 import LandingChat from "@/components/LandingChat";
 import OurPromise from "@/components/OurPromise";
 import PlansPreview from "@/components/PlansPreview";
-import { bookConsultation } from "@/components/ConsultCTA";
-import { useAuth } from "@/context/AuthContext";
 import { STORIES } from "@/pages/Blog";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   ArrowRight, ShieldCheck, Cpu, UserCheck, FileLock2, Home as HomeIcon,
-  FilePlus2, UploadCloud, Sparkles, CalendarCheck, CheckCircle2, TrendingDown,
-  Scale, AlertTriangle, LineChart, Quote, Star, IndianRupee, X
+  FilePlus2, UploadCloud, Sparkles, TrendingDown,
+  AlertTriangle, Quote, Star, IndianRupee, X, Boxes, FileText,
+  CircleDollarSign, MessageSquare, Bot
 } from "lucide-react";
 
 const trustBadges = [
@@ -23,21 +22,37 @@ const trustBadges = [
   { icon: HomeIcon, label: "Built for Independent Homeowners" },
 ];
 
-const steps = [
-  { n: "01", icon: FilePlus2, title: "Create Your Project", desc: "Add your plot size, budget, city and construction type in under a minute." },
-  { n: "02", icon: UploadCloud, title: "Upload Drawings, BOQ & Quotations", desc: "Securely upload floor plans, BOQs, quotations, soil reports and site images." },
-  { n: "03", icon: Sparkles, title: "AI Generates Health Report", desc: "Get an instant Construction Health Report with score, cost, risks and savings." },
-  { n: "04", icon: CalendarCheck, title: "Book an Expert Advisor", desc: "Talk to an independent advisor — online or on-site — before big decisions." },
+// What can Nirmantra help me with — the core homeowner problems
+const helpItems = [
+  { icon: IndianRupee, title: "Know what your construction should cost", desc: "Get a clear, India-specific cost benchmark before you commit." },
+  { icon: AlertTriangle, title: "Detect risks and missing items", desc: "Catch structural, budget and contract red flags early." },
+  { icon: Boxes, title: "Understand and compare materials", desc: "Choose the right materials with objective, independent guidance." },
+  { icon: FileText, title: "Review BOQs and quotations", desc: "See what's fair, inflated or missing in every quote." },
+  { icon: ShieldCheck, title: "Find verified construction partners", desc: "Discover professionals matched to your project requirements." },
+  { icon: UserCheck, title: "Get independent expert guidance", desc: "Talk to an advisor who works for you — never a contractor." },
 ];
 
-const usps = [
-  { icon: Cpu, title: "AI-Powered Construction Health Check", desc: "Every project scored across cost, risk and completeness." },
-  { icon: UserCheck, title: "Independent Expert Advice", desc: "Guidance that works for you — never a contractor selling you work." },
-  { icon: TrendingDown, title: "Identify Cost Saving Opportunities", desc: "Pinpoint where lakhs leak and how to plug them early." },
-  { icon: Scale, title: "Compare Quotations Objectively", desc: "Understand what's fair, inflated or missing in every quote." },
-  { icon: ShieldCheck, title: "Protect Yourself From Costly Mistakes", desc: "Catch structural, contractual and budget red flags upfront." },
-  { icon: UserCheck, title: "Expert Guidance Throughout Construction", desc: "Support at every milestone, from foundation to finishing." },
-  { icon: FileLock2, title: "Secure Digital Project Records", desc: "All your documents and reports, safely in one place." },
+// NCIS example questions (map to what the AI can answer)
+const ncisQuestions = [
+  "What should my construction cost?",
+  "Is this quotation reasonable?",
+  "Which material should I choose?",
+  "Where can I reduce unnecessary cost?",
+  "What risks should I check before starting?",
+];
+
+const steps = [
+  { n: "01", icon: FilePlus2, title: "Create Your Project", desc: "Add your plot size, budget, city and construction type in under a minute." },
+  { n: "02", icon: UploadCloud, title: "Upload Drawings / BOQ / Quotations", desc: "Securely upload floor plans, BOQs, quotations, soil reports and site images." },
+  { n: "03", icon: Cpu, title: "NCIS Analyses Your Information", desc: "NCIS™ reviews your inputs against cost logic, material and construction intelligence." },
+  { n: "04", icon: Sparkles, title: "Receive Your Construction Health Report", desc: "Get an instant report with score, cost, risks and savings opportunities." },
+];
+
+// Three core differentiators
+const differentiators = [
+  { icon: Cpu, title: "Independent Construction Intelligence", desc: "An advisory platform built for property owners — we never take construction work, so our guidance is always in your interest." },
+  { icon: Bot, title: "NCIS-Powered Decision Support", desc: "NCIS™ combines construction knowledge, cost logic and material intelligence to help you decide with clarity, not guesswork." },
+  { icon: CircleDollarSign, title: "Zero Commission Advisory", desc: "We never take a commission on the projects you execute. Every recommendation is driven by your requirements — not vendor payments." },
 ];
 
 const testimonials = [
@@ -47,31 +62,37 @@ const testimonials = [
 ];
 
 const faqs = [
-  ["Is Nirmantra.ai a contractor or builder?", "No. Nirmantra.ai is an independent AI-powered advisory platform. We never take construction work, so our guidance is always in your interest — helping you protect your budget and avoid costly mistakes."],
-  ["What documents can I upload?", "You can upload floor plans, BOQs (Bill of Quantities), contractor quotations, soil reports and site images in PDF, image, Excel or CSV formats. Our AI analyses the content to generate your Construction Health Report."],
-  ["How accurate is the estimated construction cost?", "Estimates use India-specific 2026 market rates based on your plot size, floors, city and uploaded documents. They're a strong planning benchmark — the more documents you add, the sharper the estimate."],
-  ["Is my data secure?", "Yes. Your documents are stored securely and are only accessible to you. We use encrypted storage and never share your project data."],
-  ["Do I have to book a consultation?", "Not at all. The AI Construction Health Report is fully self-serve. Expert consultations are optional — book one only when you want a human advisor to review your project."],
-  ["Who is Nirmantra.ai for?", "Independent homeowners building homes typically worth ₹30 lakh to ₹9 crore, who want clarity and protection before making expensive construction decisions."],
+  ["Is Nirmantra a contractor or builder?", "No. Nirmantra.ai is an independent construction intelligence and advisory platform for homeowners. We do not build or execute construction, so our guidance stays fully in your interest."],
+  ["Does Nirmantra take commission from construction projects?", "No. We never charge a commission on construction projects you execute — regardless of your build size or which partner you choose."],
+  ["How does Nirmantra make money?", "Through optional advisory plans and expert consultations. Our core AI Construction Health Report is free and self-serve — we earn when we help you decide better, never from your project cost."],
+  ["What is NCIS™?", "NCIS™ is Nirmantra's construction intelligence system that combines construction knowledge, project data, cost logic, material intelligence and AI to help homeowners make better construction decisions."],
+  ["Can NCIS replace an architect or engineer?", "No. NCIS™ supports your decisions with intelligence and a second opinion. It complements — not replaces — your architect, engineer or contractor."],
+  ["How accurate is the construction estimate?", "Estimates use India-specific market rates based on your plot size, floors, city and uploaded documents. They're a strong planning benchmark — the more documents you add, the sharper the estimate."],
+  ["What documents can I upload?", "Floor plans, BOQs (Bill of Quantities), contractor quotations, soil reports and site images, in PDF, image, Excel or CSV formats."],
+  ["Are vendors verified?", "Yes. Only partners who complete Nirmantra's verification and go live appear in our network as 'Nirmantra Verified Partner'. A merely discovered business is not shown as verified."],
+  ["How does vendor verification work?", "Vendors register, are reviewed by our team, verified, approved and only then made live. You always choose your own partner — there is no lock-in."],
+  ["Is my project data secure?", "Yes. Your documents are stored securely, are only accessible to you, and we never share your project data."],
+  ["Do I need an expert consultation?", "Not at all. The AI Construction Health Report is fully self-serve. Expert consultations are an optional escalation layer for when you want deeper human guidance."],
+  ["Who is Nirmantra designed for?", "Independent homeowners and plot owners building their own homes who want clarity, cost confidence and protection before making expensive construction decisions."],
 ];
 
 export default function Landing() {
   const [showPromo, setShowPromo] = useState(true);
-  const navigate = useNavigate();
-  const { user } = useAuth();
+  const askNcis = () => document.getElementById("ncis")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   return (
     <div className="min-h-screen bg-white">
       {showPromo && (
         <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-[#0B7E89] to-slate-900" data-testid="promo-banner">
           <div className="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-center gap-3">
-            <span className="hidden sm:inline-flex items-center rounded-full bg-[#EBA05B] text-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">Limited Offer</span>
+            <span className="hidden sm:inline-flex items-center rounded-full bg-[#EBA05B] text-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">Free</span>
             <p className="text-white text-xs sm:text-sm text-center">
               <Sparkles className="inline h-3.5 w-3.5 mb-0.5 text-[#EBA05B]" strokeWidth={2} />{" "}
-              <span className="font-bold">Sign up today &amp; save 5%–15%</span> on your total project cost with expert advisory.
+              <span className="font-bold">Get your free Construction Health Report</span> — understand your cost, risks & quotations before you spend.
             </p>
             <button onClick={startLogin} data-testid="promo-cta"
               className="hidden md:inline-flex items-center gap-1 rounded-full bg-white text-slate-900 hover:bg-[#EBA05B] font-semibold text-xs px-3 py-1 transition-colors">
-              Sign up &amp; Save <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
+              Get Free Report <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
             </button>
             <button onClick={() => setShowPromo(false)} data-testid="promo-dismiss" aria-label="Dismiss"
               className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors">
@@ -82,13 +103,13 @@ export default function Landing() {
       )}
       <PublicNav />
 
-      {/* HERO */}
+      {/* ============ HERO — highest priority ============ */}
       <section className="hero-wash relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 pt-16 pb-20 lg:pt-24 lg:pb-28 items-center">
           <div className="lg:col-span-6 animate-fade-up">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
               <ShieldCheck className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
-              <span className="text-xs font-semibold tracking-wide text-slate-600">Protect Every Rupee of Your Dream Home</span>
+              <span className="text-xs font-semibold tracking-wide text-slate-600">Independent Construction Intelligence for Homeowners</span>
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.04] tracking-tighter font-extrabold text-slate-900">
               Build Your Dream Home<br /><span className="text-[#0E9AA7]">with Confidence.</span>
@@ -97,17 +118,17 @@ export default function Landing() {
               India's AI-Powered Construction Advisor for Independent Homeowners
             </p>
             <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600 max-w-xl">
-              Before you invest ₹30 lakh to ₹9 crore in your dream home, let Nirmantra.ai review your project and help you avoid
-              costly mistakes, unnecessary expenses and construction delays.
+              Nirmantra helps you understand construction costs, materials, quotations, risks and project
+              decisions — before you spend.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Button onClick={startLogin} data-testid="hero-primary-cta"
-                className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-base shadow-sm transition-colors">
-                Get My Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+                className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
+                Get My Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
-              <Button onClick={() => bookConsultation(navigate, user)} variant="outline" data-testid="hero-secondary-cta"
-                className="rounded-xl h-12 px-7 text-base border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
-                Book Expert Consultation
+              <Button onClick={askNcis} variant="outline" data-testid="hero-secondary-cta"
+                className="rounded-xl h-14 px-7 text-base border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
+                <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS a Question
               </Button>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-3 max-w-lg">
@@ -145,17 +166,130 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* AI CHAT ADVISOR */}
-      <LandingChat />
+      {/* ============ WHAT CAN NIRMANTRA HELP ME WITH ============ */}
+      <section className="max-w-7xl mx-auto px-6 py-16 lg:py-20" data-testid="help-section">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">What can Nirmantra help me with?</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+            Clarity on every big construction decision.
+          </h2>
+        </div>
+        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {helpItems.map((h, i) => (
+            <div key={h.title} data-testid={`help-card-${i}`} className="card-premium rounded-2xl p-6 flex gap-4">
+              <div className="h-11 w-11 shrink-0 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                <h.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+              </div>
+              <div>
+                <h3 className="font-semibold text-slate-900 leading-snug">{h.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{h.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      {/* OUR PROMISE — trust differentiator */}
+      {/* ============ POWERED BY NCIS ============ */}
+      <div id="ncis" className="scroll-mt-20">
+        <section className="relative overflow-hidden bg-[#0B1B2B]" data-testid="ncis-intro">
+          <div className="absolute inset-0 ncis-grid-bg opacity-40" />
+          <div className="absolute -top-16 left-1/3 h-64 w-64 rounded-full bg-[#0E9AA7]/25 blur-[120px]" />
+          <div className="relative max-w-4xl mx-auto px-6 py-16 lg:py-20 text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 mb-6">
+              <Sparkles className="h-3.5 w-3.5 text-[#4FD1DB]" strokeWidth={2} />
+              <span className="text-xs font-semibold tracking-wide text-white/80">Powered by NCIS™</span>
+            </div>
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-white">
+              The intelligence engine behind Nirmantra.
+            </h2>
+            <p className="mt-5 text-base sm:text-lg leading-relaxed text-white/70 max-w-2xl mx-auto">
+              NCIS™ is Nirmantra's construction intelligence system that combines construction knowledge, project
+              data, cost logic, material intelligence and AI to help homeowners make better construction decisions.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-2.5" data-testid="ncis-questions">
+              {ncisQuestions.map((q) => (
+                <span key={q} className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm text-white/85">
+                  <MessageSquare className="h-3.5 w-3.5 text-[#4FD1DB]" strokeWidth={1.75} /> {q}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+        {/* Live NCIS advisor chat */}
+        <LandingChat />
+      </div>
+
+      {/* ============ HOW IT WORKS ============ */}
+      <section id="how" className="scroll-mt-20 max-w-7xl mx-auto px-6 py-20 lg:py-24">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">How Nirmantra works</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+            From plans to peace of mind in four steps.
+          </h2>
+        </div>
+        <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {steps.map((s) => (
+            <div key={s.n} data-testid={`step-${s.n}`}
+              className="card-premium rounded-2xl p-7 hover:-translate-y-1.5 transition-transform duration-300">
+              <div className="flex items-center justify-between">
+                <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                  <s.icon className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
+                </div>
+                <span className="font-display text-4xl font-extrabold text-slate-100">{s.n}</span>
+              </div>
+              <h3 className="mt-6 font-display text-lg font-bold text-slate-900">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-12 flex justify-center">
+          <Button onClick={startLogin} data-testid="how-cta"
+            className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
+            Get My Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+          </Button>
+        </div>
+      </section>
+
+      {/* ============ ZERO COMMISSION — major trust pillar ============ */}
       <OurPromise />
 
-      {/* ADVISORY PLANS — preview (no full pricing) */}
-      <PlansPreview />
+      {/* ============ WHY NIRMANTRA — three core differentiators ============ */}
+      <section id="why" className="relative">
+        <div className="absolute inset-0 soft-grid opacity-70" />
+        <div className="relative max-w-7xl mx-auto px-6 py-20 lg:py-24">
+          <div className="max-w-2xl">
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Why Nirmantra?</p>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
+              Advice that's always on your side.
+            </h2>
+          </div>
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {differentiators.map((d, i) => (
+              <div key={d.title} data-testid={`diff-card-${i}`}
+                className="card-premium rounded-2xl p-8 hover:-translate-y-1.5 transition-transform duration-300">
+                <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
+                  <d.icon className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.6} />
+                </div>
+                <h3 className="mt-6 font-display text-xl font-extrabold text-slate-900">{d.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">{d.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      {/* VERIFIED PARTNERS BAND */}
-      <section className="max-w-7xl mx-auto px-6 pt-14 lg:pt-16">
+      {/* ============ VERIFIED PARTNERS ============ */}
+      <section className="max-w-7xl mx-auto px-6 pt-4 lg:pt-6">
+        <div className="max-w-2xl mb-8">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Need a construction partner?</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">
+            Discover verified professionals for your project.
+          </h2>
+          <p className="mt-4 text-slate-600 leading-relaxed">
+            Nirmantra helps you discover verified construction professionals based on your project requirements.
+            We stay independent — the choice is always yours.
+          </p>
+        </div>
         <Link to="/partners" data-testid="partners-band" className="group block rounded-2xl bg-slate-900 overflow-hidden hover:shadow-lg transition-shadow">
           <div className="px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -163,24 +297,24 @@ export default function Landing() {
                 <ShieldCheck className="h-6 w-6 text-white" strokeWidth={1.75} />
               </div>
               <div>
-                <p className="font-display text-xl font-extrabold text-white">Verified Construction Partners</p>
+                <p className="font-display text-xl font-extrabold text-white">Nirmantra Verified Partners</p>
                 <p className="text-sm text-white/70">Background-checked contractors, architects & suppliers across India.</p>
               </div>
             </div>
             <span className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 group-hover:bg-[#EBA05B] font-semibold text-sm px-5 py-2.5 transition-colors">
-              Explore partners <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" strokeWidth={2} />
+              Explore Verified Partners <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" strokeWidth={2} />
             </span>
           </div>
         </Link>
       </section>
 
-      {/* STORIES / BLOG PREVIEW */}
+      {/* ============ PROOF — savings stories & testimonials ============ */}
       <section className="max-w-7xl mx-auto px-6 pt-16 lg:pt-20">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Savings stories</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Proof · Savings stories</p>
             <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
-              Delhi-NCR homeowners saving lakhs.
+              Homeowners building smarter.
             </h2>
           </div>
           <Link to="/blog" data-testid="stories-viewall" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E9AA7] hover:gap-2.5 transition-all">
@@ -206,76 +340,7 @@ export default function Landing() {
             </Link>
           ))}
         </div>
-      </section>
 
-      {/* HOW IT WORKS */}
-      <section id="how" className="max-w-7xl mx-auto px-6 py-20 lg:py-28">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">How it works</p>
-          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
-            From plans to peace of mind in four steps.
-          </h2>
-        </div>
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((s) => (
-            <div key={s.n} data-testid={`step-${s.n}`}
-              className="card-premium rounded-2xl p-7 hover:-translate-y-1.5 transition-transform duration-300">
-              <div className="flex items-center justify-between">
-                <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
-                  <s.icon className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
-                </div>
-                <span className="font-display text-4xl font-extrabold text-slate-100">{s.n}</span>
-              </div>
-              <h3 className="mt-6 font-display text-lg font-bold text-slate-900">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* WHY BUILDGUARD */}
-      <section id="why" className="relative">
-        <div className="absolute inset-0 soft-grid opacity-70" />
-        <div className="relative max-w-7xl mx-auto px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-            <div className="lg:col-span-4">
-              <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Why Nirmantra.ai</p>
-              <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
-                Advice that's always on your side.
-              </h2>
-              <p className="mt-5 text-slate-600 leading-relaxed">
-                We combine AI-powered project analysis with independent human expertise — so you make expensive decisions with clarity, not guesswork.
-              </p>
-              <Button onClick={startLogin} data-testid="why-cta"
-                className="mt-8 bg-slate-900 hover:bg-[#0E9AA7] text-white rounded-xl h-12 px-7 transition-colors">
-                Start free <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
-              </Button>
-            </div>
-            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {usps.map((u) => (
-                <div key={u.title} className="card-premium rounded-2xl p-6 flex gap-4">
-                  <div className="h-10 w-10 shrink-0 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center">
-                    <u.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-slate-900">{u.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{u.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <section id="testimonials" className="max-w-7xl mx-auto px-6 py-20 lg:py-28">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Homeowners trust us</p>
-          <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
-            Real confidence, real savings.
-          </h2>
-        </div>
         <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
           {testimonials.map((t) => (
             <div key={t.name} className="card-premium rounded-2xl p-7 flex flex-col">
@@ -294,37 +359,16 @@ export default function Landing() {
             </div>
           ))}
         </div>
+        <p className="mt-6 text-xs text-slate-400 text-center" data-testid="proof-disclaimer">
+          Illustrative examples based on typical homeowner scenarios. Individual results vary by project.
+        </p>
       </section>
 
-      {/* CTA */}
-      <section id="cta" className="max-w-7xl mx-auto px-6 pb-20 lg:pb-28">
-        <div className="relative rounded-3xl overflow-hidden">
-          <img src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85"
-            alt="Premium home" className="w-full h-[380px] object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-900/85 via-slate-900/70 to-slate-900/30" />
-          <div className="absolute inset-0 flex flex-col justify-center px-8 lg:px-16 max-w-2xl">
-            <h2 className="font-display text-3xl lg:text-4xl tracking-tight font-extrabold text-white">
-              Your dream home deserves a second opinion.
-            </h2>
-            <p className="mt-4 text-white/85 leading-relaxed">
-              Get your AI Construction Health Report free, and book an independent expert whenever you need one.
-            </p>
-            <div className="mt-7 flex flex-col sm:flex-row gap-3">
-              <Button onClick={startLogin} data-testid="cta-primary"
-                className="bg-[#0E9AA7] hover:bg-white hover:text-slate-900 text-white rounded-xl h-12 px-7 transition-colors">
-                Get My Construction Health Report
-              </Button>
-              <Button onClick={startLogin} data-testid="cta-secondary" variant="outline"
-                className="rounded-xl h-12 px-7 bg-transparent text-white border-white/40 hover:bg-white hover:text-slate-900 transition-colors">
-                Book Expert Consultation
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ============ ADVISORY PLANS — human expertise (escalation) ============ */}
+      <PlansPreview />
 
-      {/* FAQ */}
-      <section id="faq" className="max-w-3xl mx-auto px-6 pb-24">
+      {/* ============ FAQ ============ */}
+      <section id="faq" className="scroll-mt-20 max-w-3xl mx-auto px-6 py-20 lg:py-24">
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">FAQ</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">
@@ -339,6 +383,33 @@ export default function Landing() {
             </AccordionItem>
           ))}
         </Accordion>
+      </section>
+
+      {/* ============ FINAL CTA ============ */}
+      <section id="cta" className="max-w-7xl mx-auto px-6 pb-20 lg:pb-28">
+        <div className="relative rounded-3xl overflow-hidden">
+          <img src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85"
+            alt="Premium home" className="w-full h-[380px] object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-900/85 via-slate-900/70 to-slate-900/30" />
+          <div className="absolute inset-0 flex flex-col justify-center px-8 lg:px-16 max-w-2xl">
+            <h2 className="font-display text-3xl lg:text-4xl tracking-tight font-extrabold text-white">
+              Your Dream Home Deserves a Second Opinion.
+            </h2>
+            <p className="mt-4 text-white/85 leading-relaxed">
+              Before you commit your money, understand your cost, materials, quotations and construction risks.
+            </p>
+            <div className="mt-7 flex flex-col sm:flex-row gap-3">
+              <Button onClick={startLogin} data-testid="cta-primary"
+                className="bg-[#0E9AA7] hover:bg-white hover:text-slate-900 text-white rounded-xl h-14 px-8 text-base font-semibold transition-colors">
+                Get My Free Construction Health Report
+              </Button>
+              <Button onClick={askNcis} data-testid="cta-secondary" variant="outline"
+                className="rounded-xl h-14 px-7 bg-transparent text-white border-white/40 hover:bg-white hover:text-slate-900 transition-colors">
+                <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS a Question
+              </Button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <Footer />

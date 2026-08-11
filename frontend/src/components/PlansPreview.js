@@ -17,9 +17,9 @@ export default function PlansPreview() {
   return (
     <section className="max-w-7xl mx-auto px-6 py-16 lg:py-20" data-testid="plans-preview">
       <div className="text-center max-w-2xl mx-auto">
-        <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Optional Premium Services</p>
+        <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Need Human Expertise?</p>
         <h2 className="mt-3 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Construction Advisory Plans</h2>
-        <p className="mt-4 text-slate-500">AI when you need speed, experts when you need confidence — from a free AI starter to a dedicated advisor. Always independent, zero commission.</p>
+        <p className="mt-4 text-slate-500">Use NCIS for fast construction intelligence. When you need deeper guidance, connect with a construction expert — an optional escalation layer, always independent and zero commission.</p>
       </div>
 
       <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">

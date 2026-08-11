@@ -11,7 +11,7 @@ export default function PublicNav() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const links = [["Cost Estimate", "/estimate"], ["Advisory Plans", "/plans"], ["Technology", "/technology"], ["Verified Partners", "/partners"], ["Stories", "/blog"], ["About", "/about"], ["FAQ", "/#faq"]];
+  const links = [["How It Works", "/#how"], ["NCIS", "/#ncis"], ["Health Report", "/estimate"], ["Verified Partners", "/partners"], ["Advisory Plans", "/plans"]];
   return (
     <header className="backdrop-blur-xl bg-white/80 border-b border-slate-200/60 z-50 sticky top-0">
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
