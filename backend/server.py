@@ -6,6 +6,10 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import io
 import resend
+import hmac
+import hashlib
+import secrets
+import re
 import json
 import logging
 import uuid
@@ -1284,37 +1288,108 @@ class CustOtpVerify(BaseModel):
     code: str
     name: Optional[str] = None
 
+TWOFACTOR_API_KEY = os.environ.get("TWOFACTOR_API_KEY", "")
+
+def _normalize_indian_mobile(raw: str):
+    digits = re.sub(r"\D", "", raw or "")
+    if digits.startswith("0"):
+        digits = digits[1:]
+    national = digits[2:] if digits.startswith("91") and len(digits) > 10 else digits
+    if not re.fullmatch(r"[6-9]\d{9}", national):
+        return None, None
+    return national, "91" + national
+
+def _otp_hash(mobile: str, code: str) -> str:
+    return hmac.new((JWT_SECRET or "s").encode(), f"{mobile}:{code}".encode(), hashlib.sha256).hexdigest()
+
+async def _send_via_2factor(intl_mobile: str, code: str):
+    """Send OTP SMS via 2Factor (backend-only). Raises HTTPException with user-safe message on failure."""
+    if not TWOFACTOR_API_KEY:
+        logger.info(f"[OTP DEV — 2Factor not configured] {intl_mobile} -> {code}")
+        return
+    from urllib.parse import quote
+    url = f"https://2factor.in/API/V1/{quote(TWOFACTOR_API_KEY, safe='')}/SMS/{intl_mobile}/{code}/AUTOGEN"
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=4.0)) as client:
+            r = await client.get(url)
+            r.raise_for_status()
+            data = r.json()
+    except (httpx.TimeoutException, httpx.HTTPStatusError, httpx.RequestError, ValueError) as e:
+        logger.warning(f"[2Factor transport error] {e}")
+        raise HTTPException(status_code=503, detail="We couldn't send the OTP right now. Please try again in a moment.")
+    if data.get("Status") != "Success":
+        logger.warning(f"[2Factor rejected] {data.get('Details')}")
+        raise HTTPException(status_code=502, detail="We couldn't send the OTP right now. Please try again shortly.")
+
 @api_router.post("/customer/otp/request")
 async def customer_otp_request(body: CustOtpReq):
-    mobile = body.mobile.strip()
-    if len(mobile) < 10:
-        raise HTTPException(status_code=400, detail="Enter a valid mobile number")
-    code = f"{random.randint(100000, 999999)}"
-    await db.customer_otp.update_one({"mobile": mobile}, {"$set": {"mobile": mobile, "code": code, "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
-    logger.info(f"[MOCK CUSTOMER OTP] {mobile} -> {code}")
-    return {"sent": True, "demo_code": code}
+    national, intl = _normalize_indian_mobile(body.mobile)
+    if not national:
+        raise HTTPException(status_code=400, detail="Please enter a valid 10-digit Indian mobile number.")
+    now = datetime.now(timezone.utc)
+    rec = await db.customer_otp.find_one({"mobile": national}, {"_id": 0})
+    if rec:
+        last = datetime.fromisoformat(rec["created_at"])
+        if (now - last).total_seconds() < 30:
+            raise HTTPException(status_code=429, detail="Please wait a few seconds before requesting another OTP.")
+        window_start = rec.get("window_start")
+        sends = rec.get("sends", 0)
+        if window_start and (now - datetime.fromisoformat(window_start)).total_seconds() < 3600 and sends >= 5:
+            raise HTTPException(status_code=429, detail="Too many OTP requests. Please try again after an hour.")
+    code = f"{secrets.randbelow(900000) + 100000}"
+    ws = rec.get("window_start") if rec else None
+    sends = rec.get("sends", 0) if rec else 0
+    if not ws or (now - datetime.fromisoformat(ws)).total_seconds() >= 3600:
+        ws = now.isoformat(); sends = 0
+    await _send_via_2factor(intl, code)
+    await db.customer_otp.update_one({"mobile": national}, {"$set": {
+        "mobile": national, "code_hash": _otp_hash(national, code),
+        "created_at": now.isoformat(), "expires_at": (now + timedelta(minutes=10)).isoformat(),
+        "attempts": 0, "window_start": ws, "sends": sends + 1}}, upsert=True)
+    return {"sent": True}
 
 @api_router.post("/customer/otp/verify")
 async def customer_otp_verify(body: CustOtpVerify, response: Response):
-    rec = await db.customer_otp.find_one({"mobile": body.mobile.strip()}, {"_id": 0})
-    if not rec or rec["code"] != body.code.strip():
-        raise HTTPException(status_code=400, detail="Invalid OTP")
-    c = await db.customers.find_one({"mobile": body.mobile.strip()})
+    national, _ = _normalize_indian_mobile(body.mobile)
+    if not national:
+        raise HTTPException(status_code=400, detail="Please enter a valid mobile number.")
+    rec = await db.customer_otp.find_one({"mobile": national}, {"_id": 0})
+    if not rec or not rec.get("code_hash"):
+        raise HTTPException(status_code=400, detail="Please request a new OTP.")
+    if datetime.fromisoformat(rec["expires_at"]) < datetime.now(timezone.utc):
+        await db.customer_otp.delete_one({"mobile": national})
+        raise HTTPException(status_code=400, detail="This OTP has expired. Please request a new one.")
+    if rec.get("attempts", 0) >= 5:
+        await db.customer_otp.delete_one({"mobile": national})
+        raise HTTPException(status_code=429, detail="Too many incorrect attempts. Please request a new OTP.")
+    if not hmac.compare_digest(rec["code_hash"], _otp_hash(national, (body.code or "").strip())):
+        await db.customer_otp.update_one({"mobile": national}, {"$inc": {"attempts": 1}})
+        raise HTTPException(status_code=400, detail="Incorrect OTP. Please try again.")
+    now = datetime.now(timezone.utc)
+    c = await db.customers.find_one({"mobile": national})
     if not c:
-        cid = str(uuid.uuid4())
-        c = {"id": cid, "mobile": body.mobile.strip(), "name": (body.name or "").strip() or "Customer", "created_at": datetime.now(timezone.utc).isoformat()}
+        c = {"id": str(uuid.uuid4()), "mobile": national, "name": (body.name or "").strip() or "Customer",
+             "mobile_verified": True, "created_at": now.isoformat(), "last_login": now.isoformat()}
         await db.customers.insert_one(c)
-    elif body.name and (not c.get("name") or c.get("name") == "Customer"):
-        await db.customers.update_one({"id": c["id"]}, {"$set": {"name": body.name.strip()}})
-        c["name"] = body.name.strip()
-    await db.customer_otp.delete_one({"mobile": body.mobile.strip()})
-    token = pyjwt.encode({"sub": c["id"], "role": "customer", "exp": datetime.now(timezone.utc) + timedelta(days=7)}, JWT_SECRET, algorithm=JWT_ALGO)
+    else:
+        upd = {"mobile_verified": True, "last_login": now.isoformat()}
+        if body.name and (not c.get("name") or c.get("name") == "Customer"):
+            upd["name"] = body.name.strip(); c["name"] = upd["name"]
+        await db.customers.update_one({"id": c["id"]}, {"$set": upd})
+    await db.customer_otp.delete_one({"mobile": national})
+    token = pyjwt.encode({"sub": c["id"], "role": "customer", "exp": now + timedelta(days=7)}, JWT_SECRET, algorithm=JWT_ALGO)
     response.set_cookie("customer_token", token, httponly=True, secure=True, samesite="none", path="/", max_age=7*24*3600)
     return {"token": token, "customer": {"id": c["id"], "name": c.get("name"), "mobile": c["mobile"]}}
+
+@api_router.post("/customer/logout")
+async def customer_logout(response: Response):
+    response.delete_cookie("customer_token", path="/")
+    return {"ok": True}
 
 @api_router.get("/customer/me")
 async def customer_me(c=Depends(get_customer)):
     return {"id": c["id"], "name": c.get("name"), "mobile": c["mobile"]}
+
 
 # ---------- Contact vendor -> lead ----------
 class ContactVendorBody(BaseModel):

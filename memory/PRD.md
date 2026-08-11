@@ -1,5 +1,14 @@
 # BuildGuard — Product Requirements
 
+## 2Factor OTP Authentication (2026-08-11)
+Production-ready real-SMS mobile OTP via **2Factor.in** (key in backend env `TWOFACTOR_API_KEY`, never exposed). User chose (b): mobile OTP alongside Google.
+- Backend (server.py): `_normalize_indian_mobile` (validates [6-9]\d{9}), `_send_via_2factor` (httpx GET `2factor.in/API/V1/{key}/SMS/{intl}/{code}/AUTOGEN`, user-safe errors, no key in logs), upgraded `/customer/otp/request` (secure `secrets` OTP, hashed with HMAC, 10-min expiry, rate-limit 1/30s + 5/hr) + `/customer/otp/verify` (max 5 attempts, HMAC compare, sets mobile_verified+last_login, JWT HttpOnly Secure SameSite=None cookie 7d) + new `/customer/logout`. Imports added: hmac, hashlib, secrets, re.
+- Frontend: ContactVendorDialog.jsx now uses real OTP (removed demo-code display). Session persists app-wide (cookie+localStorage) → no repeat OTP across customer/vendor-network pages.
+- Verified (curl): invalid mobile→400, request→{sent:true} (no code/key leaked), 2nd request→429 rate-limit, wrong OTP→400, logout→ok. 2Factor accepted send.
+- ⚠️ NOT YET WIRED (follow-ups): (1) surfacing mobile-OTP as a login button on the Google-based /dashboard so a mobile user lands there (option b full unification — Google login untouched & still works); (2) vendor-portal OTP (/partner/vendor/otp in VendorRegister.js) still uses its own mock demo code — unify to 2Factor next. Staff/admin (/login) intentionally stays email+password.
+- PROD: add TWOFACTOR_API_KEY to nimantra.net env + redeploy.
+
+
 ## Admin Customers & Activity Dashboard (2026-08-10)
 New admin analytics view at **/admin/customers** (admin+manager; PartnerNav link "Customers"). Answers: how many customers signed up, projects created, AI chats, + customer details and city-wise projects.
 - Backend: `GET /api/partner/manage/customers` → totals {customers (users), projects, projects_with_report, website_ai_chats (distinct public_chat_messages.session_id), project_ai_chat_users (distinct chat_messages.user_id)}, by_city map, customers[] (name/email/signup date/project_count/cities), projects[] (name/city/type/budget/score/owner/created).

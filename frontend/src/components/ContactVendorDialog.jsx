@@ -23,11 +23,10 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
   const [name, setName] = useState(getCustomer()?.name || "");
   const [requirement, setRequirement] = useState("");
   const [code, setCode] = useState("");
-  const [demo, setDemo] = useState("");
   const [busy, setBusy] = useState(false);
   const [contact, setContact] = useState(null);
 
-  const reset = () => { setStep("form"); setCode(""); setDemo(""); setContact(null); setRequirement(""); };
+  const reset = () => { setStep("form"); setCode(""); setContact(null); setRequirement(""); };
 
   const doContact = async () => {
     const { data } = await capi.post(`/partner/public/vendor/${vendorId}/contact`, {
@@ -47,7 +46,7 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
       } else {
         if (mobile.trim().length < 10) { toast.error("Enter a valid 10-digit mobile."); setBusy(false); return; }
         const { data } = await capi.post("/customer/otp/request", { mobile: mobile.trim() });
-        setDemo(data.demo_code); setStep("otp");
+        setStep("otp");
         toast.success("OTP sent to your mobile");
       }
     } catch (e) { toast.error(errText(e.response?.data?.detail)); }
@@ -99,7 +98,6 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
         {step === "otp" && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">Enter the 6-digit OTP sent to <b>{mobile}</b>.</p>
-            {demo && <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800" data-testid="otp-demo">Demo OTP: <b>{demo}</b></div>}
             <Input data-testid="contact-otp" className="rounded-xl text-center tracking-[0.4em] text-lg" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" onKeyDown={(e) => e.key === "Enter" && verifyOtp()} />
             <Button data-testid="contact-verify" onClick={verifyOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & Contact"}
