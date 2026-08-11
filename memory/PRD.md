@@ -1,6 +1,13 @@
 # BuildGuard — Product Requirements
 
-## 2Factor OTP Authentication (2026-08-11)
+## Unified Google + Mobile-OTP Identity (2026-08-11)
+User chose model: Google email = the account identity; a verified mobile is stored ON that user (`users.mobile`, `users.mobile_verified`). Both Google & mobile-OTP reach the same dashboard; vendor-connect requires a verified mobile (no repeat OTP if already verified).
+- Backend: `/auth/me` now returns `mobile` + `mobile_verified`. New Google-session-gated `POST /auth/mobile/request-otp` & `/auth/mobile/verify-otp` (reuse `_otp_request_core`/`_otp_verify_core` = real 2Factor, rate-limit, hashed, 5-attempt). `get_contact_identity` dependency accepts EITHER a mobile-OTP customer session OR a Google session whose mobile is verified (reads cookie or Bearer). `contact_vendor`, `can-review`, `review` use it → a Google user with verified mobile contacts vendors with NO OTP; unverified → 403 `mobile_verification_required`.
+- Frontend: `MobileVerifyGate.jsx` (blocking modal on /dashboard when logged-in Google user has `mobile_verified===false` → mobile→OTP→checkAuth). `ContactVendorDialog.jsx` rewritten: tries contact first; only on 401/403 shows mobile→OTP (so verified users skip OTP). Demo OTP display removed everywhere.
+- Verified (curl, simulated Google sessions): verified user → contact OK (lead+reveal, no OTP); unverified → 403; auth mobile request → 200; refactored customer OTP intact.
+- Follow-up: vendor-portal OTP (VendorRegister.js) still on its own mock code — unify to 2Factor next. Prod: add TWOFACTOR_API_KEY to nimantra.net env + redeploy.
+
+
 Production-ready real-SMS mobile OTP via **2Factor.in** (key in backend env `TWOFACTOR_API_KEY`, never exposed). User chose (b): mobile OTP alongside Google.
 - Backend (server.py): `_normalize_indian_mobile` (validates [6-9]\d{9}), `_send_via_2factor` (httpx GET `2factor.in/API/V1/{key}/SMS/{intl}/{code}/AUTOGEN`, user-safe errors, no key in logs), upgraded `/customer/otp/request` (secure `secrets` OTP, hashed with HMAC, 10-min expiry, rate-limit 1/30s + 5/hr) + `/customer/otp/verify` (max 5 attempts, HMAC compare, sets mobile_verified+last_login, JWT HttpOnly Secure SameSite=None cookie 7d) + new `/customer/logout`. Imports added: hmac, hashlib, secrets, re.
 - Frontend: ContactVendorDialog.jsx now uses real OTP (removed demo-code display). Session persists app-wide (cookie+localStorage) → no repeat OTP across customer/vendor-network pages.

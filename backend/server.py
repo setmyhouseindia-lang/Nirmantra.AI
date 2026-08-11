@@ -267,7 +267,25 @@ async def create_session(response: Response, x_session_id: str = Header(None)):
 @api_router.get("/auth/me")
 async def auth_me(user=Depends(get_current_user)):
     return {"user_id": user["user_id"], "email": user["email"], "name": user.get("name"),
-            "picture": user.get("picture"), "crn": user.get("crn"), "plan_tier": user.get("plan_tier", "AI Starter")}
+            "picture": user.get("picture"), "crn": user.get("crn"), "plan_tier": user.get("plan_tier", "AI Starter"),
+            "mobile": user.get("mobile"), "mobile_verified": bool(user.get("mobile_verified"))}
+
+class MobileBody(BaseModel):
+    mobile: str
+class MobileVerifyBody(BaseModel):
+    mobile: str
+    code: str
+
+@api_router.post("/auth/mobile/request-otp")
+async def auth_mobile_request(body: MobileBody, user=Depends(get_current_user)):
+    await _otp_request_core(body.mobile)
+    return {"sent": True}
+
+@api_router.post("/auth/mobile/verify-otp")
+async def auth_mobile_verify(body: MobileVerifyBody, user=Depends(get_current_user)):
+    national = await _otp_verify_core(body.mobile, body.code)
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"mobile": national, "mobile_verified": True}})
+    return {"ok": True, "mobile": national, "mobile_verified": True}
 
 @api_router.post("/auth/logout")
 async def logout(response: Response, request: Request):
@@ -1321,9 +1339,8 @@ async def _send_via_2factor(intl_mobile: str, code: str):
         logger.warning(f"[2Factor rejected] {data.get('Details')}")
         raise HTTPException(status_code=502, detail="We couldn't send the OTP right now. Please try again shortly.")
 
-@api_router.post("/customer/otp/request")
-async def customer_otp_request(body: CustOtpReq):
-    national, intl = _normalize_indian_mobile(body.mobile)
+async def _otp_request_core(mobile_raw):
+    national, intl = _normalize_indian_mobile(mobile_raw)
     if not national:
         raise HTTPException(status_code=400, detail="Please enter a valid 10-digit Indian mobile number.")
     now = datetime.now(timezone.utc)
@@ -1332,9 +1349,8 @@ async def customer_otp_request(body: CustOtpReq):
         last = datetime.fromisoformat(rec["created_at"])
         if (now - last).total_seconds() < 30:
             raise HTTPException(status_code=429, detail="Please wait a few seconds before requesting another OTP.")
-        window_start = rec.get("window_start")
-        sends = rec.get("sends", 0)
-        if window_start and (now - datetime.fromisoformat(window_start)).total_seconds() < 3600 and sends >= 5:
+        ws = rec.get("window_start"); sends = rec.get("sends", 0)
+        if ws and (now - datetime.fromisoformat(ws)).total_seconds() < 3600 and sends >= 5:
             raise HTTPException(status_code=429, detail="Too many OTP requests. Please try again after an hour.")
     code = f"{secrets.randbelow(900000) + 100000}"
     ws = rec.get("window_start") if rec else None
@@ -1346,11 +1362,10 @@ async def customer_otp_request(body: CustOtpReq):
         "mobile": national, "code_hash": _otp_hash(national, code),
         "created_at": now.isoformat(), "expires_at": (now + timedelta(minutes=10)).isoformat(),
         "attempts": 0, "window_start": ws, "sends": sends + 1}}, upsert=True)
-    return {"sent": True}
+    return national
 
-@api_router.post("/customer/otp/verify")
-async def customer_otp_verify(body: CustOtpVerify, response: Response):
-    national, _ = _normalize_indian_mobile(body.mobile)
+async def _otp_verify_core(mobile_raw, code):
+    national, _ = _normalize_indian_mobile(mobile_raw)
     if not national:
         raise HTTPException(status_code=400, detail="Please enter a valid mobile number.")
     rec = await db.customer_otp.find_one({"mobile": national}, {"_id": 0})
@@ -1362,9 +1377,20 @@ async def customer_otp_verify(body: CustOtpVerify, response: Response):
     if rec.get("attempts", 0) >= 5:
         await db.customer_otp.delete_one({"mobile": national})
         raise HTTPException(status_code=429, detail="Too many incorrect attempts. Please request a new OTP.")
-    if not hmac.compare_digest(rec["code_hash"], _otp_hash(national, (body.code or "").strip())):
+    if not hmac.compare_digest(rec["code_hash"], _otp_hash(national, (code or "").strip())):
         await db.customer_otp.update_one({"mobile": national}, {"$inc": {"attempts": 1}})
         raise HTTPException(status_code=400, detail="Incorrect OTP. Please try again.")
+    await db.customer_otp.delete_one({"mobile": national})
+    return national
+
+@api_router.post("/customer/otp/request")
+async def customer_otp_request(body: CustOtpReq):
+    await _otp_request_core(body.mobile)
+    return {"sent": True}
+
+@api_router.post("/customer/otp/verify")
+async def customer_otp_verify(body: CustOtpVerify, response: Response):
+    national = await _otp_verify_core(body.mobile, body.code)
     now = datetime.now(timezone.utc)
     c = await db.customers.find_one({"mobile": national})
     if not c:
@@ -1376,7 +1402,6 @@ async def customer_otp_verify(body: CustOtpVerify, response: Response):
         if body.name and (not c.get("name") or c.get("name") == "Customer"):
             upd["name"] = body.name.strip(); c["name"] = upd["name"]
         await db.customers.update_one({"id": c["id"]}, {"$set": upd})
-    await db.customer_otp.delete_one({"mobile": national})
     token = pyjwt.encode({"sub": c["id"], "role": "customer", "exp": now + timedelta(days=7)}, JWT_SECRET, algorithm=JWT_ALGO)
     response.set_cookie("customer_token", token, httponly=True, secure=True, samesite="none", path="/", max_age=7*24*3600)
     return {"token": token, "customer": {"id": c["id"], "name": c.get("name"), "mobile": c["mobile"]}}
@@ -1385,6 +1410,22 @@ async def customer_otp_verify(body: CustOtpVerify, response: Response):
 async def customer_logout(response: Response):
     response.delete_cookie("customer_token", path="/")
     return {"ok": True}
+
+async def get_contact_identity(request: Request):
+    """Resolves the mobile-verified identity for contacting/reviewing vendors.
+    Accepts either a mobile-OTP customer session, or a Google session whose mobile is verified."""
+    try:
+        c = await get_customer(request)
+        return {"id": c["id"], "name": c.get("name"), "mobile": c["mobile"]}
+    except HTTPException:
+        pass
+    try:
+        u = await get_current_user(request, request.headers.get("authorization"))
+    except HTTPException:
+        raise HTTPException(status_code=401, detail="Verify your mobile to continue")
+    if not u.get("mobile_verified") or not u.get("mobile"):
+        raise HTTPException(status_code=403, detail="mobile_verification_required")
+    return {"id": u["user_id"], "name": u.get("name") or "Customer", "mobile": u["mobile"]}
 
 @api_router.get("/customer/me")
 async def customer_me(c=Depends(get_customer)):
@@ -1398,7 +1439,7 @@ class ContactVendorBody(BaseModel):
     category: Optional[str] = ""
 
 @api_router.post("/partner/public/vendor/{vid}/contact")
-async def contact_vendor(vid: str, body: ContactVendorBody, c=Depends(get_customer)):
+async def contact_vendor(vid: str, body: ContactVendorBody, c=Depends(get_contact_identity)):
     v = await db.partner_users.find_one({"id": vid, "role": "vendor"}, {"_id": 0, "password_hash": 0})
     if not v or not _is_public(v):
         raise HTTPException(status_code=404, detail="Partner not found")
@@ -1433,7 +1474,7 @@ async def _can_review(vid, customer_id):
     return await db.leads.find_one({"vendor_id": vid, "customer_id": customer_id, "status": {"$in": ["closed", "converted", "completed"]}}, {"_id": 0, "id": 1}) is not None
 
 @api_router.get("/partner/public/vendor/{vid}/can-review")
-async def can_review(vid: str, c=Depends(get_customer)):
+async def can_review(vid: str, c=Depends(get_contact_identity)):
     return {"eligible": await _can_review(vid, c["id"])}
 
 class ReviewBody(BaseModel):
@@ -1441,7 +1482,7 @@ class ReviewBody(BaseModel):
     review: str
 
 @api_router.post("/partner/public/vendor/{vid}/review")
-async def add_customer_review(vid: str, body: ReviewBody, c=Depends(get_customer)):
+async def add_customer_review(vid: str, body: ReviewBody, c=Depends(get_contact_identity)):
     if not await _can_review(vid, c["id"]):
         raise HTTPException(status_code=403, detail="Only customers who completed a project with this partner via Nirmantra can review.")
     review = {"id": str(uuid.uuid4()), "customer_name": c.get("name"), "customer_id": c["id"],

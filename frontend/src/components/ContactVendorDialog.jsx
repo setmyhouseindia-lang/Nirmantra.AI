@@ -1,5 +1,5 @@
 import { useState } from "react";
-import capi, { setCustomerSession, isCustomerAuthed, getCustomer } from "@/lib/customerApi";
+import capi, { setCustomerSession } from "@/lib/customerApi";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,12 +15,12 @@ function errText(d) {
   return d.msg || String(d);
 }
 
-// Steps: form (requirement [+mobile/name if not authed]) -> otp (if not authed) -> done (revealed contact)
+// Flow: form (requirement) -> try contact. If backend needs mobile (401/403) -> mobile -> otp -> contact.
+// A user whose mobile is already verified (via Google or a prior OTP session) skips OTP entirely.
 export default function ContactVendorDialog({ open, onOpenChange, vendorId, vendorName, city, category, onLead }) {
-  const authed = isCustomerAuthed();
   const [step, setStep] = useState("form");
-  const [mobile, setMobile] = useState(getCustomer()?.mobile || "");
-  const [name, setName] = useState(getCustomer()?.name || "");
+  const [mobile, setMobile] = useState("");
+  const [name, setName] = useState("");
   const [requirement, setRequirement] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,21 +34,30 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
     });
     setContact(data.contact); setStep("done");
     onLead && onLead(data);
-    toast.success("Contact unlocked — your request has been sent to the partner.");
+    toast.success("Your request has been sent to the partner.");
   };
 
   const submitForm = async () => {
     if (!requirement.trim()) { toast.error("Please describe your requirement."); return; }
     setBusy(true);
     try {
-      if (isCustomerAuthed()) {
-        await doContact();
+      await doContact(); // works if mobile already verified (Google or OTP session)
+    } catch (e) {
+      const s = e.response?.status;
+      if (s === 401 || s === 403) {
+        setStep("mobile"); // needs one-time mobile verification
       } else {
-        if (mobile.trim().length < 10) { toast.error("Enter a valid 10-digit mobile."); setBusy(false); return; }
-        const { data } = await capi.post("/customer/otp/request", { mobile: mobile.trim() });
-        setStep("otp");
-        toast.success("OTP sent to your mobile");
+        toast.error(errText(e.response?.data?.detail));
       }
+    } finally { setBusy(false); }
+  };
+
+  const sendOtp = async () => {
+    if (mobile.trim().length !== 10) { toast.error("Enter a valid 10-digit mobile."); return; }
+    setBusy(true);
+    try {
+      await capi.post("/customer/otp/request", { mobile: mobile.trim() });
+      setStep("otp"); toast.success("OTP sent to your mobile");
     } catch (e) { toast.error(errText(e.response?.data?.detail)); }
     finally { setBusy(false); }
   };
@@ -71,27 +80,31 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
           <DialogTitle className="font-display text-xl">Contact {vendorName}</DialogTitle>
           <DialogDescription>
             {step === "done" ? "You're connected — here are the partner's contact details." :
-             authed ? "Send your requirement to this verified partner." :
-             "Verify your mobile once to contact any partner this session."}
+             step === "form" ? "Send your requirement to this verified partner." :
+             "Verify your mobile once — you won't be asked again."}
           </DialogDescription>
         </DialogHeader>
 
         {step === "form" && (
           <div className="space-y-4">
-            {!authed && (
-              <>
-                <div><Label>Your Name</Label><Input data-testid="contact-name" className="mt-1.5 rounded-xl" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" /></div>
-                <div><Label>Mobile Number</Label><Input data-testid="contact-mobile" className="mt-1.5 rounded-xl" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="10-digit mobile" /></div>
-              </>
-            )}
             <div>
               <Label>Project Requirement</Label>
               <Textarea data-testid="contact-requirement" className="mt-1.5 rounded-xl" value={requirement} onChange={(e) => setRequirement(e.target.value)} placeholder="e.g. Turnkey construction for a 2400 sqft plot in Noida, budget ~₹60L" />
             </div>
             <Button data-testid="contact-submit" onClick={submitForm} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : authed ? <><MessageSquareText className="h-4 w-4 mr-2" /> Send & Reveal Contact</> : <><ShieldCheck className="h-4 w-4 mr-2" /> Verify & Continue</>}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><MessageSquareText className="h-4 w-4 mr-2" /> Send & Get Contact</>}
             </Button>
             <p className="text-xs text-slate-400 text-center">We never share your number publicly. It's used only to connect you with partners.</p>
+          </div>
+        )}
+
+        {step === "mobile" && (
+          <div className="space-y-4">
+            <div><Label>Your Name</Label><Input data-testid="contact-name" className="mt-1.5 rounded-xl" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" /></div>
+            <div><Label>Mobile Number</Label><Input data-testid="contact-mobile" className="mt-1.5 rounded-xl" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="10-digit mobile" onKeyDown={(e) => e.key === "Enter" && sendOtp()} /></div>
+            <Button data-testid="contact-sendotp" onClick={sendOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShieldCheck className="h-4 w-4 mr-2" /> Send OTP</>}
+            </Button>
           </div>
         )}
 
@@ -102,7 +115,7 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
             <Button data-testid="contact-verify" onClick={verifyOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & Contact"}
             </Button>
-            <button onClick={() => setStep("form")} className="w-full text-xs text-slate-500 hover:text-[#0E9AA7]">← Change number</button>
+            <button onClick={() => setStep("mobile")} className="w-full text-xs text-slate-500 hover:text-[#0E9AA7]">← Change number</button>
           </div>
         )}
 
