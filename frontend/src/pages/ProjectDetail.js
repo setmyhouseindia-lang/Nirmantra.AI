@@ -37,6 +37,14 @@ export default function ProjectDetail() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [tab, setTab] = useState(searchParams.get("tab") || "overview");
+  const [focusDoc, setFocusDoc] = useState(null);
+  const [pendingAnalyze, setPendingAnalyze] = useState(null);
+
+  const onAnalyze = useCallback((doc) => {
+    setFocusDoc(doc);
+    setPendingAnalyze({ doc, nonce: Date.now() });
+    setTab("chat");
+  }, []);
 
   const loadProject = useCallback(async () => {
     try {
@@ -136,9 +144,9 @@ export default function ProjectDetail() {
             ) : <ReportView report={report} onRegenerate={generateReport} generating={generating} />}
           </TabsContent>
 
-          <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} docs={docs} onChange={onDocChange} /></TabsContent>
+          <TabsContent value="documents" className="mt-6"><DocumentsTab projectId={id} docs={docs} onChange={onDocChange} onAnalyze={onAnalyze} /></TabsContent>
           <TabsContent value="estimates" className="mt-6"><EstimatesTab projectId={id} /></TabsContent>
-          <TabsContent value="chat" className="mt-6"><ChatTab projectId={id} onDocUploaded={onDocChange} /></TabsContent>
+          <TabsContent value="chat" className="mt-6"><ChatTab projectId={id} projectName={project.name} onDocUploaded={onDocChange} focusDoc={focusDoc} onFocusDoc={setFocusDoc} pendingAnalyze={pendingAnalyze} onAnalyzed={() => setPendingAnalyze(null)} /></TabsContent>
           <TabsContent value="consult" className="mt-6"><ConsultTab projectId={id} onBooked={refreshMeta} /></TabsContent>
         </Tabs>
       </main>
@@ -395,9 +403,10 @@ function ReportView({ report, onRegenerate, generating }) {
   );
 }
 
-function DocumentsTab({ projectId, docs, onChange }) {
+function DocumentsTab({ projectId, docs, onChange, onAnalyze }) {
   const [category, setCategory] = useState("floor_plan");
   const [uploading, setUploading] = useState(false);
+  const [justUploaded, setJustUploaded] = useState(null);
   const fileRef = useRef();
 
   const onUpload = async (e) => {
@@ -408,7 +417,8 @@ function DocumentsTab({ projectId, docs, onChange }) {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("category", category);
-      await api.post(`/projects/${projectId}/documents`, fd, { headers: { "Content-Type": "multipart/form-data" } });
+      const res = await api.post(`/projects/${projectId}/documents`, fd, { headers: { "Content-Type": "multipart/form-data" } });
+      setJustUploaded(res.data);
       toast.success("Document uploaded");
       onChange();
     } catch {
@@ -428,6 +438,29 @@ function DocumentsTab({ projectId, docs, onChange }) {
   const iconFor = (ct) => ct?.includes("image") ? ImageIcon : (ct?.includes("sheet") || ct?.includes("csv") || ct?.includes("excel")) ? FileSpreadsheet : FileText;
 
   return (
+    <div className="space-y-6">
+      {justUploaded && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="upload-success-banner">
+          <div className="flex items-start gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" strokeWidth={2} />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-slate-900">Document uploaded successfully</p>
+              <p className="text-sm text-slate-600 mt-0.5 truncate">NCIS™ is ready to analyse <b className="text-slate-800">{justUploaded.original_filename}</b>.</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button variant="ghost" data-testid="upload-success-dismiss" onClick={() => setJustUploaded(null)}
+              className="rounded-xl text-slate-500 hover:text-slate-700">Not now</Button>
+            <Button data-testid="analyse-with-ncis-button" onClick={() => { const d = justUploaded; setJustUploaded(null); onAnalyze && onAnalyze(d); }}
+              className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl transition-colors">
+              <Sparkles className="mr-2 h-4 w-4" strokeWidth={1.75} /> Analyse with NCIS™
+            </Button>
+          </div>
+        </div>
+      )}
+
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className={`lg:col-span-1 ${CARD} p-6 h-fit`}>
         <h3 className="font-display text-lg font-bold text-slate-900">Upload Document</h3>
@@ -475,6 +508,10 @@ function DocumentsTab({ projectId, docs, onChange }) {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <Button variant="ghost" size="sm" data-testid={`analyse-doc-${d.id}`} onClick={() => onAnalyze && onAnalyze(d)}
+                      className="text-[#0E9AC8] hover:text-[#0B7EA4] hover:bg-[#0E9AC8]/10 rounded-lg text-xs font-semibold px-2.5">
+                      <Sparkles className="h-3.5 w-3.5 mr-1" strokeWidth={1.75} /> Analyse
+                    </Button>
                     <a href={`${API}/documents/${d.id}/download`} target="_blank" rel="noreferrer"
                       className="text-xs text-slate-500 hover:text-[#0E9AC8] px-3 transition-colors">View</a>
                     <Button variant="ghost" size="sm" data-testid={`delete-doc-${d.id}`} onClick={() => del(d.id)} className="text-slate-400 hover:text-red-600 rounded-lg">
@@ -487,6 +524,7 @@ function DocumentsTab({ projectId, docs, onChange }) {
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
@@ -566,15 +604,32 @@ function EstimatesTab({ projectId }) {
   );
 }
 
-function ChatTab({ projectId, onDocUploaded }) {
+let lastAnalyzedNonce = null;
+const CHAT_SUGGESTIONS = (cat) => {
+  if (cat === "boq" || cat === "quotation") return ["Is this reasonable?", "What items are missing?", "Which items look expensive?", "Can I reduce the cost?", "What should I ask the contractor?"];
+  if (cat === "floor_plan" || cat === "structural") return ["What's the built-up area?", "Any design red flags?", "Is the layout efficient?", "What to check with my architect?"];
+  if (cat === "soil_report") return ["What does this mean for my foundation?", "Any risks I should know?", "What should I do next?"];
+  return ["What should my construction cost?", "Any risks I should know?", "What should I do next?"];
+};
+const analysisPrompt = (doc) => {
+  const n = doc.original_filename, c = doc.category;
+  if (c === "boq") return `Please analyse my uploaded BOQ "${n}". Is it reasonable for my project? Flag any missing items, items that look expensive, and where I could reduce cost. Keep it practical.`;
+  if (c === "quotation") return `Please analyse my uploaded quotation "${n}". Is it reasonable? What's missing, what looks inflated, and what should I negotiate or ask the contractor?`;
+  if (c === "floor_plan" || c === "structural") return `Please review my uploaded drawing "${n}". Tell me the built-up area, room-wise areas if available, and any observations or red flags.`;
+  if (c === "soil_report") return `Please review my uploaded soil report "${n}" and explain what it means for my foundation and construction approach.`;
+  return `Please review my uploaded document "${n}" and share the most relevant observations for my project.`;
+};
+
+function ChatTab({ projectId, projectName, onDocUploaded, focusDoc, onFocusDoc, pendingAnalyze, onAnalyzed }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [uploading, setUploading] = useState(false);
   const scrollRef = useRef();
   const attachRef = useRef();
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => { api.get(`/projects/${projectId}/chat`).then((res) => setMessages(res.data)); }, [projectId]);
+  useEffect(() => { api.get(`/projects/${projectId}/chat`).then((res) => setMessages(res.data)).catch(() => {}).finally(() => setLoaded(true)); }, [projectId]);
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages]);
 
   const streamReply = async (text) => {
@@ -620,6 +675,19 @@ function ChatTab({ projectId, onDocUploaded }) {
     await streamReply(text);
   };
 
+  const ask = (q) => { if (!streaming && !uploading) streamReply(q); };
+
+  // When the user taps "Analyse with NCIS™" on a document, auto-start an analysis of it.
+  // Nonce guard (module-level) survives React StrictMode remounts to prevent double/missed fires.
+  useEffect(() => {
+    if (loaded && pendingAnalyze && lastAnalyzedNonce !== pendingAnalyze.nonce) {
+      lastAnalyzedNonce = pendingAnalyze.nonce;
+      streamReply(analysisPrompt(pendingAnalyze.doc));
+      onAnalyzed && onAnalyzed();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAnalyze, loaded]);
+
   const isLayout = (name) => /plan|layout|drawing|floor/i.test(name || "");
 
   const onAttach = async (e) => {
@@ -633,6 +701,7 @@ function ChatTab({ projectId, onDocUploaded }) {
       await api.post(`/projects/${projectId}/documents`, fd, { headers: { "Content-Type": "multipart/form-data" } });
       toast.success(`${file.name} uploaded to your documents`);
       onDocUploaded && onDocUploaded();
+      onFocusDoc && onFocusDoc({ id: `attach-${Date.now()}`, original_filename: file.name, category: isLayout(file.name) ? "floor_plan" : "other" });
       const q = isLayout(file.name)
         ? `I've uploaded my layout/floor plan "${file.name}". Please review it and tell me the built-up area, room-wise areas if available, and any observations.`
         : `I've uploaded "${file.name}" to my project. Please review it and share relevant observations.`;
@@ -645,16 +714,31 @@ function ChatTab({ projectId, onDocUploaded }) {
     }
   };
 
+  const chips = CHAT_SUGGESTIONS(focusDoc?.category);
+
   return (
     <div className={`${CARD} flex flex-col h-[560px] overflow-hidden`}>
+      {/* Context header */}
+      <div className="border-b border-slate-200 px-5 py-3 flex items-center gap-3 bg-slate-50/70" data-testid="chat-context-header">
+        <div className="h-9 w-9 rounded-lg bg-[#0E9AC8] flex items-center justify-center shrink-0">
+          <Bot className="h-5 w-5 text-white" strokeWidth={1.75} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0E9AC8]">NCIS™ analysing your project</p>
+          <p className="text-sm font-medium text-slate-800 truncate">
+            {projectName}{focusDoc ? <span className="text-slate-500"> · {focusDoc.original_filename}</span> : ""}
+          </p>
+        </div>
+      </div>
+
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-5">
         {messages.length === 0 && (
-          <div className="text-center py-16">
+          <div className="text-center py-12">
             <div className="h-12 w-12 rounded-2xl bg-[#0E9AC8]/10 flex items-center justify-center mx-auto mb-3">
               <Bot className="h-6 w-6 text-[#0E9AC8]" strokeWidth={1.5} />
             </div>
-            <p className="font-display font-bold text-slate-900">Ask Nirmantra.ai's AI Advisor</p>
-            <p className="text-sm text-slate-500 mt-1">Attach a floor plan to get an instant area statement, or ask anything.</p>
+            <p className="font-display font-bold text-slate-900">What would you like to know?</p>
+            <p className="text-sm text-slate-500 mt-1">Pick a question below, attach a document, or ask anything.</p>
           </div>
         )}
         {messages.map((m, i) => (
@@ -668,6 +752,19 @@ function ChatTab({ projectId, onDocUploaded }) {
           </div>
         ))}
       </div>
+
+      {/* Suggested questions */}
+      {!streaming && messages.length < 4 && (
+        <div className="px-4 pb-1 pt-3 flex flex-wrap gap-2" data-testid="chat-suggestions">
+          {chips.map((q) => (
+            <button key={q} type="button" data-testid={`chat-suggestion-${q.slice(0, 12)}`} onClick={() => ask(q)}
+              className="text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:border-[#0E9AC8] hover:text-[#0E9AC8] px-3.5 py-1.5 rounded-full transition-colors">
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="border-t border-slate-200 p-4 flex gap-2 items-center">
         <input ref={attachRef} type="file" data-testid="chat-attach-input" onChange={onAttach} className="hidden"
           accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" />

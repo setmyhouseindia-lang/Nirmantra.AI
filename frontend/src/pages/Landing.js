@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
 import LandingChat from "@/components/LandingChat";
@@ -13,7 +14,7 @@ import {
   ArrowRight, ShieldCheck, Cpu, UserCheck, FileLock2, Home as HomeIcon,
   FilePlus2, UploadCloud, Sparkles, TrendingDown,
   AlertTriangle, Quote, Star, IndianRupee, X, Boxes, FileText,
-  CircleDollarSign, MessageSquare, Bot
+  CircleDollarSign, MessageSquare, Bot, BadgeCheck
 } from "lucide-react";
 
 const trustBadges = [
@@ -56,12 +57,6 @@ const differentiators = [
   { icon: CircleDollarSign, title: "Zero Commission Advisory", desc: "We never take a commission on the projects you execute. Every recommendation is driven by your requirements — not vendor payments." },
 ];
 
-const testimonials = [
-  { name: "Rajesh & Priya Kumar", role: "Homeowners, Bengaluru", quote: "Nirmantra.ai flagged an over-quoted BOQ before we signed. We saved close to ₹6 lakh on structural work alone.", initials: "RK" },
-  { name: "Arun Menon", role: "First-time builder, Kochi", quote: "As someone with zero construction background, the health report gave me the confidence to ask the right questions.", initials: "AM" },
-  { name: "Sneha Reddy", role: "Homeowner, Hyderabad", quote: "The independent advisor call was worth it. Honest advice with no agenda — exactly what I needed.", initials: "SR" },
-];
-
 const faqs = [
   ["Is Nirmantra a contractor or builder?", "No. Nirmantra.ai is an independent construction intelligence and advisory platform for homeowners. We do not build or execute construction, so our guidance stays fully in your interest."],
   ["Does Nirmantra take commission from construction projects?", "No. We never charge a commission on construction projects you execute — regardless of your build size or which partner you choose."],
@@ -79,10 +74,15 @@ const faqs = [
 
 export default function Landing() {
   const [showPromo, setShowPromo] = useState(true);
+  const [testimonials, setTestimonials] = useState([]);
   const { user } = useAuth();
   const navigate = useNavigate();
   const askNcis = () => document.getElementById("ncis")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const createProject = () => (user ? navigate("/new-project") : startLogin("/new-project"));
+
+  useEffect(() => {
+    api.get("/testimonials").then((res) => setTestimonials(res.data)).catch(() => {});
+  }, []);
 
   return (
     <div className="min-h-screen bg-white">
@@ -330,46 +330,68 @@ export default function Landing() {
             Read all stories <ArrowRight className="h-4 w-4" strokeWidth={2} />
           </Link>
         </div>
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {STORIES.slice(0, 3).map((s) => (
             <Link key={s.id} to="/blog" data-testid={`story-card-${s.id}`}
               className="group card-premium rounded-2xl overflow-hidden hover:-translate-y-1.5 transition-transform duration-300">
-              <div className="relative h-48 overflow-hidden">
+              <div className="relative h-44 overflow-hidden">
                 <img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 text-slate-900 px-2.5 py-1 text-xs font-bold shadow-sm">
                   <TrendingDown className="h-3.5 w-3.5 text-[#0E9AC8]" strokeWidth={2} /> Saved {s.saving}
                 </span>
               </div>
-              <div className="p-6">
+              <div className="p-5">
                 <p className="text-xs text-slate-400">{s.city} · {s.area}</p>
-                <h3 className="mt-2 font-display text-lg font-bold text-slate-900 leading-snug line-clamp-2">{s.title}</h3>
-                <p className="mt-3 text-sm text-slate-600 leading-relaxed line-clamp-2">{s.summary}</p>
+                <h3 className="mt-2 font-display text-base font-bold text-slate-900 leading-snug line-clamp-2">{s.title}</h3>
+                <p className="mt-2 text-sm text-slate-600 leading-relaxed line-clamp-2">{s.summary}</p>
                 <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#0E9AC8] group-hover:gap-2 transition-all">Read story <ArrowRight className="h-4 w-4" strokeWidth={2} /></span>
               </div>
             </Link>
           ))}
+          {/* Fourth card — the 10 ways guide */}
+          <Link to="/guide/save-20-percent" data-testid="story-card-guide"
+            className="group card-premium rounded-2xl overflow-hidden hover:-translate-y-1.5 transition-transform duration-300">
+            <div className="relative h-44 overflow-hidden">
+              <img src="https://images.pexels.com/photos/19995510/pexels-photo-19995510.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940" alt="Delhi NCR home construction" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#0E9AC8] text-white px-2.5 py-1 text-xs font-bold shadow-sm">
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={2} /> Guide
+              </span>
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-slate-400">Delhi NCR · Cost saving guide</p>
+              <h3 className="mt-2 font-display text-base font-bold text-slate-900 leading-snug line-clamp-2">10 ways to save up to 20% on your NCR home</h3>
+              <p className="mt-2 text-sm text-slate-600 leading-relaxed line-clamp-2">From comparing quotations to design optimisation and material selection — the decisions that quietly cut your project cost.</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#0E9AC8] group-hover:gap-2 transition-all">Read guide <ArrowRight className="h-4 w-4" strokeWidth={2} /></span>
+            </div>
+          </Link>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6" data-testid="testimonials-grid">
           {testimonials.map((t) => (
-            <div key={t.name} className="card-premium rounded-2xl p-7 flex flex-col">
-              <Quote className="h-7 w-7 text-[#0E9AC8]/30" strokeWidth={1.5} />
-              <div className="flex gap-0.5 mt-4">
-                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-[#0E9AC8] text-[#0E9AC8]" />)}
-              </div>
-              <p className="mt-4 text-slate-700 leading-relaxed flex-1">"{t.quote}"</p>
+            <div key={t.id} data-testid={`testimonial-${t.id}`} className="card-premium rounded-2xl p-7 flex flex-col">
+              <Quote className="h-6 w-6 text-[#0E9AC8]/25" strokeWidth={1.5} />
+              <p className="mt-4 text-slate-700 leading-relaxed flex-1">{t.review}</p>
               <div className="mt-6 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold text-sm">{t.initials}</div>
-                <div>
-                  <p className="font-semibold text-slate-900 text-sm">{t.name}</p>
-                  <p className="text-xs text-slate-500">{t.role}</p>
+                <div className="h-11 w-11 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold text-sm shrink-0">{t.initials}</div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-semibold text-slate-900 text-sm">{t.customer_name}</p>
+                    {t.verified && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0E9AC8]/10 text-[#0E9AC8] px-2 py-0.5 text-[11px] font-semibold" data-testid="verified-badge">
+                        <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2} /> Verified Homeowner
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {t.customer_type} · {t.locality ? `${t.locality}, ` : ""}{t.city}
+                  </p>
                 </div>
               </div>
             </div>
           ))}
         </div>
         <p className="mt-6 text-xs text-slate-400 text-center" data-testid="proof-disclaimer">
-          Illustrative examples based on typical homeowner scenarios. Individual results vary by project.
+          Illustrative homeowner scenarios. Individual experiences and results may vary.
         </p>
       </section>
 

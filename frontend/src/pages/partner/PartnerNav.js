@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut, Users, Tag, SlidersHorizontal, Package, Inbox, LineChart } from "lucide-react";
+import { LogOut, Users, Tag, SlidersHorizontal, Package, Inbox, LineChart, MessageSquareQuote } from "lucide-react";
 
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/3lbt7aob_nirmantra_ai_icon.png";
 
@@ -16,6 +16,7 @@ export default function PartnerNav({ actions }) {
     { to: "/admin/customers", label: "Customers", icon: LineChart, show: true },
     { to: "/admin", label: "Categories & Rewards", icon: Tag, show: role === "admin" },
     { to: "/admin/plans", label: "Advisory Plans", icon: Package, show: role === "admin" },
+    { to: "/admin/testimonials", label: "Testimonials", icon: MessageSquareQuote, show: role === "admin" },
     { to: "/admin/estimate", label: "Estimate Config", icon: SlidersHorizontal, show: role === "admin" },
   ].filter((i) => i.show);
 

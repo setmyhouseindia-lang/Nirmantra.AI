@@ -1,0 +1,44 @@
+{
+  "summary": "Phase 2 Analyse Loop tested end-to-end on customer portal. Uploaded a BOQ CSV via ProjectDetail Documents tab, verified success banner + Analyse-with-NCIS handoff, chat context header with project + filename, auto-sent user message, streamed real Claude assistant reply, BOQ-specific suggestion chips, per-doc analyse buttons, and server-side message persistence.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Analyse handoff timing race",
+        "issue": "If user clicks 'Analyse with NCIS' immediately after upload while the parent's onDocChange->generate-report POST is still in-flight, the ChatTab sometimes mounts, but the auto-analysis useEffect (gated on `loaded`) can fire before analyzeDoc is applied causing an initial 'no doc name in header + no user auto-message + generic chips' state. Waiting ~1.5-2s (or letting generate-report finish) fixes it. Repro: fresh project, upload a doc, click Analyse-with-NCIS button within <500ms of the success banner appearing. Likely cause: onDocChange triggers refreshMeta + generate-report causing rapid parent re-renders; combined with StrictMode double-mount of ChatTab, the analyzeDoc-effect can be missed on first mount if `analyzeDoc` becomes null (via onAnalyzed) before the second mount runs. Recommend: guard onAnalyzed to only reset after streamReply is queued, or move focusDoc to parent-owned state that survives remounts.",
+        "affected_selectors": ["[data-testid=chat-context-header]", "[data-testid=chat-msg-user]", "[data-testid=chat-suggestions]"]
+      },
+      {
+        "flow": "Context header on chat tab re-entry",
+        "issue": "After navigating away from the chat tab and back (e.g., Documents -> AI Advisor), context header drops the focused-doc suffix ('Project · doc.csv' -> 'Project') because focusDoc is component-local state, even though the underlying chat history still contains the analysis messages. Minor UX regression on re-focus; not a message-loss bug.",
+        "affected_selectors": ["[data-testid=chat-context-header]"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/phase2_chat.png",
+    "/app/test_reports/phase2_final.png",
+    "/app/test_reports/phase2_stream_check2.png"
+  ],
+  "action_items": [
+    "Harden the Analyse handoff so that clicking analyse-with-ncis-button immediately after upload always fires the auto-analysis (avoid race with onDocChange/generate-report + StrictMode remount).",
+    "Optional: persist last-focused doc filename in context header when returning to chat tab (or derive from last analysis user message)."
+  ],
+  "critical_code_review_comments": [
+    "ProjectDetail.js is 941 lines with 6+ nested components (OverviewTab, ReportView, DocumentsTab, EstimatesTab, ChatTab, ConsultTab). Split into files under /pages/ProjectDetail/*.",
+    "ChatTab useEffect that fetches history overwrites messages unconditionally on projectId change. If a future refactor moves streamReply calls before this resolves, message loss is possible. Consider guarding with a hasHydrated ref.",
+    "StreamReply's SSE reader has no timeout/abort and no cleanup on unmount; if the user switches tabs mid-stream the fetch keeps running in the background.",
+    "analysisPrompt/CHAT_SUGGESTIONS are module-level functions inside a component file — fine, but move to a shared utils file for reuse.",
+    "focusDoc filename appears twice in header via concatenation using ' · '; consider a semantic <span> with title attribute for long filenames (truncation already applied)."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (skipped)", "frontend": "100% on core flows (with 1 minor timing race)" },
+  "test_credentials": "Seeded session_token=test_session_1786957689161 for user_test1786957689161 (email test.user@example.com) in test_database. Projects created: 7666f199-8a1c-457e-98fb-001a3c05c290 (Phase2 Test Villa) and 763cc1ae-2630-460c-9e32-ab81896aa39a (Fresh SSE Test).",
+  "seed_data_creation": "Inserted users + user_sessions doc via mongosh; created 2 projects and uploaded /tmp/boq.csv (10-line BOQ) to first project.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Phase 2 Analyse Loop is functional. Known race: don't click Analyse-with-NCIS button within ~1s of upload success while parent regenerates health report — otherwise auto-analysis effect can be skipped and header/chips fall back to generic. Anthropic Claude streaming via /api/chat works and produces India-specific BOQ analysis (rate comparisons, cost reduction, recommendations). Suggestion chips are correctly category-aware (BOQ -> 'Is this reasonable?', 'What items are missing?', etc.).",
+  "rca of the issue": "Race: DocumentsTab.onUpload -> onChange() (parent onDocChange) which awaits generate-report; the success banner appears right after POST /documents but health-report POST is still running. Clicking analyse-with-ncis-button triggers setAnalyzeDoc + setTab('chat') which mounts ChatTab. In React 18 StrictMode dev mode, ChatTab mounts, mounts-unmounts-remounts. The analyzeDoc useEffect uses handledRef to prevent re-fire, but the first mount's api.get(/chat) may resolve after the fake unmount; in the real remount analyzeDoc may already have been cleared via onAnalyzed(), so the effect never fires. Mitigation: gate onAnalyzed until after streamReply's setMessages resolves, or persist the pending analyze-doc in a ref/parent so it survives remounts."
+}

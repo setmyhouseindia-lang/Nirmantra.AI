@@ -1,0 +1,30 @@
+{
+  "summary": "Full end-to-end validation of the Nirmantra.ai homepage testimonials + '10 ways to save 20%' guide feature. Backend: 10/10 pytest cases pass covering public GET, admin CRUD (create/update/delete + persistence), and role-based security (manager cannot POST/DELETE, unauthenticated forbidden, non-existing PUT returns 404). Frontend: All 8 requirements from review_request confirmed via Playwright — 3 testimonial cards with no star ratings, exact disclaimer text, 4 story cards including guide card, /guide/save-20-percent renders hero + stats strip + 10 numbered items + CTA, admin login + testimonials nav + create with verified toggle -> verified-badge on homepage, unpublish removes from public, delete removes from admin+homepage.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_testimonials.py",
+    "/app/test_reports/pytest/testimonials.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "PUT /api/partner/testimonials/{tid} uses body.model_dump() with $set — will overwrite created_at if the caller ever includes it. AdminTestimonials.js correctly deletes created_at before PUT, but the endpoint should also strip immutable fields server-side.",
+    "POST /api/partner/testimonials returns 200 with the created doc; industry-standard is 201. Not a bug, just an API-style nit.",
+    "seed_testimonials() only seeds when the collection is empty — good — but there is no admin-facing 'reset to defaults' path. Fine for MVP.",
+    "Frontend AdminTestimonials.js: initial `verified` badge on homepage relies on a live GET after redirect; there is no optimistic update, which is correct but can feel sluggish on slow networks. No fix needed."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_testimonials.py (new)"
+  ],
+  "success_rate": { "backend": "100% (10/10)", "frontend": "100% on all requested flows" },
+  "test_credentials": "Admin admin@nirmantra.ai / Admin@2026; Manager manager@nirmantra.ai / Manager@2026 (from /app/memory/test_credentials.md).",
+  "seed_data_creation": "Playwright test created one TEST_UI testimonial and cleaned it up (edit->unpublish->delete). Pytest also creates TEST_ prefixed rows and deletes them within the test class.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Feature is complete and stable. Public GET /api/testimonials serves sorted-by-display_order published-only rows without _id leak. Admin CRUD requires role='admin'; GET /api/partner/testimonials is admin OR manager. Homepage refetch on reload is instant. Reusable pytest at /app/backend/tests/test_testimonials.py.",
+  "rca of the issue": "N/A — no bugs found."
+}

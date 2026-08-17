@@ -27,7 +27,9 @@ import AdminPortal from "@/pages/partner/AdminPortal";
 import ManagerPortal from "@/pages/partner/ManagerPortal";
 import AdminLeads from "@/pages/partner/AdminLeads";
 import AdminCustomers from "@/pages/partner/AdminCustomers";
+import AdminTestimonials from "@/pages/partner/AdminTestimonials";
 import VDA from "@/pages/vda/VDA";
+import GuideSave20 from "@/pages/GuideSave20";
 import { Toaster } from "@/components/ui/sonner";
 import ConsultCTA from "@/components/ConsultCTA";
 import { Loader2 } from "lucide-react";
@@ -47,6 +49,7 @@ function AppRouter() {
       <Route path="/" element={<Landing />} />
       <Route path="/about" element={<About />} />
       <Route path="/blog" element={<Blog />} />
+      <Route path="/guide/save-20-percent" element={<GuideSave20 />} />
       <Route path="/partners" element={<Partners />} />
       <Route path="/partner/:id" element={<VendorProfile />} />
       <Route path="/estimate" element={<Protected><EstimateStudio /></Protected>} />
@@ -66,6 +69,7 @@ function AppRouter() {
       <Route path="/manager" element={<ManagerPortal />} />
       <Route path="/admin/leads" element={<AdminLeads />} />
       <Route path="/admin/customers" element={<AdminCustomers />} />
+      <Route path="/admin/testimonials" element={<AdminTestimonials />} />
       <Route path="/vda" element={<VDA />} />
       <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
       <Route path="/new-project" element={<Protected><ProjectWizard /></Protected>} />

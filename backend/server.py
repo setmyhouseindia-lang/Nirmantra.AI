@@ -1869,6 +1869,90 @@ async def seed_partner_system():
     logger.info("Partner system seeded")
 
 # ============================================================
+#  HOMEPAGE TESTIMONIALS — admin-managed, illustrative until verified
+# ============================================================
+DEFAULT_TESTIMONIALS = [
+    {
+        "customer_name": "Amit & Neha Sharma", "initials": "AS", "city": "Noida", "locality": "Sector 150",
+        "customer_type": "Homeowners", "project_type": "New home",
+        "review": "We had quotations from two contractors and honestly couldn't understand why there was such a big difference in the rates. Nirmantra helped us understand the major cost heads and what questions we should ask before finalising anyone. It made the whole discussion with contractors much easier.",
+        "display_order": 1, "verified": False, "published": True,
+    },
+    {
+        "customer_name": "Rohit Mehta", "initials": "RM", "city": "Gurugram", "locality": "",
+        "customer_type": "Homeowner", "project_type": "New home",
+        "review": "I work in finance, not construction, so BOQs and material specifications were completely new to me. What I liked was that Nirmantra explained things in simple language instead of just giving me another estimate. I could finally understand where my money was actually going.",
+        "display_order": 2, "verified": False, "published": True,
+    },
+    {
+        "customer_name": "Sanjay Khanna", "initials": "SK", "city": "Delhi", "locality": "South Delhi",
+        "customer_type": "Homeowner", "project_type": "Renovation",
+        "review": "During renovation, every vendor had a different opinion about what material we should use. After a point it became very confusing. Nirmantra helped us compare the options on cost, quality and actual requirement. It gave us a much clearer basis to take the final decision.",
+        "display_order": 3, "verified": False, "published": True,
+    },
+]
+
+async def seed_testimonials():
+    if await db.testimonials.count_documents({}) == 0:
+        now = datetime.now(timezone.utc).isoformat()
+        await db.testimonials.insert_many([
+            {"id": str(uuid.uuid4()), **t, "created_at": now} for t in DEFAULT_TESTIMONIALS
+        ])
+        logger.info("Seeded default homeowner testimonials")
+
+def _testimonial_public(t):
+    return {
+        "id": t["id"], "customer_name": t.get("customer_name", ""), "initials": t.get("initials", ""),
+        "city": t.get("city", ""), "locality": t.get("locality", ""), "customer_type": t.get("customer_type", "Homeowner"),
+        "review": t.get("review", ""), "project_type": t.get("project_type", ""),
+        "verified": bool(t.get("verified", False)), "display_order": t.get("display_order", 0),
+    }
+
+class TestimonialBody(BaseModel):
+    customer_name: str
+    initials: str = ""
+    city: str = ""
+    locality: str = ""
+    customer_type: str = "Homeowner"
+    review: str
+    project_type: str = ""
+    display_order: int = 0
+    verified: bool = False
+    published: bool = True
+
+@api_router.get("/testimonials")
+async def list_testimonials_public():
+    rows = await db.testimonials.find({"published": True}).sort("display_order", 1).to_list(50)
+    return [_testimonial_public(t) for t in rows]
+
+@api_router.get("/partner/testimonials")
+async def list_testimonials_admin(user=Depends(require("admin", "manager"))):
+    rows = await db.testimonials.find({}, {"_id": 0}).sort("display_order", 1).to_list(200)
+    return rows
+
+@api_router.post("/partner/testimonials")
+async def create_testimonial(body: TestimonialBody, user=Depends(require("admin"))):
+    doc = {"id": str(uuid.uuid4()), **body.model_dump(), "created_at": datetime.now(timezone.utc).isoformat()}
+    if not doc.get("initials"):
+        parts = [p for p in doc["customer_name"].replace("&", " ").split() if p]
+        doc["initials"] = "".join(p[0] for p in parts[:2]).upper()
+    await db.testimonials.insert_one(doc)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@api_router.put("/partner/testimonials/{tid}")
+async def update_testimonial(tid: str, body: TestimonialBody, user=Depends(require("admin"))):
+    res = await db.testimonials.update_one({"id": tid}, {"$set": body.model_dump()})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Testimonial not found")
+    return {"ok": True}
+
+@api_router.delete("/partner/testimonials/{tid}")
+async def delete_testimonial(tid: str, user=Depends(require("admin"))):
+    await db.testimonials.delete_one({"id": tid})
+    return {"ok": True}
+
+
+# ============================================================
 #  MATERIAL INTELLIGENCE — Save / Confidence / AI Recommendation / BOQ / Downloads
 # ============================================================
 BOQ_PRICE = 199.0
@@ -2897,6 +2981,7 @@ async def startup():
         await seed_estimate_config()
         await seed_advisory_plans()
         await seed_vda()
+        await seed_testimonials()
     except Exception as e:
         logger.error(f"Partner seed failed: {e}")
 
