@@ -169,10 +169,29 @@ class ProjectCreate(BaseModel):
     city: str
     plot_area: float
     plot_unit: str = "sqft"
+    ground_coverage: Optional[int] = None  # percentage, e.g. 60
     floors: int = 1
-    budget: float
+    basement: int = 0
+    stage: str = "new"  # new | under_construction
+    budget: Optional[float] = None
     construction_type: str = "residential"
     notes: Optional[str] = ""
+
+UNIT_TO_SQFT = {"sqft": 1.0, "sqyd": 9.0, "sqm": 10.7639}
+
+def compute_construction_area(plot_area: float, plot_unit: str, ground_coverage, floors: int, basement: int):
+    plot_sqft = plot_area * UNIT_TO_SQFT.get(plot_unit, 1.0)
+    gc = (ground_coverage if ground_coverage else 100) / 100.0
+    gfa = plot_sqft * gc
+    above = gfa * max(int(floors or 1), 1)
+    base = gfa * max(int(basement or 0), 0)
+    return {
+        "plot_area_sqft": round(plot_sqft),
+        "ground_floor_area": round(gfa),
+        "above_ground_area": round(above),
+        "basement_area": round(base),
+        "est_construction_area": round(above + base),
+    }
 
 class ConsultationCreate(BaseModel):
     project_id: str
@@ -303,8 +322,9 @@ def project_public(p):
 @api_router.post("/projects")
 async def create_project(body: ProjectCreate, user=Depends(get_current_user)):
     pid = str(uuid.uuid4())
+    areas = compute_construction_area(body.plot_area, body.plot_unit, body.ground_coverage, body.floors, body.basement)
     doc = {
-        "id": pid, "user_id": user["user_id"], **body.model_dump(),
+        "id": pid, "user_id": user["user_id"], **body.model_dump(), **areas,
         "report": None, "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.projects.insert_one(doc)
@@ -418,9 +438,10 @@ PROJECT DETAILS:
 - Name: {p['name']}
 - City: {p['city']}, India
 - Plot area: {p['plot_area']} {p['plot_unit']}
+- Estimated construction area: {p.get('est_construction_area') or 'n/a'} sqft
 - Floors: {p['floors']}
 - Construction type: {p['construction_type']}
-- Owner's budget: Rs {p['budget']:,.0f}
+- Owner's budget: {('Rs %s' % format(p['budget'], ',.0f')) if p.get('budget') else 'Not specified'}
 - Owner notes: {p.get('notes') or 'None'}
 
 UPLOADED DOCUMENTS:{doc_context or ' None uploaded yet.'}"""
@@ -470,7 +491,7 @@ async def chat(body: ChatRequest, user=Depends(get_current_user)):
     history = await db.chat_messages.find({"project_id": body.project_id, "user_id": user["user_id"]},
                                           {"_id": 0}).sort("created_at", 1).to_list(500)
     report = p.get("report")
-    context = f"Project: {p['name']} in {p['city']}, {p['plot_area']} {p['plot_unit']}, {p['floors']} floor(s), budget Rs {p['budget']:,.0f}."
+    context = f"Project: {p['name']} in {p['city']}, {p['plot_area']} {p['plot_unit']}, {p['floors']} floor(s)" + (f", budget Rs {p['budget']:,.0f}." if p.get('budget') else ".")
     if report:
         context += f" Health score: {report.get('overall_score')}. Estimated cost: Rs {report.get('estimated_cost', {}).get('total_inr', 0):,.0f}."
     docs = await db.documents.find({"project_id": body.project_id, "is_deleted": False}, {"_id": 0}).sort("created_at", -1).to_list(20)

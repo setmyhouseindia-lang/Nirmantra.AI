@@ -5,6 +5,7 @@ import AuthCallback from "@/components/AuthCallback";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import ProjectDetail from "@/pages/ProjectDetail";
+import ProjectWizard from "@/pages/ProjectWizard";
 import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 import Contact from "@/pages/Contact";
@@ -67,6 +68,7 @@ function AppRouter() {
       <Route path="/admin/customers" element={<AdminCustomers />} />
       <Route path="/vda" element={<VDA />} />
       <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
+      <Route path="/new-project" element={<Protected><ProjectWizard /></Protected>} />
       <Route path="/project/:id" element={<Protected><ProjectDetail /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

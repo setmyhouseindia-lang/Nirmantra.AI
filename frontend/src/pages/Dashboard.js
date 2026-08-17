@@ -6,18 +6,11 @@ import MobileVerifyGate from "@/components/MobileVerifyGate";
 import DashboardAdvisor from "@/components/DashboardAdvisor";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import {
   Plus, FileStack, MapPin, Layers, Loader2, Building2, ArrowRight,
   Gauge, IndianRupee, TrendingDown, CalendarClock, Sparkles, Download, ShieldCheck
 } from "lucide-react";
-
-const emptyForm = { name: "", city: "", plot_area: "", plot_unit: "sqft", floors: "1", budget: "", construction_type: "residential", notes: "" };
 
 const compactINR = (n) => {
   if (!n) return "₹0";
@@ -34,9 +27,7 @@ export default function Dashboard() {
   const [myPlans, setMyPlans] = useState([]);
   const [crn, setCrn] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState(emptyForm);
+  const [showAdvisor, setShowAdvisor] = useState(false);
 
   const load = async () => {
     try {
@@ -53,10 +44,11 @@ export default function Dashboard() {
   };
   useEffect(() => { load(); }, []);
 
-  // After signing in from the home chat, take the user straight to an AI advisor.
-  const [showAdvisor, setShowAdvisor] = useState(false);
+  // After signing in, honor an intended destination (e.g. Create My Project from the homepage).
   useEffect(() => {
     if (loading) return;
+    const goto = localStorage.getItem("bg_goto");
+    if (goto) { localStorage.removeItem("bg_goto"); navigate(goto); return; }
     if (localStorage.getItem("bg_chat_continue")) {
       localStorage.removeItem("bg_chat_continue");
       if (projects.length > 0) navigate(`/project/${projects[0].id}?tab=chat`);
@@ -73,22 +65,6 @@ export default function Dashboard() {
       const a = document.createElement("a"); a.href = url; a.download = `invoice_${txnId.slice(-6)}.pdf`;
       document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
     } catch { toast.error("Invoice not available"); }
-  };
-
-  const submit = async () => {
-    if (!form.name || !form.city || !form.plot_area || !form.budget) { toast.error("Please fill all required fields"); return; }
-    setSaving(true);
-    try {
-      const payload = { ...form, plot_area: parseFloat(form.plot_area), floors: parseInt(form.floors), budget: parseFloat(form.budget) };
-      const res = await api.post("/projects", payload);
-      toast.success("Project created");
-      setOpen(false); setForm(emptyForm);
-      navigate(`/project/${res.data.id}`);
-    } catch {
-      toast.error("Failed to create project");
-    } finally {
-      setSaving(false);
-    }
   };
 
   const reported = projects.filter((p) => p.report);
@@ -122,82 +98,34 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button data-testid="new-project-button" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shadow-sm transition-colors">
-                <Plus className="mr-2 h-4 w-4" strokeWidth={2} /> New Project
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="rounded-2xl max-w-lg">
-              <DialogHeader><DialogTitle className="font-display text-2xl tracking-tight">New Construction Project</DialogTitle></DialogHeader>
-              <div className="space-y-4 py-2">
-                <div>
-                  <Label>Project name *</Label>
-                  <Input data-testid="input-name" className="rounded-xl mt-1.5" placeholder="e.g. My Villa in Whitefield"
-                    value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>City *</Label>
-                    <Input data-testid="input-city" className="rounded-xl mt-1.5" placeholder="Bengaluru"
-                      value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label>Construction type</Label>
-                    <Select value={form.construction_type} onValueChange={(v) => setForm({ ...form, construction_type: v })}>
-                      <SelectTrigger data-testid="select-type" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="residential">Residential</SelectItem>
-                        <SelectItem value="villa">Villa</SelectItem>
-                        <SelectItem value="duplex">Duplex</SelectItem>
-                        <SelectItem value="apartment">Apartment</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label>Plot area *</Label>
-                    <Input data-testid="input-area" type="number" className="rounded-xl mt-1.5" placeholder="1200"
-                      value={form.plot_area} onChange={(e) => setForm({ ...form, plot_area: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label>Unit</Label>
-                    <Select value={form.plot_unit} onValueChange={(v) => setForm({ ...form, plot_unit: v })}>
-                      <SelectTrigger data-testid="select-unit" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="sqft">sq ft</SelectItem>
-                        <SelectItem value="sqyd">sq yd</SelectItem>
-                        <SelectItem value="sqm">sq m</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Floors</Label>
-                    <Input data-testid="input-floors" type="number" className="rounded-xl mt-1.5"
-                      value={form.floors} onChange={(e) => setForm({ ...form, floors: e.target.value })} />
-                  </div>
-                </div>
-                <div>
-                  <Label>Budget (₹) *</Label>
-                  <Input data-testid="input-budget" type="number" className="rounded-xl mt-1.5" placeholder="4000000"
-                    value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
-                </div>
-                <div>
-                  <Label>Notes</Label>
-                  <Textarea data-testid="input-notes" className="rounded-xl mt-1.5" placeholder="Any specific requirements or concerns…"
-                    value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button data-testid="submit-project-button" onClick={submit} disabled={saving}
-                  className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create Project"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button data-testid="new-project-button" onClick={() => navigate("/new-project")}
+            className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shadow-sm transition-colors">
+            <Plus className="mr-2 h-4 w-4" strokeWidth={2} /> New Project
+          </Button>
         </div>
+
+        {/* Recommended next step / welcome-back band */}
+        {!loading && projects.length > 0 && (
+          <div className="mb-10 rounded-2xl border border-[#0E9AA7]/25 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="recommended-next-step">
+            <div className="flex items-start gap-4">
+              <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/20 flex items-center justify-center shrink-0">
+                <Sparkles className="h-5 w-5 text-[#7dd3fc]" strokeWidth={1.75} />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7dd3fc]">Recommended next step</p>
+                <p className="mt-1.5 text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
+                  {projects[0].report
+                    ? `Ask NCIS™ about ${projects[0].name}, or find verified vendors for your next task.`
+                    : `Continue with ${projects[0].name} — generate its Construction Health Report to unlock cost, risks and savings.`}
+                </p>
+              </div>
+            </div>
+            <Button data-testid="recommended-cta" onClick={() => navigate(projects[0].report ? `/project/${projects[0].id}?tab=chat` : `/project/${projects[0].id}?tab=report`)}
+              className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shrink-0 transition-colors">
+              {projects[0].report ? "Ask NCIS™" : "Continue"} <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+            </Button>
+          </div>
+        )}
 
         {/* KPI strip */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
@@ -276,7 +204,7 @@ export default function Dashboard() {
             <Building2 className="h-10 w-10 text-slate-300 mx-auto mb-4" strokeWidth={1.25} />
             <h3 className="font-display text-xl font-bold text-slate-900">No projects yet</h3>
             <p className="mt-2 text-slate-500">Create your first project to get your Construction Health Report.</p>
-            <Button onClick={() => setOpen(true)} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+            <Button onClick={() => navigate("/new-project")} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
               <Plus className="mr-2 h-4 w-4" /> Create Project
             </Button>
           </div>
@@ -296,7 +224,11 @@ export default function Dashboard() {
                 <div className="mt-4 space-y-2 text-sm text-slate-600">
                   <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {p.city}</div>
                   <div className="flex items-center gap-2"><Layers className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {p.plot_area} {p.plot_unit} · {p.floors} floor(s)</div>
-                  <div className="flex items-center gap-2"><IndianRupee className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {compactINR(p.budget)} budget</div>
+                  {p.est_construction_area ? (
+                    <div className="flex items-center gap-2"><Building2 className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {p.est_construction_area.toLocaleString("en-IN")} sq ft est. area</div>
+                  ) : p.budget ? (
+                    <div className="flex items-center gap-2"><IndianRupee className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {compactINR(p.budget)} budget</div>
+                  ) : null}
                   <div className="flex items-center gap-2"><FileStack className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {p.doc_count} document(s)</div>
                 </div>
                 <div className="mt-5 flex items-center text-sm font-semibold text-[#0E9AA7] group-hover:gap-2 transition-all">

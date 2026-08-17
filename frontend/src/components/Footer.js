@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-export const startLogin = () => {
+export const startLogin = (goto) => {
+  if (goto) localStorage.setItem("bg_goto", goto);
   const redirectUrl = window.location.origin + "/dashboard";
   window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
 };

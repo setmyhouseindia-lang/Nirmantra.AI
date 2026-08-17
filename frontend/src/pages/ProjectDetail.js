@@ -17,7 +17,7 @@ import { payWithRazorpay } from "@/lib/razorpay";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Loader2, Sparkles, TrendingDown, AlertTriangle, ListChecks, Upload, FileText, Image as ImageIcon,
-  Trash2, Send, CalendarIcon, ArrowLeft, IndianRupee, Bot, User as UserIcon, FileSpreadsheet,
+  Trash2, Send, CalendarIcon, ArrowLeft, ArrowRight, IndianRupee, Bot, User as UserIcon, FileSpreadsheet,
   Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard, Calculator, ShieldCheck, FileDown, Plus, Paperclip
 } from "lucide-react";
 
@@ -99,7 +99,11 @@ export default function ProjectDetail() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h1 className="font-display text-3xl lg:text-4xl tracking-tighter font-extrabold text-slate-900">{project.name}</h1>
-            <p className="mt-2 text-slate-500">{project.city} · {project.plot_area} {project.plot_unit} · {project.floors} floor(s) · Budget {compactINR(project.budget)}</p>
+            <p className="mt-2 text-slate-500">
+              {project.city} · {project.plot_area} {project.plot_unit} · {project.floors} floor(s)
+              {project.est_construction_area ? ` · ${project.est_construction_area.toLocaleString("en-IN")} sq ft est. area` : ""}
+              {project.budget ? ` · Budget ${compactINR(project.budget)}` : ""}
+            </p>
           </div>
           {report && <span className="text-sm font-bold px-3 py-1.5 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7] w-fit">Health {report.overall_score}/100</span>}
         </div>
@@ -115,7 +119,7 @@ export default function ProjectDetail() {
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
-            <OverviewTab project={project} docs={docs} consultations={consultations} onGenerate={() => setTab("report")} onBook={() => setTab("consult")} />
+            <OverviewTab project={project} docs={docs} consultations={consultations} onTab={setTab} onGenerate={() => setTab("report")} onBook={() => setTab("consult")} />
           </TabsContent>
 
           <TabsContent value="report" className="mt-6">
@@ -142,8 +146,13 @@ export default function ProjectDetail() {
   );
 }
 
-function OverviewTab({ project, docs, consultations, onGenerate, onBook }) {
+function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }) {
   const report = project.report;
+  const rec = !docs.length && !report
+    ? { label: "Upload your BOQ, drawing or quotation", desc: "NCIS™ analyses your documents to flag risks, missing items and inflated costs.", cta: "Upload Documents", act: () => onTab("documents") }
+    : docs.length && !report
+    ? { label: "Generate your Construction Health Report", desc: "Get an instant score, cost estimate, risks and savings based on your project and documents.", cta: "Generate Report", act: () => onTab("report") }
+    : { label: `Ask NCIS™ about ${project.name}`, desc: "Ask about your costs, quotations, materials or risks — and find the right vendors when needed.", cta: "Ask NCIS™", act: () => onTab("chat") };
   const savings = report ? (report.optimizations || []).reduce((a, o) => a + (o.potential_saving_inr || 0), 0) : 0;
   const CONSULT_STATUS = {
     paid_confirmed: { label: "Paid — Confirmed", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
@@ -170,6 +179,24 @@ function OverviewTab({ project, docs, consultations, onGenerate, onBook }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Recommended next step */}
+      <div className="lg:col-span-12 rounded-2xl border border-[#0E9AA7]/25 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="overview-recommended">
+        <div className="flex items-start gap-4">
+          <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/20 flex items-center justify-center shrink-0">
+            <Sparkles className="h-5 w-5 text-[#7dd3fc]" strokeWidth={1.75} />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7dd3fc]">Recommended next step</p>
+            <p className="mt-1.5 font-display text-lg font-bold text-white">{rec.label}</p>
+            <p className="mt-1 text-sm text-white/70 leading-relaxed max-w-2xl">{rec.desc}</p>
+          </div>
+        </div>
+        <Button data-testid="overview-recommended-cta" onClick={rec.act}
+          className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shrink-0 transition-colors">
+          {rec.cta} <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+        </Button>
+      </div>
+
       {/* KPI tiles */}
       <div className="lg:col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {tiles.map((t) => (

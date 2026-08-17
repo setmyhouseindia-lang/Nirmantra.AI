@@ -1,100 +1,111 @@
 {
-  "theme": "light",
-  "typography": {
-    "headings": {
-      "font_family": "Cabinet Grotesk, sans-serif",
-      "import_url": "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,500,700,400&display=swap",
-      "rules": "Must use tracking-tight or tracking-tighter for sizes > 32px. No generic sans-serif (Inter, Roboto, Open Sans) allowed. Use font-light for elegance or font-black for impact."
-    },
-    "body": {
-      "font_family": "Satoshi, sans-serif",
-      "import_url": "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap",
-      "rules": "Leading-relaxed for body text. text-base on desktop, text-sm on mobile."
-    },
-    "hierarchy": {
-      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-extrabold",
-      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
-      "h3": "text-xl sm:text-2xl font-bold",
-      "body": "text-base leading-relaxed"
-    }
-  },
+  "project_name": "Nirmantra.ai Redesign",
+  "theme": "dark",
+  "archetype": "Architectural Precision (Luxury & Performance Pro mix)",
   "colors": {
-    "archetype": "Hybrid of ARCHETYPE 1 (ORGANIC & EARTHY) and ARCHETYPE 4 (SWISS)",
-    "primary": "#C25E30",
-    "primary_description": "Terracotta / Burnt Orange, representing brick, soil, and ground truth in construction. High-contrast trigger. Used sparingly for primary CTAs like 'Book Consultation'.",
-    "background": "#FAFAFA",
-    "surface": "#FFFFFF",
-    "text_primary": "#0F172A",
-    "text_secondary": "#475569",
-    "borders": "#E2E8F0",
-    "rules": "Never use pure #000000. Tint neutral greys slightly with blue. Ensure APCA contrast compliance. Color is for function and status, not decoration. DO NOT use teal green/blue."
+    "primary": "#0E9AA7",
+    "primary_hover": "#0B7E89",
+    "background_base": "#0B1B2B",
+    "background_gradient": "linear-gradient(to bottom right, #0B1B2B, #0e2c4d, #0b6e78)",
+    "accent_blue": "#7dd3fc",
+    "accent_amber": "#EBA05B",
+    "surface_flat": "#122336",
+    "surface_glass": "rgba(11, 27, 43, 0.7)",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#94A3B8",
+    "border_subtle": "rgba(14, 154, 167, 0.15)",
+    "border_active": "rgba(14, 154, 167, 0.5)"
   },
-  "surfaces": {
-    "dashboard_cards": {
-      "style": "Grid Borders (The 'Technical' Look)",
-      "classes": "bg-white border border-slate-200/80 shadow-sm rounded-none",
-      "hover": "hover:-translate-y-1 hover:shadow-md hover:border-slate-300 transition-all duration-200 ease-out"
+  "typography": {
+    "heading_font": "Outfit, sans-serif",
+    "body_font": "Inter, sans-serif",
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl tracking-tighter font-black",
+      "h2": "text-3xl sm:text-4xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl font-semibold",
+      "body": "text-base leading-relaxed text-slate-300",
+      "overline": "text-xs uppercase tracking-[0.2em] text-teal-400 font-semibold"
     },
-    "header": {
-      "style": "Glassmorphism (Crystal Variant)",
-      "classes": "backdrop-blur-xl bg-white/80 border-b border-slate-200/50 z-50 sticky top-0",
-      "rules": "DO NOT use completely transparent background anywhere content scrolls underneath. Always maintain a minimum opacity and backdrop-blur."
-    }
+    "rules": "Never use Inter for headings. Keep tight tracking on headings. Use variable weights if available."
   },
-  "spacing_and_layouts": {
-    "philosophy": "Generous Spacing Philosophy. Use 2-3x more spacing than typical designs.",
-    "dashboard_grid": "High Density Grid (Mode B). grid-cols-1 md:grid-cols-3 lg:grid-cols-4 with gap-6. Every pixel must be utilized. Use h-full on children.",
-    "landing_grid": "The 'Tetris' Grid (Mode A). grid-cols-1 md:grid-cols-8 lg:grid-cols-12 with wide gap-8 to gap-12. Never fill 100% of the grid perfectly.",
-    "padding": "Containers with borders MUST have internal padding (p-6 or p-8) to prevent text collision."
+  "grids": {
+    "marketing_hero": "grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-center",
+    "dashboard": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+    "bento_launchpad": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
   },
-  "motion_and_interactions": {
-    "hover_states": "ALWAYS explicitly set text color on hover (e.g. hover:bg-slate-900 hover:text-white).",
-    "transitions": "Use specific properties (transition-transform, transition-opacity). DO NOT use 'transition-all' globally.",
-    "micro_interactions": "Subtle scale (-translate-y-1) and shadow changes on interactive cards (Projects, Documents)."
+  "layouts": {
+    "container": "max-w-7xl mx-auto px-6 md:px-12",
+    "section_spacing": "py-24 md:py-32",
+    "card_padding": "p-6 md:p-8",
+    "glass_header": "sticky top-0 z-50 backdrop-blur-xl bg-[#0B1B2B]/80 border-b border-[#0E9AA7]/20"
   },
-  "components_and_libraries": {
-    "forms_and_inputs": "Shadcn UI (Input, Select, Form, Checkbox, Calendar). Strip the Vercel-look to match the premium architectural brand.",
-    "tables": "Shadcn UI Table. High contrast and dense formatting for schedules, budgets, BOQ.",
-    "toasts": "Sonner (must be configured in /app/frontend/src/components/ui/sonner.jsx or .js).",
-    "icons": "lucide-react. Use thin, precise strokes to match architectural feel.",
-    "rules": "DO NOT use native HTML <input type='date'> or <select>. Use Shadcn primitives."
+  "components": {
+    "primary_button": "bg-[#0E9AA7] hover:bg-[#0B7E89] text-white px-8 py-4 rounded-full font-medium transition-transform hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(14,154,167,0.3)] flex items-center justify-center gap-2",
+    "secondary_button": "bg-transparent border border-[#0E9AA7]/30 hover:border-[#0E9AA7] text-white px-8 py-4 rounded-full font-medium transition-all hover:bg-[#0E9AA7]/10 flex items-center justify-center gap-2",
+    "card_premium": "bg-[#122336] border border-[#0E9AA7]/10 rounded-2xl p-8 hover:border-[#0E9AA7]/40 transition-colors shadow-lg relative overflow-hidden",
+    "wizard_step": "flex flex-col gap-6 w-full max-w-xl mx-auto",
+    "input_field": "w-full bg-[#0B1B2B] border border-slate-700 focus:border-[#0E9AA7] focus:ring-1 focus:ring-[#0E9AA7] rounded-xl px-4 py-3 text-white transition-colors",
+    "chat_bubble_ai": "bg-[#122336] border border-[#0E9AA7]/20 rounded-2xl rounded-tl-sm p-5 text-slate-200 w-[85%] relative",
+    "chat_bubble_user": "bg-[#0E9AA7] rounded-2xl rounded-tr-sm p-5 text-white w-[85%] ml-auto",
+    "suggestion_chip": "text-xs border border-slate-700 bg-[#0B1B2B] hover:border-[#0E9AA7] hover:text-[#0E9AA7] text-slate-400 px-4 py-2 rounded-full cursor-pointer transition-colors"
   },
-  "image_urls": {
-    "landing_hero": {
-      "url": "https://images.unsplash.com/photo-1613490493576-7fde63acd811?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBob21lJTIwY29uc3RydWN0aW9uJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc4NTczODIyNXww&ixlib=rb-4.1.0&q=85",
-      "description": "Modern white and brown concrete house for landing page hero background. Apply a bg-white/30 gradient overlay if text goes above it."
-    },
-    "documents_empty_state": {
-      "url": "https://images.unsplash.com/photo-1542621334-a254cf47733d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwxfHxhcmNoaXRlY3R1cmFsJTIwYmx1ZXByaW50cyUyMHBsYW5zfGVufDB8fHx8MTc4NTczODIyNHww&ixlib=rb-4.1.0&q=85",
-      "description": "Brown pencil on white blueprint, ideal for empty state or upload section backgrounds."
-    },
-    "consultation_cta": {
-      "url": "https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxwcmVtaXVtJTIwbW9kZXJuJTIwaG91c2UlMjBleHRlcmlvcnxlbnwwfHx8fDE3ODU3MzgyMjR8MA&ixlib=rb-4.1.0&q=85",
-      "description": "Premium modern house exterior to build trust near consultation booking."
-    }
+  "motion": {
+    "button_hover": "transform transition-all duration-200 ease-out hover:-translate-y-[2px]",
+    "card_hover": "transform transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl hover:shadow-[#0E9AA7]/10",
+    "page_transition": "animate-in fade-in slide-in-from-bottom-4 duration-500",
+    "staggered_list": "animation-delay applied to children for sequential reveal"
   },
   "accessibility": {
-    "testing": "All interactive and key informational elements MUST include a 'data-testid' attribute (e.g., data-testid='login-button', data-testid='project-card').",
-    "contrast": "Ensure minimum 4.5:1 ratio for normal text. Provide clear focus rings (e.g. focus:ring-2 focus:ring-primary/50 focus:outline-none).",
-    "motion": "Respect prefers-reduced-motion via CSS."
+    "focus_ring": "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E9AA7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B2B]",
+    "contrast": "Ensure text meets minimum 4.5:1 ratio. Use APCA calculator for dark mode readability.",
+    "aria": "Use aria-labels for all icon buttons. aria-hidden on purely decorative SVG icons."
   },
-  "general_ui_ux_design_guidelines": [
-    "Design decisions must map to the feeling of trust, structure, and premium architectural quality.",
-    "Prioritize optical alignment over strict geometric alignment (e.g., offset text padding next to round icons).",
-    "Never center-align paragraphs, lists, forms, or dense content. Default to left-align.",
-    "Dashboard F-pattern hierarchy: place the 'North Star Metric' (e.g., Overall Project Health Score) in the top-left quadrant of the dashboard.",
-    "Leverage progressive disclosure: show summaries first in dashboard view, provide drill-down clicks for full BOQ and schedule details."
+  "media": {
+    "image_overlays": "bg-black/40 for hero sections to ensure text contrast without killing the image. Never use solid color masks.",
+    "border_radius": "Keep media border-radius consistent with parent containers (e.g., rounded-xl inside rounded-2xl cards)."
+  },
+  "image_urls": {
+    "hero_background": {
+      "url": "https://images.pexels.com/photos/18214902/pexels-photo-18214902.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Lit-up modern residential building façade at dusk (perfect for dark navy brand context)"
+    },
+    "project_creation_bg": {
+      "url": "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBob21lJTIwZXh0ZXJpb3J8ZW58MHx8fHwxNzg2OTU2MDQwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "White and brown concrete building under blue sky"
+    },
+    "documents_blueprint": {
+      "url": "https://images.pexels.com/photos/9615249/pexels-photo-9615249.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Close-up of architectural blueprints on a desk"
+    }
+  },
+  "instructions_to_main_agent": [
+    "You are redesigning Nirmantra.ai. Keep the current brand colors (Teal #0E9AA7, Navy #0B1B2B).",
+    "DO NOT change backend logic, databases, or internal NCIS engines. This is a UI/UX improvement only.",
+    "HERO SECTION: Must only have ONE primary CTA: 'CREATE MY PROJECT'. Remove 'Book Paid Expert Consultation' from the hero. Use the provided image in 'hero_background'.",
+    "PROJECT CREATION: Must be a guided step-by-step wizard (Project Name, City, Plot Area, Ground Coverage, Floors, Basement, Current Stage, Budget).",
+    "AREA CALCULATOR: Include a live auto-calculating 'Estimated Construction Area' display on the side or top of the wizard.",
+    "LAUNCHPAD: After project creation, do not go to homepage. Show a 'YOUR PROJECT IS READY' screen with 4 large action cards: Get Estimate, Upload Docs, Ask NCIS, Find Vendors.",
+    "DASHBOARD: Must have a prominent 'RECOMMENDED NEXT STEP' card at the very top. Organize the rest into clean grid widgets.",
+    "NCIS CHAT: Context header must show project name + document name. Use 'suggestion_chip' for contextual follow-up questions.",
+    "DOCUMENT UPLOAD: Successful upload immediately shows 'ANALYSE WITH NCIS' CTA which transitions straight into the chat view.",
+    "ESCALATION: Put 'TALK TO AN EXPERT' CTAs contextually in the dashboard and after chat responses, NEVER in the main marketing hero.",
+    "COMPONENTS: Prefer shadcn/ui customized with our premium dark brand tokens for interactive forms, use standard HTML/Tailwind for marketing layouts."
   ],
   "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
-    "You MUST NOT apply universal transitions like 'transition: all'. Apply specific transitions exclusively (e.g., transition-colors, transition-transform).",
-    "You MUST NOT center align the app container in App.css (.App { text-align: center; }).",
-    "Do not create generic centered layouts, simplistic gradients, or uniform 'Vercel-default' styling.",
-    "Create depth through layered design elements with explicit z-index hierarchy and crystal glass backdrop filters.",
-    "Use sharp rectangular or subtly rounded buttons with deliberate hover animations to match the architectural theme.",
-    "NEVER use AI assistant emoji characters (🤖, 🧠, 💡, 🔮, 🎯) as icons.",
-    "NEVER use placeholder image URLs. Use the provided image_urls strictly.",
-    "Incorporate 2-3x more padding/margin than feels standard (p-6, p-8, p-12) to create breathing room.",
-    "Implement Sonner for toast notifications. Component will be at /app/frontend/src/components/ui/sonner.js",
-    "Use Shadcn JS components since the workspace is JS-based, not TS-based."
+    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients everywhere. Reserve the #0e2c4d gradient strictly for large, empty background sections (like `.ncis-grid-bg`), not components.",
+    "Don't make generic centered layouts. Use asymmetrical bento grids or left-aligned optical structures.",
+    "Create depth through layered design elements with z-index hierarchy (Base -> Glass Overlay -> Floating Card).",
+    "Use glass-morphism effects with backdrop filters (backdrop-blur-xl bg-[#0B1B2B]/70) for headers and sticky navigation.",
+    "You MUST NOT apply universal transition (e.g., `transition: all`). Always add transitions for specific properties (e.g., `transition-transform`, `transition-colors`).",
+    "You MUST NOT center align the app container, i.e. do not add `.App { text-align: center; }` in the css file. This disrupts the human natural reading flow of text.",
+    "Always use modern button styles (rounded-full/pill-shaped) with interaction animations & color relevant to the app style.",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons. Use Phosphor Icons or Lucide React (clean SVG vectors).",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., `data-testid=\"create-project-btn\"`) to facilitate robust automated testing.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Use `sonner` for toasts. The component is located in `/app/src/components/ui/sonner.tsx`. Do NOT build a custom toast.",
+    "Use `.js` files for your implementation, not `.tsx`, as requested by the constraints."
   ]
 }

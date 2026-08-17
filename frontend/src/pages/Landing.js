@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
 import PublicNav from "@/components/PublicNav";
 import Footer, { startLogin } from "@/components/Footer";
 import LandingChat from "@/components/LandingChat";
@@ -78,7 +79,10 @@ const faqs = [
 
 export default function Landing() {
   const [showPromo, setShowPromo] = useState(true);
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const askNcis = () => document.getElementById("ncis")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const createProject = () => (user ? navigate("/new-project") : startLogin("/new-project"));
 
   return (
     <div className="min-h-screen bg-white">
@@ -118,18 +122,23 @@ export default function Landing() {
               India's AI-Powered Construction Advisor for Independent Homeowners
             </p>
             <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600 max-w-xl">
-              Nirmantra helps you understand construction costs, materials, quotations, risks and project
-              decisions — before you spend.
+              Tell Nirmantra about your project and get construction intelligence — costs, materials, quotations
+              and risks — tailored to your requirements, before you spend.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
-              <Button onClick={startLogin} data-testid="hero-primary-cta"
+              <Button onClick={createProject} data-testid="hero-primary-cta"
                 className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
-                Get My Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+                Create My Project <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
               <Button onClick={askNcis} variant="outline" data-testid="hero-secondary-cta"
                 className="rounded-xl h-14 px-7 text-base border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
-                <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS a Question
+                <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS™
               </Button>
+            </div>
+            <div className="mt-4">
+              <Link to="/partners" data-testid="hero-vendors-link" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#0E9AA7] transition-colors">
+                Or explore verified vendors <ArrowRight className="h-4 w-4" strokeWidth={2} />
+              </Link>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-3 max-w-lg">
               {trustBadges.map((b) => (
@@ -243,9 +252,9 @@ export default function Landing() {
           ))}
         </div>
         <div className="mt-12 flex justify-center">
-          <Button onClick={startLogin} data-testid="how-cta"
+          <Button onClick={createProject} data-testid="how-cta"
             className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
-            Get My Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+            Create My Project <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
           </Button>
         </div>
       </section>
@@ -399,13 +408,13 @@ export default function Landing() {
               Before you commit your money, understand your cost, materials, quotations and construction risks.
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
-              <Button onClick={startLogin} data-testid="cta-primary"
+              <Button onClick={createProject} data-testid="cta-primary"
                 className="bg-[#0E9AA7] hover:bg-white hover:text-slate-900 text-white rounded-xl h-14 px-8 text-base font-semibold transition-colors">
-                Get My Free Construction Health Report
+                Create My Project
               </Button>
               <Button onClick={askNcis} data-testid="cta-secondary" variant="outline"
                 className="rounded-xl h-14 px-7 bg-transparent text-white border-white/40 hover:bg-white hover:text-slate-900 transition-colors">
-                <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS a Question
+                <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS™
               </Button>
             </div>
           </div>

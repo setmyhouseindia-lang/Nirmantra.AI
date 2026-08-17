@@ -19,6 +19,7 @@ export default function ConsultCTA() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  if (!user) return null;
   if (pathname.startsWith("/vda")) return null;
   return (
     <button data-testid="floating-consult-cta" onClick={() => bookConsultation(navigate, user)}

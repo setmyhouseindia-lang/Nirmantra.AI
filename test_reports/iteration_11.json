@@ -1,0 +1,44 @@
+{
+  "summary": "Phase 1 UX redesign verified end-to-end. Backend POST /api/projects accepts new wizard fields, computes est_construction_area correctly (200 sqyd/60%/3fl/1bsmt = 4,320 sqft; plot_area_sqft = 1,800), and budget is truly optional (omit/null both return 200, not 422). Frontend: logged-out Landing hero shows the correct CTAs and hides the floating ConsultCTA; /new-project wizard is fully functional with the LIVE calculator matching backend math to the sqft; Launchpad, Dashboard recommended band, and ProjectDetail Overview recommended card all render with expected data-testids.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Dashboard → New Project button click for unverified-mobile users", "issue": "MobileVerifyGate dialog overlay (Radix Dialog) intercepts pointer events on the whole page, so [data-testid=new-project-button] cannot be clicked until the user completes/dismisses mobile verification. Pre-existing behaviour, not part of Phase 1 scope, but worth confirming intent — the same overlay would block [data-testid=recommended-cta]. The button/route themselves are correct.", "affected_selectors": ["[data-testid=new-project-button]", "[data-testid=recommended-cta]"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_project_wizard.py",
+    "/app/test_reports/pytest/project_wizard.xml"
+  ],
+  "action_items": [
+    "(Optional) Confirm whether MobileVerifyGate should permit navigation to /new-project without OTP verification — currently it blocks all Dashboard interactions until mobile is verified."
+  ],
+  "critical_code_review_comments": [
+    "ProjectWizard.js:36 useMemo — client-side rounding is done only for display (Math.round in fmtSqft), while backend rounds each component (plot_sqft, gfa, above, base). For most inputs both match; for fractional sqm inputs the totals could differ by 1-2 sqft. Not a bug for the tested case.",
+    "Dashboard.js:116-128 — the IIFE inside JSX renders an unused <input type=\"hidden\" value={rec.to}/>. Harmless dead code; consider removing.",
+    "Landing.js:85 — createProject() uses localStorage via startLogin('/new-project'), and Dashboard reads bg_goto to redirect post-login. Works, but couples routing state to localStorage — a URL-param based redirect would be cleaner.",
+    "server.py:182 compute_construction_area — ground_coverage falsy path defaults to 100%. If ground_coverage=0 is explicitly sent, it silently becomes 100. Consider `if ground_coverage is None`."
+  ],
+  "updated_files": ["/app/backend/tests/test_project_wizard.py (new)"],
+  "success_rate": {"backend": "100% (3/3 pytest)", "frontend": "100% of Phase 1 UX requirements verified"},
+  "test_credentials": "Seeded a customer session in test_database (users + user_sessions) for the run; cleaned up after.",
+  "seed_data_creation": "One customer session + one test project created during UI run; both deleted at end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "verified_flows": [
+    "Landing logged-out: hero-primary-cta='Create My Project', hero-secondary-cta='Ask NCIS™', hero-vendors-link visible, floating-consult-cta NOT rendered (0 elements)",
+    "Wizard Step1: wizard-next disabled with no fields, disabled with only name, enabled after name+city",
+    "Wizard live calc for plot_area=200, unit=sqyd, coverage=60, floors=3, basement=1 → [data-testid=wizard-total-area] = '4,320 Sq Ft' (matches backend est_construction_area=4320, plot_area_sqft=1800)",
+    "Wizard Step4 create with budget empty → 200, Launchpad rendered with launchpad-summary showing 'Estimated Construction Area 4,320 Sq Ft' and all 4 action cards (launch-estimate, launch-upload, launch-chat, launch-vendors)",
+    "launch-chat navigates to /project/{id}?tab=chat",
+    "Dashboard: recommended-next-step band present with recommended-cta; new-project-button visible (blocked by MobileVerifyGate for unverified mobile users, see integration_issues)",
+    "ProjectDetail Overview: overview-recommended card + overview-recommended-cta both visible",
+    "Backend POST /api/projects with plot_area:200, plot_unit:'sqyd', ground_coverage:60, floors:3, basement:1, budget:null → 200; est_construction_area=4320, plot_area_sqft=1800, ground_floor_area=1080, above_ground_area=3240, basement_area=1080",
+    "Backend POST /api/projects with budget field omitted entirely → 200 (no 422)",
+    "Backend POST /api/projects with plot_unit='sqm' → correct conversion (100 sqm ≈ 1076 sqft)"
+  ],
+  "context_for_next_testing_agent": "Regression tests live at /app/backend/tests/test_project_wizard.py — fully seeds/cleans MongoDB test_database sessions. Rerun with: pytest backend/tests/test_project_wizard.py. Frontend wizard flow can be re-tested by seeding a user_sessions row and setting cookie session_token, then hitting /new-project directly. MobileVerifyGate can be bypassed for testing by setting mobile_verified:true on the users doc.",
+  "rca of the issue": "No bugs found in Phase 1 UX scope. Backend math and frontend live calculator agree exactly for the specified test vector."
+}
