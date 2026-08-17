@@ -478,7 +478,7 @@ export default function EstimateStudio() {
                       {boqLoading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating…</> : <><Sparkles className="h-4 w-4 mr-2" /> {coupon.status?.active ? "Or pay ₹199" : "Unlock BOQ · ₹199"}</>}
                     </Button>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">One-time · Secure payment via Stripe · Test card 4242 4242 4242 4242</p>
+                  <p className="text-xs text-slate-400 mt-2">One-time · Secure payment via Razorpay · UPI, cards &amp; netbanking</p>
                 </div>
               )}
             </Card>

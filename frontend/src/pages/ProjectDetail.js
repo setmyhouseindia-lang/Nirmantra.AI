@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { payWithRazorpay } from "@/lib/razorpay";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Loader2, Sparkles, TrendingDown, AlertTriangle, ListChecks, Upload, FileText, Image as ImageIcon,
@@ -694,12 +695,16 @@ function ConsultTab({ projectId }) {
     if (promo.trim() && !discountable) { toast.error("Promo codes don't apply to on-site consultations"); return; }
     setSaving(true);
     try {
-      localStorage.setItem("bg_pending_project", projectId);
-      const res = await api.post("/consultations/checkout", {
-        project_id: projectId, tier, preferred_date: format(date, "yyyy-MM-dd"), slot,
-        phone, message, promo_code: promo.trim(), origin_url: window.location.origin,
+      await payWithRazorpay({
+        orderPath: "/consultations/razorpay-order",
+        orderBody: {
+          project_id: projectId, tier, preferred_date: format(date, "yyyy-MM-dd"), slot,
+          phone, message, promo_code: promo.trim(),
+        },
+        description: pkg?.label || "Consultation",
+        onSuccess: () => { toast.success("Payment successful! Your consultation is booked."); navigate("/dashboard"); },
+        onFailure: (e) => { if (e?.message !== "cancelled") toast.error(e?.response?.data?.detail || "Payment could not be completed"); setSaving(false); },
       });
-      window.location.href = res.data.checkout_url;
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Could not start payment. Try again.");
       setSaving(false);
@@ -806,7 +811,7 @@ function ConsultTab({ projectId }) {
             className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 transition-colors">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><IndianRupee className="mr-1 h-4 w-4" strokeWidth={2} /> Pay {inr(effectivePrice)} &amp; Book</>}
           </Button>
-          <p className="text-xs text-slate-400 text-center">Secure payment via Stripe. Test card: 4242 4242 4242 4242.</p>
+          <p className="text-xs text-slate-400 text-center">Secure payment via Razorpay · UPI, cards &amp; netbanking supported.</p>
         </div>
       </div>
     </div>

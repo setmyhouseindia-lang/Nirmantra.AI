@@ -2103,12 +2103,73 @@ async def razorpay_verify(body: RzpVerify, user=Depends(get_current_user)):
     if txn.get("purpose") == "boq" and txn.get("estimate_id"):
         await db.estimates.update_one({"id": txn["estimate_id"], "user_id": user["user_id"]},
             {"$set": {"boq_paid": True}})
+    elif txn.get("purpose") == "consult" and txn.get("consultation_id"):
+        await db.consultations.update_one({"id": txn["consultation_id"]},
+            {"$set": {"status": "paid_confirmed", "paid_at": datetime.now(timezone.utc).isoformat()}})
     elif txn.get("purpose") == "plan" and txn.get("plan_id"):
         await db.users.update_one({"user_id": user["user_id"]},
             {"$addToSet": {"plans": {"plan_id": txn["plan_id"], "name": txn.get("plan_name"),
                                      "purchased_at": datetime.now(timezone.utc).isoformat(),
                                      "order_id": body.razorpay_order_id}}})
     return {"paid": True, "purpose": txn.get("purpose")}
+
+class ConsultRzpOrder(BaseModel):
+    project_id: str
+    tier: str
+    preferred_date: str
+    slot: str
+    phone: str
+    message: Optional[str] = ""
+    promo_code: Optional[str] = ""
+
+@api_router.post("/consultations/razorpay-order")
+async def consult_razorpay_order(body: ConsultRzpOrder, user=Depends(get_current_user)):
+    if not _rzp_client:
+        raise HTTPException(status_code=503, detail="Payments are not configured. Please try again later.")
+    p = await db.projects.find_one({"id": body.project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Project not found")
+    pkg = CONSULT_PACKAGES.get(body.tier)
+    if not pkg:
+        raise HTTPException(status_code=400, detail="Invalid consultation tier")
+    if body.slot not in SLOTS:
+        raise HTTPException(status_code=400, detail="Invalid slot")
+    if await _slot_taken(body.preferred_date, body.slot):
+        raise HTTPException(status_code=409, detail="That slot is already booked. Please choose another.")
+
+    amount = pkg["amount"]
+    promo = (body.promo_code or "").strip().upper()
+    applied_promo = None
+    if promo:
+        if promo not in PROMO_CODES:
+            raise HTTPException(status_code=400, detail="Invalid promo code")
+        if not pkg["discountable"]:
+            raise HTTPException(status_code=400, detail="Promo codes are not applicable to on-site consultations")
+        amount = PROMO_CODES[promo]
+        applied_promo = promo
+
+    consult_id = str(uuid.uuid4())
+    await db.consultations.insert_one({
+        "id": consult_id, "user_id": user["user_id"], "project_id": body.project_id,
+        "tier": body.tier, "tier_label": pkg["label"], "mode": pkg["mode"], "duration": pkg["duration"],
+        "preferred_date": body.preferred_date, "slot": body.slot, "slot_label": SLOTS[body.slot],
+        "phone": body.phone, "message": body.message, "amount": amount, "promo_code": applied_promo,
+        "status": "pending_payment", "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    try:
+        order = await asyncio.to_thread(_rzp_client.order.create, {
+            "amount": int(amount * 100), "currency": "INR", "payment_capture": 1,
+            "notes": {"purpose": "consult", "consultation_id": consult_id, "user_id": user["user_id"]}})
+    except Exception as e:
+        logger.error(f"Razorpay consult order error: {e}")
+        raise HTTPException(status_code=502, detail="Could not start payment. Please try again.")
+    await db.payment_transactions.insert_one({
+        "provider": "razorpay", "order_id": order["id"], "amount": amount, "currency": "inr",
+        "user_id": user["user_id"], "purpose": "consult", "consultation_id": consult_id,
+        "project_id": body.project_id, "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()})
+    return {"order_id": order["id"], "amount": int(amount * 100), "currency": "INR", "key_id": RAZORPAY_KEY_ID}
+
 
 @api_router.post("/estimate/boq/generate")
 async def boq_generate(body: BoqGenerate, user=Depends(get_current_user)):

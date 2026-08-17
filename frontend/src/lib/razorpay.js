@@ -13,12 +13,15 @@ function loadCheckout() {
 }
 
 // Opens Razorpay Checkout for a given purpose, then verifies on the backend.
-export async function payWithRazorpay({ purpose, estimate_id, plan_id, description, prefill = {}, onSuccess, onFailure }) {
+// Pass orderPath + orderBody to use a custom order-creation endpoint (e.g. consultations).
+export async function payWithRazorpay({ purpose, estimate_id, plan_id, description, prefill = {}, orderPath, orderBody, onSuccess, onFailure }) {
   const ok = await loadCheckout();
   if (!ok) { onFailure && onFailure(new Error("Could not load the payment window. Check your connection.")); return; }
   let order;
   try {
-    const { data } = await api.post("/razorpay/create-order", { purpose, estimate_id, plan_id });
+    const path = orderPath || "/razorpay/create-order";
+    const body = orderBody || { purpose, estimate_id, plan_id };
+    const { data } = await api.post(path, body);
     order = data;
   } catch (e) { onFailure && onFailure(e); return; }
   const rzp = new window.Razorpay({
