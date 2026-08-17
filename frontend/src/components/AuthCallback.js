@@ -35,7 +35,7 @@ export default function AuthCallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA]">
       <div className="flex flex-col items-center gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-[#0E9AA7]" strokeWidth={1.5} />
+        <Loader2 className="h-8 w-8 animate-spin text-[#0E9AC8]" strokeWidth={1.5} />
         <p className="text-slate-500 text-sm">Signing you in…</p>
       </div>
     </div>

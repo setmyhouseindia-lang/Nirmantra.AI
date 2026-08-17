@@ -49,7 +49,7 @@ export default function Partners() {
       <section className="hero-wash border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-6 pt-16 pb-10 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
-            <ShieldCheck className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
+            <ShieldCheck className="h-4 w-4 text-[#0E9AC8]" strokeWidth={2} />
             <span className="text-xs font-semibold tracking-wide text-slate-600">Nirmantra Verified Partner Network</span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">Find your construction partner</h1>
@@ -80,14 +80,14 @@ export default function Partners() {
       <main className="max-w-6xl mx-auto px-6 py-10">
         <p className="text-sm text-slate-500 mb-5" data-testid="partners-count">{loading ? "Loading partners…" : `${shown.length} verified partner${shown.length === 1 ? "" : "s"}`}</p>
         {loading ? (
-          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>
+          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div>
         ) : shown.length === 0 ? (
           <div className="text-center py-24 text-slate-500"><Building2 className="h-10 w-10 text-slate-300 mx-auto mb-3" />No partners match your filters yet.</div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="partners-grid">
             {shown.map((p) => (
               <div key={p.id} data-testid={`partner-card-${p.id}`} className="card-premium rounded-2xl overflow-hidden group flex flex-col hover:-translate-y-0.5 transition-transform">
-                <div className="relative h-36 bg-gradient-to-br from-[#0E9AA7] to-[#0B5563] overflow-hidden">
+                <div className="relative h-36 bg-gradient-to-br from-[#0E9AC8] to-[#0B5563] overflow-hidden">
                   {p.cover_url ? <img src={mediaFull(p.cover_url)} alt="" className="h-full w-full object-cover opacity-90 group-hover:scale-105 transition-transform" />
                     : <div className="h-full w-full flex items-center justify-center"><span className="font-display text-3xl font-extrabold text-white/90">{initials(p.company_name)}</span></div>}
                   {p.verified && <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 text-emerald-700 px-2.5 py-1 text-[11px] font-bold shadow"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span>}
@@ -96,15 +96,15 @@ export default function Partners() {
                 <div className="p-5 flex flex-col flex-1">
                   <h3 className="font-display text-lg font-bold text-slate-900 leading-tight">{p.company_name}</h3>
                   <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5 text-[#0E9AA7]" />{(p.categories || [])[0]}</span>
-                    <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#0E9AA7]" />{p.city || (p.service_cities || "").split(",")[0]}</span>
+                    <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5 text-[#0E9AC8]" />{(p.categories || [])[0]}</span>
+                    <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#0E9AC8]" />{p.city || (p.service_cities || "").split(",")[0]}</span>
                   </div>
                   {p.about && <p className="mt-3 text-sm text-slate-500 line-clamp-2">{p.about}</p>}
                   <div className="mt-3 flex items-center gap-4 text-xs text-slate-500">
                     {p.experience_years ? <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" />{p.experience_years} yrs</span> : null}
                     {p.projects_handled ? <span className="inline-flex items-center gap-1"><Layers className="h-3.5 w-3.5" />{p.projects_handled} projects</span> : null}
                   </div>
-                  <Button data-testid={`view-profile-${p.id}`} onClick={() => navigate(`/partner/${p.id}`)} className="mt-4 w-full rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89] mt-auto">View Profile <ArrowRight className="h-4 w-4 ml-1.5" /></Button>
+                  <Button data-testid={`view-profile-${p.id}`} onClick={() => navigate(`/partner/${p.id}`)} className="mt-4 w-full rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4] mt-auto">View Profile <ArrowRight className="h-4 w-4 ml-1.5" /></Button>
                 </div>
               </div>
             ))}

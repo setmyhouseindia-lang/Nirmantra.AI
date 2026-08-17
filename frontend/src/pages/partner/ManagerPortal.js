@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Loader2, Download, CheckCheck, Users, FileText } from "lucide-react";
 
 const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["live", "Live"], ["hold", "Hold"], ["paused", "Paused"], ["rejected", "Rejected"], ["removed", "Removed"]];
-const ACTIONS = [["approved", "Approve", "bg-emerald-600"], ["live", "Make Live", "bg-[#0E9AA7]"], ["hold", "Hold", "bg-blue-600"], ["paused", "Pause", "bg-slate-500"], ["rejected", "Reject", "bg-red-600"]];
+const ACTIONS = [["approved", "Approve", "bg-emerald-600"], ["live", "Make Live", "bg-[#0E9AC8]"], ["hold", "Hold", "bg-blue-600"], ["paused", "Pause", "bg-slate-500"], ["rejected", "Reject", "bg-red-600"]];
 const SS = { pending: "bg-amber-100 text-amber-700", approved: "bg-emerald-100 text-emerald-700", live: "bg-teal-100 text-teal-700", paused: "bg-slate-100 text-slate-600", hold: "bg-blue-100 text-blue-700", rejected: "bg-red-100 text-red-700", suspended: "bg-red-100 text-red-700", removed: "bg-slate-200 text-slate-500" };
 
 export default function ManagerPortal() {
@@ -71,7 +71,7 @@ export default function ManagerPortal() {
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
             <div className="card-premium rounded-xl p-4"><p className="font-display text-2xl font-extrabold text-slate-900">{analytics.total}</p><p className="text-xs text-slate-500">Total</p></div>
             {TABS.slice(1).map(([k, l]) => (
-              <div key={k} className="card-premium rounded-xl p-4"><p className="font-display text-2xl font-extrabold text-[#0E9AA7]">{analytics.by_status[k] || 0}</p><p className="text-xs text-slate-500">{l}</p></div>
+              <div key={k} className="card-premium rounded-xl p-4"><p className="font-display text-2xl font-extrabold text-[#0E9AC8]">{analytics.by_status[k] || 0}</p><p className="text-xs text-slate-500">{l}</p></div>
             ))}
           </div>
         )}
@@ -79,7 +79,7 @@ export default function ManagerPortal() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex flex-wrap gap-1.5">
             {TABS.map(([k, l]) => (
-              <button key={k} data-testid={`mtab-${k}`} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${tab === k ? "bg-[#0E9AA7] text-white" : "bg-white border border-slate-200 text-slate-600 hover:border-[#0E9AA7]"}`}>{l}</button>
+              <button key={k} data-testid={`mtab-${k}`} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${tab === k ? "bg-[#0E9AC8] text-white" : "bg-white border border-slate-200 text-slate-600 hover:border-[#0E9AC8]"}`}>{l}</button>
             ))}
           </div>
           <div className="flex gap-2">
@@ -88,7 +88,7 @@ export default function ManagerPortal() {
           </div>
         </div>
 
-        {loading ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div> : (
+        {loading ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div> : (
           <div className="card-premium rounded-2xl overflow-hidden">
             {vendors.length === 0 ? <div className="p-16 text-center text-slate-500"><Users className="h-10 w-10 text-slate-300 mx-auto mb-3" />No vendors in this list.</div> : (
               <table className="w-full text-sm">
@@ -101,7 +101,7 @@ export default function ManagerPortal() {
                       <td className="p-3"><input type="checkbox" data-testid={`vcheck-${v.id}`} checked={sel.includes(v.id)} onChange={(e) => setSel(e.target.checked ? [...sel, v.id] : sel.filter((x) => x !== v.id))} /></td>
                       <td className="p-3"><p className="font-semibold text-slate-800">{v.company_name || v.name}</p><p className="text-xs text-slate-400">{v.email} · {v.mobile}</p></td>
                       <td className="p-3 hidden md:table-cell text-slate-500 text-xs">{(v.categories || []).slice(0, 2).join(", ") || "—"}</td>
-                      <td className="p-3"><div className="flex items-center gap-2"><div className="h-1.5 w-16 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#0E9AA7]" style={{ width: `${v.completion}%` }} /></div><span className="text-xs text-slate-500">{v.completion}%</span></div></td>
+                      <td className="p-3"><div className="flex items-center gap-2"><div className="h-1.5 w-16 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#0E9AC8]" style={{ width: `${v.completion}%` }} /></div><span className="text-xs text-slate-500">{v.completion}%</span></div></td>
                       <td className="p-3"><span className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${SS[v.status]}`}>{v.status}</span>{v.verified && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600" title="Nirmantra Verified"><CheckCheck className="h-3 w-3" />Verified</span>}</td>
                       <td className="p-3 text-right"><Button size="sm" variant="outline" data-testid={`view-${v.id}`} onClick={() => openDetail(v.id)} className="rounded-lg">Review</Button></td>
                     </tr>
@@ -149,7 +149,7 @@ export default function ManagerPortal() {
 
               <div className="border-t pt-3">
                 <p className="text-xs uppercase text-slate-400 mb-2">Notes & history</p>
-                <div className="flex gap-2 mb-3"><Textarea data-testid="note-input" className="rounded-xl min-h-[40px]" placeholder="Add a note…" value={note} onChange={(e) => setNote(e.target.value)} /><Button data-testid="add-note" onClick={addNote} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">Add</Button></div>
+                <div className="flex gap-2 mb-3"><Textarea data-testid="note-input" className="rounded-xl min-h-[40px]" placeholder="Add a note…" value={note} onChange={(e) => setNote(e.target.value)} /><Button data-testid="add-note" onClick={addNote} className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl">Add</Button></div>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {(detail.notes || []).map((n) => (
                     <div key={n.id} className="text-sm bg-slate-50 rounded-lg p-2.5"><p className="text-slate-700">{n.note}</p><p className="text-xs text-slate-400 mt-0.5">{n.author} · {new Date(n.created_at).toLocaleString()}</p></div>

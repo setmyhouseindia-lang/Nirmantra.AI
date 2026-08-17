@@ -46,7 +46,7 @@ const COMPARE_ROWS = [
 ];
 
 const Mark = ({ kind }) => {
-  if (kind === "yes") return <CheckCircle2 className="h-5 w-5 text-[#0E9AA7]" strokeWidth={2} />;
+  if (kind === "yes") return <CheckCircle2 className="h-5 w-5 text-[#0E9AC8]" strokeWidth={2} />;
   if (kind === "partial") return <Minus className="h-5 w-5 text-amber-400" strokeWidth={2.5} />;
   return <X className="h-5 w-5 text-slate-300" strokeWidth={2} />;
 };
@@ -62,8 +62,8 @@ export default function Technology() {
       {/* HERO */}
       <section className="relative overflow-hidden bg-[#0B1B2B] text-white">
         <div className="absolute inset-0 ncis-grid-bg opacity-70" />
-        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-[#0E9AA7]/25 blur-[120px]" />
-        <div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-[#0E9AA7]/15 blur-[120px]" />
+        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-[#0E9AC8]/25 blur-[120px]" />
+        <div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-[#0E9AC8]/15 blur-[120px]" />
         <div className="relative max-w-6xl mx-auto px-6 pt-20 pb-24 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-wide text-white/80 animate-fade-up" data-testid="tech-eyebrow">
             <Sparkles className="h-3.5 w-3.5 text-[#4FD1DB]" /> POWERED BY NCIS™
@@ -82,7 +82,7 @@ export default function Technology() {
           </p>
           <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3 animate-fade-up" style={{ animationDelay: "240ms" }}>
             <Button data-testid="tech-cta-primary" onClick={startLogin}
-              className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-sm font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
+              className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-12 px-7 text-sm font-semibold shadow-lg shadow-[#0E9AC8]/20 transition-colors">
               Generate Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
             </Button>
             <Button data-testid="tech-cta-secondary" variant="outline" onClick={() => bookConsultation(navigate, user)}
@@ -96,7 +96,7 @@ export default function Technology() {
       {/* ECOSYSTEM */}
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center max-w-2xl mx-auto">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">The NCIS Ecosystem</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">The NCIS Ecosystem</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">One intelligence platform. Ten engines.</h2>
           <p className="mt-4 text-slate-500">Every Nirmantra recommendation is powered by a connected system of specialised construction intelligence engines.</p>
         </div>
@@ -105,10 +105,10 @@ export default function Technology() {
             const active = c.status === "ACTIVE";
             return (
               <div key={c.name} data-testid={`tech-card-${i}`}
-                className="group card-premium rounded-2xl p-6 animate-fade-up transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0E9AA7]/60 hover:shadow-[0_18px_40px_-24px_rgba(14,154,167,0.55)]"
+                className="group card-premium rounded-2xl p-6 animate-fade-up transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0E9AC8]/60 hover:shadow-[0_18px_40px_-24px_rgba(14,154,200,0.55)]"
                 style={{ animationDelay: `${i * 55}ms` }}>
                 <div className="flex items-start justify-between">
-                  <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-colors ${active ? "bg-[#0E9AA7]/10 text-[#0E9AA7] group-hover:bg-[#0E9AA7] group-hover:text-white" : "bg-slate-100 text-slate-400 group-hover:bg-slate-900 group-hover:text-white"}`}>
+                  <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-colors ${active ? "bg-[#0E9AC8]/10 text-[#0E9AC8] group-hover:bg-[#0E9AC8] group-hover:text-white" : "bg-slate-100 text-slate-400 group-hover:bg-slate-900 group-hover:text-white"}`}>
                     <c.icon className="h-6 w-6" strokeWidth={1.6} />
                   </div>
                   <span data-testid={`tech-card-status-${i}`}
@@ -118,7 +118,7 @@ export default function Technology() {
                   </span>
                 </div>
                 <h3 className="mt-5 font-display text-lg font-extrabold text-slate-900">{c.name}</h3>
-                {c.tag && <p className="text-xs font-semibold text-[#0E9AA7] mt-0.5">{c.tag}</p>}
+                {c.tag && <p className="text-xs font-semibold text-[#0E9AC8] mt-0.5">{c.tag}</p>}
                 <p className="mt-2 text-sm text-slate-500 leading-relaxed">{c.desc}</p>
               </div>
             );
@@ -129,7 +129,7 @@ export default function Technology() {
       {/* ARCHITECTURE DIAGRAM */}
       <section className="relative bg-[#0B1B2B] text-white overflow-hidden">
         <div className="absolute inset-0 ncis-grid-bg opacity-60" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[520px] w-[520px] rounded-full bg-[#0E9AA7]/10 blur-[140px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[520px] w-[520px] rounded-full bg-[#0E9AC8]/10 blur-[140px]" />
         <div className="relative max-w-3xl mx-auto px-6 py-20">
           <div className="text-center max-w-2xl mx-auto">
             <p className="text-sm font-semibold uppercase tracking-wider text-[#4FD1DB]">How it works</p>
@@ -141,9 +141,9 @@ export default function Technology() {
               <div key={n.label} className="w-full flex flex-col items-center">
                 <div data-testid={`tech-flow-${i}`}
                   className={`w-full max-w-sm animate-fade-up flex items-center gap-4 rounded-2xl border px-5 py-4 backdrop-blur-sm transition-transform hover:scale-[1.02]
-                    ${n.core ? "border-[#0E9AA7] bg-[#0E9AA7]/15 ncis-float shadow-lg shadow-[#0E9AA7]/20" : "border-white/12 bg-white/[0.04]"}`}
+                    ${n.core ? "border-[#0E9AC8] bg-[#0E9AC8]/15 ncis-float shadow-lg shadow-[#0E9AC8]/20" : "border-white/12 bg-white/[0.04]"}`}
                   style={{ animationDelay: `${i * 90}ms` }}>
-                  <div className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center ${n.core ? "bg-[#0E9AA7] text-white" : "bg-white/10 text-[#4FD1DB]"}`}>
+                  <div className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center ${n.core ? "bg-[#0E9AC8] text-white" : "bg-white/10 text-[#4FD1DB]"}`}>
                     <n.icon className="h-5 w-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -165,7 +165,7 @@ export default function Technology() {
       {/* WHY DIFFERENT */}
       <section className="max-w-5xl mx-auto px-6 py-20">
         <div className="text-center max-w-2xl mx-auto">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">The difference</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">The difference</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Why NCIS is Different</h2>
           <p className="mt-4 text-slate-500">Generic AI guesses. Traditional methods are manual. NCIS™ is purpose-built for construction.</p>
         </div>
@@ -174,7 +174,7 @@ export default function Technology() {
           <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] bg-slate-900 text-white text-sm">
             <div className="px-5 py-4 font-semibold">Capability</div>
             {COMPARE_COLS.map((c) => (
-              <div key={c} className={`px-3 py-4 text-center font-semibold ${c === "NCIS™" ? "bg-[#0E9AA7]" : ""}`}>{c}</div>
+              <div key={c} className={`px-3 py-4 text-center font-semibold ${c === "NCIS™" ? "bg-[#0E9AC8]" : ""}`}>{c}</div>
             ))}
           </div>
           {COMPARE_ROWS.map((r, ri) => (
@@ -182,7 +182,7 @@ export default function Technology() {
               className={`grid grid-cols-[1.6fr_1fr_1fr_1fr] items-center border-t border-slate-100 ${ri % 2 ? "bg-slate-50/60" : "bg-white"}`}>
               <div className="px-5 py-4 text-sm font-medium text-slate-800">{r.label}</div>
               {r.v.map((val, ci) => (
-                <div key={ci} className={`px-3 py-4 flex justify-center ${ci === 2 ? "bg-[#0E9AA7]/5" : ""}`}>
+                <div key={ci} className={`px-3 py-4 flex justify-center ${ci === 2 ? "bg-[#0E9AC8]/5" : ""}`}>
                   <Mark kind={val} />
                 </div>
               ))}
@@ -190,7 +190,7 @@ export default function Technology() {
           ))}
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-500">
-          <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-[#0E9AA7]" /> Full capability</span>
+          <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-[#0E9AC8]" /> Full capability</span>
           <span className="flex items-center gap-1.5"><Minus className="h-4 w-4 text-amber-400" /> Partial / manual</span>
           <span className="flex items-center gap-1.5"><X className="h-4 w-4 text-slate-300" /> Not available</span>
         </div>
@@ -200,13 +200,13 @@ export default function Technology() {
       <section className="max-w-6xl mx-auto px-6 pb-24">
         <div className="relative overflow-hidden rounded-3xl bg-[#0B1B2B] text-white px-8 py-14 text-center">
           <div className="absolute inset-0 ncis-grid-bg opacity-50" />
-          <div className="absolute -top-20 right-10 h-72 w-72 rounded-full bg-[#0E9AA7]/25 blur-[110px]" />
+          <div className="absolute -top-20 right-10 h-72 w-72 rounded-full bg-[#0E9AC8]/25 blur-[110px]" />
           <div className="relative">
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">Put NCIS™ to work on your project.</h2>
             <p className="mt-4 max-w-xl mx-auto text-white/70">Get a free, AI-powered Construction Health Report — or talk to an independent expert about your build.</p>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button data-testid="tech-cta-bottom-primary" onClick={startLogin}
-                className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 text-sm font-semibold transition-colors">
+                className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-12 px-7 text-sm font-semibold transition-colors">
                 Generate Free Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
               <Button data-testid="tech-cta-bottom-secondary" variant="outline" onClick={() => bookConsultation(navigate, user)}

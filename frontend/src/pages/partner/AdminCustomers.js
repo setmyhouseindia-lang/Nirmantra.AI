@@ -30,7 +30,7 @@ export default function AdminCustomers() {
     { icon: MessageSquare, label: "Website AI Chats", value: data.totals.website_ai_chats, accent: "violet" },
     { icon: Bot, label: "In-Project AI Chats", value: data.totals.project_ai_chat_users, accent: "amber" },
   ] : [];
-  const accents = { teal: "bg-[#0E9AA7]/10 text-[#0E9AA7]", sky: "bg-sky-500/10 text-sky-600", emerald: "bg-emerald-500/10 text-emerald-600", violet: "bg-violet-500/10 text-violet-600", amber: "bg-amber-500/10 text-amber-600" };
+  const accents = { teal: "bg-[#0E9AC8]/10 text-[#0E9AC8]", sky: "bg-sky-500/10 text-sky-600", emerald: "bg-emerald-500/10 text-emerald-600", violet: "bg-violet-500/10 text-violet-600", amber: "bg-amber-500/10 text-amber-600" };
 
   const cityData = data ? Object.entries(data.by_city).map(([name, value]) => ({ name, value })) : [];
   const customers = (data?.customers || []).filter((c) => !q || (c.name + c.email).toLowerCase().includes(q.toLowerCase()));
@@ -45,7 +45,7 @@ export default function AdminCustomers() {
           <p className="text-sm text-slate-500">Signups, projects created, AI chats and city-wise project distribution.</p>
         </div>
 
-        {!data ? <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div> : (
+        {!data ? <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div> : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
               {stats.map((s) => (
@@ -58,14 +58,14 @@ export default function AdminCustomers() {
             </div>
 
             <div className="card-premium rounded-2xl p-6 mb-6">
-              <h3 className="font-display text-base font-bold text-slate-900 mb-4 flex items-center gap-2"><MapPin className="h-4 w-4 text-[#0E9AA7]" /> Projects by City</h3>
+              <h3 className="font-display text-base font-bold text-slate-900 mb-4 flex items-center gap-2"><MapPin className="h-4 w-4 text-[#0E9AC8]" /> Projects by City</h3>
               {cityData.length === 0 ? <p className="text-sm text-slate-400 py-8 text-center">No projects yet.</p> : (
                 <ResponsiveContainer width="100%" height={Math.max(180, cityData.length * 42)}>
                   <BarChart data={cityData} layout="vertical" margin={{ left: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
                     <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12 }} />
-                    <Tooltip /><Bar dataKey="value" fill="#0E9AA7" radius={[0, 6, 6, 0]} barSize={22} />
+                    <Tooltip /><Bar dataKey="value" fill="#0E9AC8" radius={[0, 6, 6, 0]} barSize={22} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -94,7 +94,7 @@ export default function AdminCustomers() {
                           <td className="p-3 font-medium text-slate-800">{c.name}</td>
                           <td className="p-3 text-slate-600">{c.email}</td>
                           <td className="p-3 text-slate-500">{fmtDate(c.created_at)}</td>
-                          <td className="p-3 text-center"><span className="inline-flex items-center justify-center h-6 min-w-6 px-2 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7] font-semibold text-xs">{c.project_count}</span></td>
+                          <td className="p-3 text-center"><span className="inline-flex items-center justify-center h-6 min-w-6 px-2 rounded-full bg-[#0E9AC8]/10 text-[#0E9AC8] font-semibold text-xs">{c.project_count}</span></td>
                           <td className="p-3 text-slate-500">{c.cities.length ? c.cities.join(", ") : "—"}</td>
                         </tr>
                       ))}
@@ -110,7 +110,7 @@ export default function AdminCustomers() {
                       {projects.map((p) => (
                         <tr key={p.id} className="hover:bg-slate-50">
                           <td className="p-3 font-medium text-slate-800">{p.name}</td>
-                          <td className="p-3 text-slate-600"><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#0E9AA7]" />{p.city}</span></td>
+                          <td className="p-3 text-slate-600"><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#0E9AC8]" />{p.city}</span></td>
                           <td className="p-3 text-slate-500 capitalize">{p.construction_type || "—"}</td>
                           <td className="p-3 text-slate-600 tabular-nums">{fmtBudget(p.budget)}</td>
                           <td className="p-3 text-center">{p.score != null ? <span className="font-bold text-slate-700">{p.score}</span> : <span className="text-slate-300">—</span>}</td>

@@ -12,7 +12,7 @@ import {
   FileText, Upload, Trash2, Trophy, LayoutDashboard, Image as ImageIcon, Info, Inbox, MessageSquare
 } from "lucide-react";
 
-const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
+const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/3lbt7aob_nirmantra_ai_icon.png";
 const STATUS_STYLE = {
   pending: "bg-amber-50 text-amber-700 border-amber-200", approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
   paused: "bg-slate-100 text-slate-600 border-slate-200", hold: "bg-blue-50 text-blue-700 border-blue-200",
@@ -24,8 +24,8 @@ function Shell({ children, onLogout }) {
     <div className="min-h-screen bg-[#FBFAF9]">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/vendor" className="flex items-center gap-2.5"><img src={LOGO} className="h-9 w-9 rounded-xl" alt="" /><span className="font-display font-extrabold text-lg">Nirmantra<span className="text-[#0E9AA7]">.ai</span> <span className="text-slate-400 text-sm font-medium">Partner</span></span></Link>
-          <Button variant="ghost" size="sm" onClick={onLogout} data-testid="vendor-logout" className="text-slate-500 hover:text-[#0E9AA7]"><LogOut className="h-4 w-4 mr-1.5" /> Sign out</Button>
+          <Link to="/vendor" className="flex items-center gap-2.5"><img src={LOGO} className="h-9 w-9 rounded-xl" alt="" /><span className="font-display font-extrabold text-lg">Nirmantra<span className="text-[#0E9AC8]">.ai</span> <span className="text-slate-400 text-sm font-medium">Partner</span></span></Link>
+          <Button variant="ghost" size="sm" onClick={onLogout} data-testid="vendor-logout" className="text-slate-500 hover:text-[#0E9AC8]"><LogOut className="h-4 w-4 mr-1.5" /> Sign out</Button>
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-6 py-8">{children}</main>
@@ -102,7 +102,7 @@ export default function VendorPortal() {
 
   const toggleCat = (name) => setForm((f) => ({ ...f, categories: f.categories.includes(name) ? f.categories.filter((c) => c !== name) : [...f.categories, name] }));
 
-  if (!profile || !dash) return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>;
+  if (!profile || !dash) return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div>;
 
   const media = profile.profile?.media || [];
   const stats = [
@@ -124,32 +124,32 @@ export default function VendorPortal() {
 
       <Tabs defaultValue="dashboard">
         <TabsList className="rounded-xl bg-white border border-slate-200 p-1 h-auto">
-          <TabsTrigger value="dashboard" data-testid="vtab-dashboard" className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2"><LayoutDashboard className="h-4 w-4 mr-1.5" /> Dashboard</TabsTrigger>
-          <TabsTrigger value="profile" data-testid="vtab-profile" className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2">Profile</TabsTrigger>
-          <TabsTrigger value="portfolio" data-testid="vtab-portfolio" className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2">Portfolio</TabsTrigger>
-          <TabsTrigger value="leads" data-testid="vtab-leads" onClick={loadLeads} className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2"><Inbox className="h-4 w-4 mr-1.5" /> Leads</TabsTrigger>
+          <TabsTrigger value="dashboard" data-testid="vtab-dashboard" className="rounded-lg data-[state=active]:bg-[#0E9AC8] data-[state=active]:text-white px-4 py-2"><LayoutDashboard className="h-4 w-4 mr-1.5" /> Dashboard</TabsTrigger>
+          <TabsTrigger value="profile" data-testid="vtab-profile" className="rounded-lg data-[state=active]:bg-[#0E9AC8] data-[state=active]:text-white px-4 py-2">Profile</TabsTrigger>
+          <TabsTrigger value="portfolio" data-testid="vtab-portfolio" className="rounded-lg data-[state=active]:bg-[#0E9AC8] data-[state=active]:text-white px-4 py-2">Portfolio</TabsTrigger>
+          <TabsTrigger value="leads" data-testid="vtab-leads" onClick={loadLeads} className="rounded-lg data-[state=active]:bg-[#0E9AC8] data-[state=active]:text-white px-4 py-2"><Inbox className="h-4 w-4 mr-1.5" /> Leads</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard" className="mt-6 space-y-6">
           <div className="card-premium rounded-2xl p-6">
             <div className="flex items-center justify-between">
               <p className="font-display font-bold text-slate-900">Profile Completion</p>
-              <span className="font-display text-2xl font-extrabold text-[#0E9AA7]" data-testid="completion-pct">{profile.completion}%</span>
+              <span className="font-display text-2xl font-extrabold text-[#0E9AC8]" data-testid="completion-pct">{profile.completion}%</span>
             </div>
-            <div className="mt-3 h-3 w-full bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#0E9AA7] rounded-full transition-all" style={{ width: `${profile.completion}%` }} /></div>
+            <div className="mt-3 h-3 w-full bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#0E9AC8] rounded-full transition-all" style={{ width: `${profile.completion}%` }} /></div>
             <p className="mt-2 text-sm text-slate-500">{profile.next_milestone ? `Reach ${profile.next_milestone.pct}% to unlock: ${profile.next_milestone.title}` : "All milestones unlocked!"}</p>
           </div>
 
           <div className="card-premium rounded-2xl p-6">
-            <p className="font-display font-bold text-slate-900 flex items-center gap-2"><Trophy className="h-5 w-5 text-[#EBA05B]" /> Rewards</p>
+            <p className="font-display font-bold text-slate-900 flex items-center gap-2"><Trophy className="h-5 w-5 text-[#F5923C]" /> Rewards</p>
             <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
               {profile.rewards_earned.concat(profile.next_milestone ? [profile.next_milestone] : []).map((m, i) => {
                 const earned = profile.completion >= m.pct;
                 return (
-                  <div key={i} className={`rounded-xl border p-4 ${earned ? "border-[#0E9AA7] bg-[#0E9AA7]/5" : "border-dashed border-slate-200 opacity-70"}`} data-testid={`reward-${m.pct}`}>
-                    <p className={`font-display text-xl font-extrabold ${earned ? "text-[#0E9AA7]" : "text-slate-400"}`}>{m.pct}%</p>
+                  <div key={i} className={`rounded-xl border p-4 ${earned ? "border-[#0E9AC8] bg-[#0E9AC8]/5" : "border-dashed border-slate-200 opacity-70"}`} data-testid={`reward-${m.pct}`}>
+                    <p className={`font-display text-xl font-extrabold ${earned ? "text-[#0E9AC8]" : "text-slate-400"}`}>{m.pct}%</p>
                     <p className="text-sm font-medium text-slate-800 mt-1">{m.title}</p>
-                    {m.reward && <p className="text-xs text-[#EBA05B] font-semibold mt-1">🎉 {m.reward}</p>}
+                    {m.reward && <p className="text-xs text-[#F5923C] font-semibold mt-1">🎉 {m.reward}</p>}
                   </div>
                 );
               })}
@@ -159,7 +159,7 @@ export default function VendorPortal() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {stats.map((s) => (
               <div key={s.label} className="card-premium rounded-2xl p-5" data-testid={`stat-${s.label}`}>
-                <div className="h-9 w-9 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center mb-3"><s.icon className="h-5 w-5 text-[#0E9AA7]" /></div>
+                <div className="h-9 w-9 rounded-lg bg-[#0E9AC8]/10 flex items-center justify-center mb-3"><s.icon className="h-5 w-5 text-[#0E9AC8]" /></div>
                 <p className="font-display text-2xl font-extrabold text-slate-900">{s.value}</p>
                 <p className="text-xs text-slate-500 mt-0.5">{s.label}</p>
               </div>
@@ -168,8 +168,8 @@ export default function VendorPortal() {
         </TabsContent>
 
         <TabsContent value="profile" className="mt-6 space-y-6">
-          <div className="rounded-2xl border border-[#0E9AA7]/25 bg-[#0E9AA7]/5 p-4 flex items-start gap-3" data-testid="profile-notice">
-            <div className="h-9 w-9 rounded-xl bg-[#0E9AA7]/15 flex items-center justify-center shrink-0"><Info className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /></div>
+          <div className="rounded-2xl border border-[#0E9AC8]/25 bg-[#0E9AC8]/5 p-4 flex items-start gap-3" data-testid="profile-notice">
+            <div className="h-9 w-9 rounded-xl bg-[#0E9AC8]/15 flex items-center justify-center shrink-0"><Info className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.75} /></div>
             <div>
               <p className="font-semibold text-slate-900 text-sm">You can save & submit your profile anytime</p>
               <p className="text-sm text-slate-600 mt-0.5">Your name and mobile are all we need to get started — fill in the rest whenever you like. Only <b>complete profiles get business</b>: the more complete your profile, the more customer leads you receive.</p>
@@ -206,7 +206,7 @@ export default function VendorPortal() {
             <div className="flex flex-wrap gap-2">
               {cats.map((c) => (
                 <button key={c.id} type="button" onClick={() => toggleCat(c.name)} data-testid={`cat-${c.id}`}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${form.categories.includes(c.name) ? "border-[#0E9AA7] bg-[#0E9AA7]/10 text-[#0E9AA7]" : "border-slate-200 text-slate-600 hover:border-[#0E9AA7]"}`}>{c.name}</button>
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${form.categories.includes(c.name) ? "border-[#0E9AC8] bg-[#0E9AC8]/10 text-[#0E9AC8]" : "border-slate-200 text-slate-600 hover:border-[#0E9AC8]"}`}>{c.name}</button>
               ))}
             </div>
           </Section>
@@ -232,7 +232,7 @@ export default function VendorPortal() {
           </Section>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <Button data-testid="pf-save" onClick={save} disabled={saving} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-8">
+            <Button data-testid="pf-save" onClick={save} disabled={saving} className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 px-8">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save & Submit Profile"}
             </Button>
             <p className="text-sm text-slate-500">Submit now and keep improving — only complete profiles get customer leads.</p>
@@ -249,7 +249,7 @@ export default function VendorPortal() {
                 <option value="project">Project Image</option><option value="before_after">Before/After</option><option value="brochure">Brochure/PDF</option>
               </select>
               <input ref={fileRef} type="file" data-testid="media-input" onChange={upload} accept=".png,.jpg,.jpeg,.webp,.pdf" className="hidden" />
-              <Button data-testid="media-upload-btn" onClick={() => fileRef.current?.click()} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl"><Upload className="h-4 w-4 mr-2" /> Choose file</Button>
+              <Button data-testid="media-upload-btn" onClick={() => fileRef.current?.click()} className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl"><Upload className="h-4 w-4 mr-2" /> Choose file</Button>
               <span className="text-sm text-slate-500">{media.filter((m) => m.kind === "project").length} / 20 project images <span className="text-slate-400">(optional)</span></span>
             </div>
           </div>
@@ -266,11 +266,11 @@ export default function VendorPortal() {
           )}
         </TabsContent>
         <TabsContent value="leads" className="mt-6 space-y-6">
-          {!leads ? <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#0E9AA7]" /></div> : (
+          {!leads ? <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#0E9AC8]" /></div> : (
             <>
               <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
                 {[["Total", leads.total], ["New", leads.new], ["Contacted", leads.contacted], ["Pending", leads.pending], ["Converted", leads.converted], ["Closed", leads.closed]].map(([l, val]) => (
-                  <div key={l} className="card-premium rounded-xl p-4" data-testid={`lead-stat-${l}`}><p className="font-display text-2xl font-extrabold text-[#0E9AA7]">{val}</p><p className="text-xs text-slate-500">{l}</p></div>
+                  <div key={l} className="card-premium rounded-xl p-4" data-testid={`lead-stat-${l}`}><p className="font-display text-2xl font-extrabold text-[#0E9AC8]">{val}</p><p className="text-xs text-slate-500">{l}</p></div>
                 ))}
               </div>
               <div className="card-premium rounded-2xl overflow-hidden">

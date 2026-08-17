@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
+const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/3lbt7aob_nirmantra_ai_icon.png";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 export const startLogin = (goto) => {
@@ -21,13 +21,13 @@ export default function Footer() {
         <div className="col-span-2">
           <div className="flex items-center gap-2.5">
             <img src={LOGO} alt="Nirmantra.ai" className="h-10 w-10 rounded-xl object-cover" />
-            <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">Nirmantra<span className="text-[#0E9AA7]">.ai</span></span>
+            <span className="font-display font-extrabold text-lg tracking-tight text-slate-900">Nirmantra<span className="text-[#0E9AC8]">.ai</span></span>
           </div>
           <p className="mt-4 font-display font-bold text-slate-800">Intelligence for every foundation.</p>
           <p className="mt-2 text-sm text-slate-500 leading-relaxed max-w-xs">
             India's AI-powered construction advisory platform — helping owners build with confidence and protect every rupee.
           </p>
-          <a href="mailto:info@nirmantra.ai" className="mt-4 inline-block text-sm text-slate-600 hover:text-[#0E9AA7] transition-colors">info@nirmantra.ai</a>
+          <a href="mailto:info@nirmantra.ai" className="mt-4 inline-block text-sm text-slate-600 hover:text-[#0E9AC8] transition-colors">info@nirmantra.ai</a>
         </div>
         {cols.map((c) => (
           <div key={c.title}>
@@ -36,9 +36,9 @@ export default function Footer() {
               {c.links.map(([label, href]) => (
                 <li key={label}>
                   {href.startsWith("/#") ? (
-                    <a href={href} className="text-sm text-slate-600 hover:text-[#0E9AA7] transition-colors">{label}</a>
+                    <a href={href} className="text-sm text-slate-600 hover:text-[#0E9AC8] transition-colors">{label}</a>
                   ) : (
-                    <Link to={href} className="text-sm text-slate-600 hover:text-[#0E9AA7] transition-colors">{label}</Link>
+                    <Link to={href} className="text-sm text-slate-600 hover:text-[#0E9AC8] transition-colors">{label}</Link>
                   )}
                 </li>
               ))}

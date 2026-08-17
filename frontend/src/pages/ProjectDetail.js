@@ -21,7 +21,7 @@ import {
   Gauge, CheckCircle2, Clock, CircleDot, LayoutDashboard, Calculator, ShieldCheck, FileDown, Plus, Paperclip
 } from "lucide-react";
 
-const COLORS = ["#0E9AA7", "#0F172A", "#475569", "#94A3B8", "#CBD5E1", "#EBA05B", "#7C3F22"];
+const COLORS = ["#0E9AC8", "#0F172A", "#475569", "#94A3B8", "#CBD5E1", "#F5923C", "#7C3F22"];
 const fmt = (n) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
 const compactINR = (n) => n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : fmt(n);
 const sevColor = { high: "bg-red-50 text-red-700 border-red-200", medium: "bg-amber-50 text-amber-700 border-amber-200", low: "bg-slate-50 text-slate-600 border-slate-200" };
@@ -83,7 +83,7 @@ export default function ProjectDetail() {
     }
   };
 
-  if (loading) return <div className="min-h-screen bg-[#FBFAF9]"><Navbar /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div></div>;
+  if (loading) return <div className="min-h-screen bg-[#FBFAF9]"><Navbar /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div></div>;
 
   const report = project.report;
   const tabs = [["overview", "Overview"], ["report", "Health Report"], ["estimates", "Estimates"], ["documents", "Documents"], ["chat", "AI Advisor"], ["consult", "Consultation"]];
@@ -93,7 +93,7 @@ export default function ProjectDetail() {
       <Navbar />
       <main className="max-w-7xl mx-auto px-6 py-8">
         <button onClick={() => navigate("/dashboard")} data-testid="back-button"
-          className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#0E9AA7] transition-colors mb-5">
+          className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#0E9AC8] transition-colors mb-5">
           <ArrowLeft className="h-4 w-4" strokeWidth={1.75} /> Back to dashboard
         </button>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -105,14 +105,14 @@ export default function ProjectDetail() {
               {project.budget ? ` · Budget ${compactINR(project.budget)}` : ""}
             </p>
           </div>
-          {report && <span className="text-sm font-bold px-3 py-1.5 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7] w-fit">Health {report.overall_score}/100</span>}
+          {report && <span className="text-sm font-bold px-3 py-1.5 rounded-full bg-[#0E9AC8]/10 text-[#0E9AC8] w-fit">Health {report.overall_score}/100</span>}
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="rounded-xl bg-white border border-slate-200 p-1 h-auto flex-wrap">
             {tabs.map(([v, l]) => (
               <TabsTrigger key={v} value={v} data-testid={`tab-${v}`}
-                className="rounded-lg data-[state=active]:bg-[#0E9AA7] data-[state=active]:text-white px-4 py-2 text-sm transition-colors">
+                className="rounded-lg data-[state=active]:bg-[#0E9AC8] data-[state=active]:text-white px-4 py-2 text-sm transition-colors">
                 {l}
               </TabsTrigger>
             ))}
@@ -125,11 +125,11 @@ export default function ProjectDetail() {
           <TabsContent value="report" className="mt-6">
             {!report ? (
               <div className={`${CARD} p-16 text-center`} data-testid="no-report">
-                <Sparkles className="h-10 w-10 text-[#0E9AA7] mx-auto mb-4" strokeWidth={1.25} />
+                <Sparkles className="h-10 w-10 text-[#0E9AC8] mx-auto mb-4" strokeWidth={1.25} />
                 <h3 className="font-display text-xl font-bold text-slate-900">Generate your Construction Health Report</h3>
                 <p className="mt-2 text-slate-500 max-w-md mx-auto">Our AI analyses your project details and uploaded documents to score your build, estimate cost, and flag risks.</p>
                 <Button data-testid="generate-report-button" onClick={generateReport} disabled={generating}
-                  className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 transition-colors">
+                  className="mt-6 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 px-6 transition-colors">
                   {generating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analysing…</> : <><Sparkles className="mr-2 h-4 w-4" /> Generate Report</>}
                 </Button>
               </div>
@@ -161,7 +161,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
   };
   const latestConsult = consultations.find((c) => c.status === "paid_confirmed") || consultations[0];
   const consultMeta = latestConsult ? (CONSULT_STATUS[latestConsult.status] || CONSULT_STATUS.requested) : null;
-  const scoreColor = !report ? "#94A3B8" : report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#0E9AA7" : "#dc2626";
+  const scoreColor = !report ? "#94A3B8" : report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#0E9AC8" : "#dc2626";
 
   const timeline = [
     { label: "Project created", date: project.created_at, done: true },
@@ -180,9 +180,9 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Recommended next step */}
-      <div className="lg:col-span-12 rounded-2xl border border-[#0E9AA7]/25 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="overview-recommended">
+      <div className="lg:col-span-12 rounded-2xl border border-[#0E9AC8]/25 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="overview-recommended">
         <div className="flex items-start gap-4">
-          <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/20 flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-xl bg-[#0E9AC8]/20 flex items-center justify-center shrink-0">
             <Sparkles className="h-5 w-5 text-[#7dd3fc]" strokeWidth={1.75} />
           </div>
           <div>
@@ -192,7 +192,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
           </div>
         </div>
         <Button data-testid="overview-recommended-cta" onClick={rec.act}
-          className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shrink-0 transition-colors">
+          className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 px-6 shrink-0 transition-colors">
           {rec.cta} <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
         </Button>
       </div>
@@ -201,8 +201,8 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
       <div className="lg:col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {tiles.map((t) => (
           <div key={t.label} data-testid={`overview-${t.label}`} className={`${CARD} p-6`}>
-            <div className="h-10 w-10 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center mb-4">
-              <t.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+            <div className="h-10 w-10 rounded-lg bg-[#0E9AC8]/10 flex items-center justify-center mb-4">
+              <t.icon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.6} />
             </div>
             <p className="font-display text-3xl font-extrabold tracking-tight" style={{ color: t.color || "#0F172A" }}>{t.value}</p>
             <p className="mt-1 text-sm font-medium text-slate-700">{t.label}</p>
@@ -213,12 +213,12 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
 
       {/* Timeline */}
       <div className={`lg:col-span-5 ${CARD} p-7`}>
-        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><Clock className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /> Project Timeline</h3>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><Clock className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.75} /> Project Timeline</h3>
         <div className="mt-6 relative pl-6">
           <div className="absolute left-[7px] top-1 bottom-1 w-px bg-slate-200" />
           {timeline.map((e, i) => (
             <div key={i} className="relative pb-6 last:pb-0">
-              <span className={`absolute -left-6 top-0.5 h-3.5 w-3.5 rounded-full border-2 ${e.done ? "bg-[#0E9AA7] border-[#0E9AA7]" : "bg-white border-slate-300"}`} />
+              <span className={`absolute -left-6 top-0.5 h-3.5 w-3.5 rounded-full border-2 ${e.done ? "bg-[#0E9AC8] border-[#0E9AC8]" : "bg-white border-slate-300"}`} />
               <p className={`text-sm font-semibold ${e.done ? "text-slate-900" : "text-slate-400"}`}>{e.label}</p>
               <p className="text-xs text-slate-400">{e.done ? (e.date ? format(new Date(e.date), "PP") : "") : "Pending"}{e.hint ? ` · ${e.hint}` : ""}</p>
             </div>
@@ -228,7 +228,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
 
       {/* AI Insights */}
       <div className={`lg:col-span-7 ${CARD} p-7`}>
-        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /> AI Insights</h3>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.75} /> AI Insights</h3>
         {report ? (
           <>
             <p className="mt-4 text-sm text-slate-600 leading-relaxed">{report.summary}</p>
@@ -256,7 +256,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
         ) : (
           <div className="mt-4">
             <p className="text-sm text-slate-500">No report yet. Generate your Construction Health Report to unlock AI insights.</p>
-            <Button data-testid="overview-generate-cta" onClick={onGenerate} className="mt-4 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+            <Button data-testid="overview-generate-cta" onClick={onGenerate} className="mt-4 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl transition-colors">
               <Sparkles className="mr-2 h-4 w-4" /> Generate Report
             </Button>
           </div>
@@ -265,12 +265,12 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
 
       {/* Upcoming tasks */}
       <div className={`lg:col-span-7 ${CARD} p-7`}>
-        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><ListChecks className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /> Upcoming Tasks</h3>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><ListChecks className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.75} /> Upcoming Tasks</h3>
         {report && (report.next_steps || []).length ? (
           <div className="mt-4 space-y-3">
             {(report.next_steps || []).slice(0, 5).map((s, i) => (
               <div key={i} className="flex items-start gap-3">
-                <CircleDot className="h-4 w-4 text-[#0E9AA7] mt-0.5 shrink-0" strokeWidth={1.75} />
+                <CircleDot className="h-4 w-4 text-[#0E9AC8] mt-0.5 shrink-0" strokeWidth={1.75} />
                 <p className="text-sm text-slate-700 leading-relaxed">{s}</p>
               </div>
             ))}
@@ -280,7 +280,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
 
       {/* Consultation status */}
       <div className={`lg:col-span-5 ${CARD} p-7 flex flex-col`}>
-        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><CalendarIcon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.75} /> Consultation Status</h3>
+        <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><CalendarIcon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.75} /> Consultation Status</h3>
         {latestConsult ? (
           <div className="mt-4">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -292,7 +292,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
         ) : (
           <div className="mt-4 flex-1 flex flex-col">
             <p className="text-sm text-slate-500">No consultation booked yet. Talk to an independent expert about your project.</p>
-            <Button data-testid="overview-book-cta" onClick={onBook} variant="outline" className="mt-4 rounded-xl border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors w-fit">
+            <Button data-testid="overview-book-cta" onClick={onBook} variant="outline" className="mt-4 rounded-xl border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8] transition-colors w-fit">
               Book Consultation
             </Button>
           </div>
@@ -303,7 +303,7 @@ function OverviewTab({ project, docs, consultations, onTab, onGenerate, onBook }
 }
 
 function ReportView({ report, onRegenerate, generating }) {
-  const scoreColor = report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#0E9AA7" : "#dc2626";
+  const scoreColor = report.overall_score >= 80 ? "#16a34a" : report.overall_score >= 60 ? "#0E9AC8" : "#dc2626";
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div className={`lg:col-span-4 ${CARD} p-8 flex flex-col`} data-testid="report-score">
@@ -316,7 +316,7 @@ function ReportView({ report, onRegenerate, generating }) {
         <Progress value={report.overall_score} className="mt-4 h-2" />
         <p className="mt-5 text-sm leading-relaxed text-slate-600">{report.summary}</p>
         <Button data-testid="regenerate-report-button" onClick={onRegenerate} disabled={generating} variant="outline"
-          className="mt-auto rounded-xl border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
+          className="mt-auto rounded-xl border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8] transition-colors">
           {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Sparkles className="mr-2 h-4 w-4" /> Regenerate</>}
         </Button>
       </div>
@@ -381,11 +381,11 @@ function ReportView({ report, onRegenerate, generating }) {
       </div>
 
       <div className="lg:col-span-12 bg-slate-900 rounded-2xl text-white p-8" data-testid="report-next-steps">
-        <h3 className="font-display text-lg font-bold flex items-center gap-2"><ListChecks className="h-5 w-5 text-[#EBA05B]" strokeWidth={1.75} /> Recommended Next Steps</h3>
+        <h3 className="font-display text-lg font-bold flex items-center gap-2"><ListChecks className="h-5 w-5 text-[#F5923C]" strokeWidth={1.75} /> Recommended Next Steps</h3>
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
           {(report.next_steps || []).map((s, i) => (
             <div key={i} className="flex items-start gap-3">
-              <span className="font-display font-bold text-[#EBA05B] shrink-0">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-display font-bold text-[#F5923C] shrink-0">{String(i + 1).padStart(2, "0")}</span>
               <p className="text-sm text-white/85 leading-relaxed">{s}</p>
             </div>
           ))}
@@ -448,7 +448,7 @@ function DocumentsTab({ projectId, docs, onChange }) {
         <input ref={fileRef} type="file" data-testid="file-input" onChange={onUpload}
           accept=".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.xls,.txt" className="hidden" />
         <Button data-testid="upload-button" onClick={() => fileRef.current?.click()} disabled={uploading}
-          className="mt-4 w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+          className="mt-4 w-full bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl transition-colors">
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Upload className="mr-2 h-4 w-4" /> Choose file</>}
         </Button>
       </div>
@@ -466,8 +466,8 @@ function DocumentsTab({ projectId, docs, onChange }) {
               return (
                 <div key={d.id} data-testid={`doc-row-${d.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-slate-50 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-9 w-9 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center shrink-0">
-                      <Icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.5} />
+                    <div className="h-9 w-9 rounded-lg bg-[#0E9AC8]/10 flex items-center justify-center shrink-0">
+                      <Icon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.5} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-800 truncate">{d.original_filename}</p>
@@ -476,7 +476,7 @@ function DocumentsTab({ projectId, docs, onChange }) {
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <a href={`${API}/documents/${d.id}/download`} target="_blank" rel="noreferrer"
-                      className="text-xs text-slate-500 hover:text-[#0E9AA7] px-3 transition-colors">View</a>
+                      className="text-xs text-slate-500 hover:text-[#0E9AC8] px-3 transition-colors">View</a>
                     <Button variant="ghost" size="sm" data-testid={`delete-doc-${d.id}`} onClick={() => del(d.id)} className="text-slate-400 hover:text-red-600 rounded-lg">
                       <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </Button>
@@ -513,7 +513,7 @@ function EstimatesTab({ projectId }) {
     finally { setBusy(""); }
   };
 
-  if (items === null) return <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#0E9AA7]" /></div>;
+  if (items === null) return <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#0E9AC8]" /></div>;
 
   return (
     <div>
@@ -522,7 +522,7 @@ function EstimatesTab({ projectId }) {
           <h3 className="font-display text-lg font-bold text-slate-900">Saved Estimates</h3>
           <p className="text-sm text-slate-500">Cost estimates you generated in the NCIS Estimate Studio for this project.</p>
         </div>
-        <Button data-testid="estimates-open-studio" onClick={() => navigate("/estimate")} className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">
+        <Button data-testid="estimates-open-studio" onClick={() => navigate("/estimate")} className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl">
           <Calculator className="h-4 w-4 mr-2" /> Open Estimate Studio
         </Button>
       </div>
@@ -540,7 +540,7 @@ function EstimatesTab({ projectId }) {
                   <p className="font-display text-2xl font-extrabold text-slate-900">{compactINR(e.totals?.total)}</p>
                   <p className="text-xs text-slate-400 mt-0.5">{e.inputs?.rate_name} · {Math.round(e.inputs?.bua || 0).toLocaleString("en-IN")} sqft · {e.inputs?.floors} floor(s)</p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7]">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#0E9AC8]/10 text-[#0E9AC8]">
                   <ShieldCheck className="h-3.5 w-3.5" /> {e.confidence?.score}%
                 </span>
               </div>
@@ -650,8 +650,8 @@ function ChatTab({ projectId, onDocUploaded }) {
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-5">
         {messages.length === 0 && (
           <div className="text-center py-16">
-            <div className="h-12 w-12 rounded-2xl bg-[#0E9AA7]/10 flex items-center justify-center mx-auto mb-3">
-              <Bot className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
+            <div className="h-12 w-12 rounded-2xl bg-[#0E9AC8]/10 flex items-center justify-center mx-auto mb-3">
+              <Bot className="h-6 w-6 text-[#0E9AC8]" strokeWidth={1.5} />
             </div>
             <p className="font-display font-bold text-slate-900">Ask Nirmantra.ai's AI Advisor</p>
             <p className="text-sm text-slate-500 mt-1">Attach a floor plan to get an instant area statement, or ask anything.</p>
@@ -659,7 +659,7 @@ function ChatTab({ projectId, onDocUploaded }) {
         )}
         {messages.map((m, i) => (
           <div key={i} data-testid={`chat-msg-${m.role}`} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
-            <div className={`h-8 w-8 shrink-0 rounded-lg flex items-center justify-center ${m.role === "user" ? "bg-slate-900" : "bg-[#0E9AA7]"}`}>
+            <div className={`h-8 w-8 shrink-0 rounded-lg flex items-center justify-center ${m.role === "user" ? "bg-slate-900" : "bg-[#0E9AC8]"}`}>
               {m.role === "user" ? <UserIcon className="h-4 w-4 text-white" strokeWidth={1.75} /> : <Bot className="h-4 w-4 text-white" strokeWidth={1.75} />}
             </div>
             <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap font-sans ${m.role === "user" ? "bg-slate-900 text-white rounded-tr-sm" : "bg-slate-100 text-slate-800 rounded-tl-sm"}`}>
@@ -672,13 +672,13 @@ function ChatTab({ projectId, onDocUploaded }) {
         <input ref={attachRef} type="file" data-testid="chat-attach-input" onChange={onAttach} className="hidden"
           accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" />
         <Button data-testid="chat-attach-button" type="button" variant="outline" onClick={() => attachRef.current?.click()} disabled={uploading || streaming}
-          className="rounded-xl border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] shrink-0 px-3">
+          className="rounded-xl border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8] shrink-0 px-3">
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" strokeWidth={1.75} />}
         </Button>
         <Input data-testid="chat-input" value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Type your question…" className="rounded-xl" />
         <Button data-testid="chat-send-button" onClick={send} disabled={streaming}
-          className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors shrink-0">
+          className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl transition-colors shrink-0">
           <Send className="h-4 w-4" strokeWidth={1.75} />
         </Button>
       </div>
@@ -798,7 +798,7 @@ function ConsultTab({ projectId }) {
                     disabled={!date || !isAvail}
                     onClick={() => setSlot(s.id)}
                     className={`rounded-xl border px-3 py-3 text-sm font-medium transition-colors text-left
-                      ${selected ? "border-[#0E9AA7] bg-[#0E9AA7]/10 text-[#0E9AA7]" : "border-slate-200 text-slate-700 hover:border-[#0E9AA7]"}
+                      ${selected ? "border-[#0E9AC8] bg-[#0E9AC8]/10 text-[#0E9AC8]" : "border-slate-200 text-slate-700 hover:border-[#0E9AC8]"}
                       ${(!date || !isAvail) ? "opacity-40 cursor-not-allowed hover:border-slate-200" : ""}`}>
                     {s.label}
                     {date && !isAvail && <span className="block text-[10px] text-red-500 mt-0.5">Booked</span>}
@@ -835,7 +835,7 @@ function ConsultTab({ projectId }) {
           </div>
 
           <Button data-testid="consult-submit-button" onClick={submit} disabled={saving}
-            className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 transition-colors">
+            className="w-full bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 transition-colors">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><IndianRupee className="mr-1 h-4 w-4" strokeWidth={2} /> Pay {inr(effectivePrice)} &amp; Book</>}
           </Button>
           <p className="text-xs text-slate-400 text-center">Secure payment via Razorpay · UPI, cards &amp; netbanking supported.</p>

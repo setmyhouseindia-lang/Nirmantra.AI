@@ -75,7 +75,7 @@ export default function Dashboard() {
 
   const kpis = [
     { icon: Building2, label: "Active Projects", value: projects.length, tint: "text-slate-900" },
-    { icon: Gauge, label: "Avg Health Score", value: avgScore !== null ? `${avgScore}/100` : "—", tint: "text-[#0E9AA7]" },
+    { icon: Gauge, label: "Avg Health Score", value: avgScore !== null ? `${avgScore}/100` : "—", tint: "text-[#0E9AC8]" },
     { icon: IndianRupee, label: "Est. Construction Cost", value: compactINR(totalCost), tint: "text-slate-900" },
     { icon: TrendingDown, label: "Potential Optimisation", value: compactINR(totalSavings), tint: "text-emerald-600" },
     { icon: FileStack, label: "Documents", value: totalDocs, tint: "text-slate-900" },
@@ -94,21 +94,21 @@ export default function Dashboard() {
             {crn && (
               <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="crn-badge">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full bg-slate-900 text-white px-3 py-1">CRN: {crn}</span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7] px-3 py-1"><Sparkles className="h-3 w-3" /> AI Starter Member</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full bg-[#0E9AC8]/10 text-[#0E9AC8] px-3 py-1"><Sparkles className="h-3 w-3" /> AI Starter Member</span>
               </div>
             )}
           </div>
           <Button data-testid="new-project-button" onClick={() => navigate("/new-project")}
-            className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shadow-sm transition-colors">
+            className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 px-6 shadow-sm transition-colors">
             <Plus className="mr-2 h-4 w-4" strokeWidth={2} /> New Project
           </Button>
         </div>
 
         {/* Recommended next step / welcome-back band */}
         {!loading && projects.length > 0 && (
-          <div className="mb-10 rounded-2xl border border-[#0E9AA7]/25 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="recommended-next-step">
+          <div className="mb-10 rounded-2xl border border-[#0E9AC8]/25 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="recommended-next-step">
             <div className="flex items-start gap-4">
-              <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/20 flex items-center justify-center shrink-0">
+              <div className="h-11 w-11 rounded-xl bg-[#0E9AC8]/20 flex items-center justify-center shrink-0">
                 <Sparkles className="h-5 w-5 text-[#7dd3fc]" strokeWidth={1.75} />
               </div>
               <div>
@@ -121,7 +121,7 @@ export default function Dashboard() {
               </div>
             </div>
             <Button data-testid="recommended-cta" onClick={() => navigate(projects[0].report ? `/project/${projects[0].id}?tab=chat` : `/project/${projects[0].id}?tab=report`)}
-              className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6 shrink-0 transition-colors">
+              className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 px-6 shrink-0 transition-colors">
               {projects[0].report ? "Ask NCIS™" : "Continue"} <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
             </Button>
           </div>
@@ -131,8 +131,8 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
           {kpis.map((k) => (
             <div key={k.label} data-testid={`kpi-${k.label}`} className="card-premium rounded-2xl p-5">
-              <div className="h-9 w-9 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center mb-3">
-                <k.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+              <div className="h-9 w-9 rounded-lg bg-[#0E9AC8]/10 flex items-center justify-center mb-3">
+                <k.icon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.6} />
               </div>
               <p className={`font-display text-2xl font-extrabold tracking-tight ${k.tint}`}>{k.value}</p>
               <p className="mt-1 text-xs text-slate-500">{k.label}</p>
@@ -145,7 +145,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-xl font-bold text-slate-900">AI Construction Advisor</h2>
               {projects.length > 0 && (
-                <Button variant="outline" onClick={() => navigate(`/project/${projects[0].id}?tab=chat`)} className="rounded-xl text-sm border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7]">
+                <Button variant="outline" onClick={() => navigate(`/project/${projects[0].id}?tab=chat`)} className="rounded-xl text-sm border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8]">
                   Open advisor for {projects[0].name} <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               )}
@@ -160,17 +160,17 @@ export default function Dashboard() {
         <div id="plans" className="mb-10" data-testid="my-plans">
           <div className="flex items-center justify-between mb-5">
             <h2 className="font-display text-xl font-bold text-slate-900">My Plans</h2>
-            <Button variant="outline" onClick={() => navigate("/plans")} className="rounded-xl text-sm border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7]">Explore Plans</Button>
+            <Button variant="outline" onClick={() => navigate("/plans")} className="rounded-xl text-sm border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8]">Explore Plans</Button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {myPlans.map((pl) => (
-              <div key={pl.id} data-testid={`myplan-${pl.id}`} className={`card-premium rounded-2xl p-6 ${pl.is_membership ? "border-[#0E9AA7]/40" : ""}`}>
+              <div key={pl.id} data-testid={`myplan-${pl.id}`} className={`card-premium rounded-2xl p-6 ${pl.is_membership ? "border-[#0E9AC8]/40" : ""}`}>
                 <div className="flex items-start justify-between">
                   <h3 className="font-display text-lg font-extrabold text-slate-900 pr-2">{pl.plan_name}</h3>
                   <span className={`shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${pl.expired ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700"}`}>{pl.expired ? "Expired" : "Active"}</span>
                 </div>
                 {pl.is_membership ? (
-                  <p className="mt-2 text-sm text-slate-500 flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-[#0E9AA7]" /> Free membership · CRN {pl.crn}</p>
+                  <p className="mt-2 text-sm text-slate-500 flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-[#0E9AC8]" /> Free membership · CRN {pl.crn}</p>
                 ) : (
                   <>
                     <p className="mt-2 text-sm text-slate-500">{compactINR(pl.amount)} · {pl.invoice_no}</p>
@@ -185,7 +185,7 @@ export default function Dashboard() {
                     </Button>
                   )}
                   {pl.expired && (
-                    <Button size="sm" onClick={() => navigate("/plans")} className="rounded-xl text-xs bg-[#0E9AA7] hover:bg-[#0B7E89] text-white">Renew</Button>
+                    <Button size="sm" onClick={() => navigate("/plans")} className="rounded-xl text-xs bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white">Renew</Button>
                   )}
                 </div>
               </div>
@@ -198,13 +198,13 @@ export default function Dashboard() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>
+          <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div>
         ) : projects.length === 0 ? (
           <div className="card-premium rounded-2xl p-16 text-center" data-testid="empty-state">
             <Building2 className="h-10 w-10 text-slate-300 mx-auto mb-4" strokeWidth={1.25} />
             <h3 className="font-display text-xl font-bold text-slate-900">No projects yet</h3>
             <p className="mt-2 text-slate-500">Create your first project to get your Construction Health Report.</p>
-            <Button onClick={() => navigate("/new-project")} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+            <Button onClick={() => navigate("/new-project")} className="mt-6 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl transition-colors">
               <Plus className="mr-2 h-4 w-4" /> Create Project
             </Button>
           </div>
@@ -216,7 +216,7 @@ export default function Dashboard() {
                 <div className="flex items-start justify-between">
                   <h3 className="font-display text-xl font-bold text-slate-900 pr-4">{p.name}</h3>
                   {p.report ? (
-                    <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-[#0E9AA7]/10 text-[#0E9AA7]">{p.report.overall_score}/100</span>
+                    <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-[#0E9AC8]/10 text-[#0E9AC8]">{p.report.overall_score}/100</span>
                   ) : (
                     <span className="shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">No report</span>
                   )}
@@ -231,7 +231,7 @@ export default function Dashboard() {
                   ) : null}
                   <div className="flex items-center gap-2"><FileStack className="h-4 w-4 text-slate-400" strokeWidth={1.5} /> {p.doc_count} document(s)</div>
                 </div>
-                <div className="mt-5 flex items-center text-sm font-semibold text-[#0E9AA7] group-hover:gap-2 transition-all">
+                <div className="mt-5 flex items-center text-sm font-semibold text-[#0E9AC8] group-hover:gap-2 transition-all">
                   Open project <ArrowRight className="ml-1 h-4 w-4" strokeWidth={2} />
                 </div>
               </button>

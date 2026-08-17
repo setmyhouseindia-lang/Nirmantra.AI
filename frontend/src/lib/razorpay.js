@@ -26,7 +26,7 @@ export async function payWithRazorpay({ purpose, estimate_id, plan_id, descripti
   } catch (e) { onFailure && onFailure(e); return; }
   const rzp = new window.Razorpay({
     key: order.key_id, amount: order.amount, currency: order.currency, order_id: order.order_id,
-    name: "Nirmantra.ai", description: description || "Payment", theme: { color: "#0E9AA7" }, prefill,
+    name: "Nirmantra.ai", description: description || "Payment", theme: { color: "#0E9AC8" }, prefill,
     handler: async (resp) => {
       try {
         const { data } = await api.post("/razorpay/verify", {

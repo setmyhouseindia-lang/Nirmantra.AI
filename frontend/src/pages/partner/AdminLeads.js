@@ -58,7 +58,7 @@ export default function AdminLeads() {
         {data && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
             {stats.map((s) => (
-              <div key={s.label} className="card-premium rounded-xl p-4"><s.icon className="h-4 w-4 text-[#0E9AA7] mb-1.5" /><p className="font-display text-2xl font-extrabold text-slate-900">{s.value}</p><p className="text-xs text-slate-500">{s.label}</p></div>
+              <div key={s.label} className="card-premium rounded-xl p-4"><s.icon className="h-4 w-4 text-[#0E9AC8] mb-1.5" /><p className="font-display text-2xl font-extrabold text-slate-900">{s.value}</p><p className="text-xs text-slate-500">{s.label}</p></div>
             ))}
           </div>
         )}
@@ -73,7 +73,7 @@ export default function AdminLeads() {
           <Input data-testid="leads-filter-to" type="date" className="rounded-xl w-40" value={f.date_to} onChange={(e) => set("date_to", e.target.value)} />
         </div>
 
-        {!data ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div> : (
+        {!data ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div> : (
           <div className="card-premium rounded-2xl overflow-hidden">
             {data.leads.length === 0 ? <div className="p-16 text-center text-slate-500"><Inbox className="h-10 w-10 text-slate-300 mx-auto mb-3" />No leads yet.</div> : (
               <div className="overflow-x-auto">

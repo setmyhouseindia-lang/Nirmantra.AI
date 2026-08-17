@@ -28,13 +28,13 @@ export default function AdminEstimate() {
   const addPkg = () => setC({ ...c, packages: [...c.packages, { id: crypto.randomUUID(), name: "New Package", pct: 0, upgrades: [{ label: "Standard", multiplier: 1 }, { label: "Premium", multiplier: 1.3 }, { label: "Luxury", multiplier: 1.6 }] }] });
   const setRule = (grp, key, v) => setC({ ...c, [grp]: { ...c[grp], [key]: Number(v) } });
 
-  if (loading || !c) return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>;
+  if (loading || !c) return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div>;
   const pctSum = c.packages.reduce((a, p) => a + Number(p.pct || 0), 0);
 
   return (
     <div className="min-h-screen bg-[#FBFAF9]">
       <PartnerNav actions={
-        <Button onClick={save} data-testid="es-save-config" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl"><Save className="h-4 w-4 mr-1.5" /> Save</Button>
+        <Button onClick={save} data-testid="es-save-config" className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl"><Save className="h-4 w-4 mr-1.5" /> Save</Button>
       } />
       <main className="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card-premium rounded-2xl p-6">

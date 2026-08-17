@@ -86,7 +86,7 @@ export default function ProjectWizard() {
         <div className="flex items-center gap-2 mb-8" data-testid="wizard-progress">
           {[1, 2, 3, 4].map((s) => (
             <div key={s} className="flex-1 h-1.5 rounded-full overflow-hidden bg-slate-200">
-              <div className={`h-full rounded-full transition-all duration-500 ${s <= step ? "bg-[#0E9AA7]" : "bg-transparent"}`} style={{ width: s <= step ? "100%" : "0%" }} />
+              <div className={`h-full rounded-full transition-all duration-500 ${s <= step ? "bg-[#0E9AC8]" : "bg-transparent"}`} style={{ width: s <= step ? "100%" : "0%" }} />
             </div>
           ))}
         </div>
@@ -94,7 +94,7 @@ export default function ProjectWizard() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Form column */}
           <div className="lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0E9AA7]">Step {step} of 4</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0E9AC8]">Step {step} of 4</p>
             <h1 className="mt-2 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">{STEP_TITLES[step - 1]}</h1>
 
             <div className="mt-8 space-y-6 animate-fade-up" key={step}>
@@ -123,7 +123,7 @@ export default function ProjectWizard() {
                       <div className="flex rounded-xl border border-slate-200 bg-white p-1">
                         {Object.keys(UNIT_TO_SQFT).map((u) => (
                           <button key={u} type="button" data-testid={`wizard-unit-${u}`} onClick={() => set("plot_unit", u)}
-                            className={`px-3 rounded-lg text-sm font-medium transition-colors ${form.plot_unit === u ? "bg-[#0E9AA7] text-white" : "text-slate-500 hover:text-slate-900"}`}>
+                            className={`px-3 rounded-lg text-sm font-medium transition-colors ${form.plot_unit === u ? "bg-[#0E9AC8] text-white" : "text-slate-500 hover:text-slate-900"}`}>
                             {UNIT_LABEL[u]}
                           </button>
                         ))}
@@ -136,7 +136,7 @@ export default function ProjectWizard() {
                     <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
                       {COVERAGE.map((c) => (
                         <button key={c} type="button" data-testid={`wizard-coverage-${c}`} onClick={() => set("ground_coverage", c)}
-                          className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${form.ground_coverage === c ? "border-[#0E9AA7] bg-[#0E9AA7]/10 text-[#0E9AA7]" : "border-slate-200 text-slate-600 hover:border-[#0E9AA7]/50"}`}>
+                          className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${form.ground_coverage === c ? "border-[#0E9AC8] bg-[#0E9AC8]/10 text-[#0E9AC8]" : "border-slate-200 text-slate-600 hover:border-[#0E9AC8]/50"}`}>
                           {c}%
                         </button>
                       ))}
@@ -152,7 +152,7 @@ export default function ProjectWizard() {
                     <div className="mt-3 grid grid-cols-5 gap-2">
                       {FLOORS.map((f) => (
                         <button key={f} type="button" data-testid={`wizard-floors-${f}`} onClick={() => set("floors", f)}
-                          className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${form.floors === f ? "border-[#0E9AA7] bg-[#0E9AA7]/10 text-[#0E9AA7]" : "border-slate-200 text-slate-600 hover:border-[#0E9AA7]/50"}`}>
+                          className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${form.floors === f ? "border-[#0E9AC8] bg-[#0E9AC8]/10 text-[#0E9AC8]" : "border-slate-200 text-slate-600 hover:border-[#0E9AC8]/50"}`}>
                           {f === 5 ? "5+" : `G${f > 1 ? "+" + (f - 1) : ""}`}
                         </button>
                       ))}
@@ -164,7 +164,7 @@ export default function ProjectWizard() {
                     <div className="mt-3 grid grid-cols-5 gap-2">
                       {BASEMENTS.map((b) => (
                         <button key={b} type="button" data-testid={`wizard-basement-${b}`} onClick={() => set("basement", b)}
-                          className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${form.basement === b ? "border-[#0E9AA7] bg-[#0E9AA7]/10 text-[#0E9AA7]" : "border-slate-200 text-slate-600 hover:border-[#0E9AA7]/50"}`}>
+                          className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${form.basement === b ? "border-[#0E9AC8] bg-[#0E9AC8]/10 text-[#0E9AC8]" : "border-slate-200 text-slate-600 hover:border-[#0E9AC8]/50"}`}>
                           {b === 0 ? "None" : b}
                         </button>
                       ))}
@@ -180,10 +180,10 @@ export default function ProjectWizard() {
                     <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {[["new", "New Project", "Planning / not started"], ["under_construction", "Under Construction", "Work already in progress"]].map(([v, t, d]) => (
                         <button key={v} type="button" data-testid={`wizard-stage-${v}`} onClick={() => set("stage", v)}
-                          className={`text-left rounded-xl border p-4 transition-colors ${form.stage === v ? "border-[#0E9AA7] bg-[#0E9AA7]/10" : "border-slate-200 hover:border-[#0E9AA7]/50"}`}>
+                          className={`text-left rounded-xl border p-4 transition-colors ${form.stage === v ? "border-[#0E9AC8] bg-[#0E9AC8]/10" : "border-slate-200 hover:border-[#0E9AC8]/50"}`}>
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-slate-900">{t}</span>
-                            {form.stage === v && <Check className="h-4 w-4 text-[#0E9AA7]" strokeWidth={3} />}
+                            {form.stage === v && <Check className="h-4 w-4 text-[#0E9AC8]" strokeWidth={3} />}
                           </div>
                           <p className="text-xs text-slate-500 mt-1">{d}</p>
                         </button>
@@ -204,18 +204,18 @@ export default function ProjectWizard() {
             <div className="mt-10 flex items-center gap-3">
               {step > 1 && (
                 <Button variant="outline" data-testid="wizard-back" onClick={() => setStep((s) => s - 1)}
-                  className="rounded-xl h-12 px-5 border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7]">
+                  className="rounded-xl h-12 px-5 border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8]">
                   <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
                 </Button>
               )}
               {step < 4 ? (
                 <Button data-testid="wizard-next" disabled={!canNext()} onClick={() => setStep((s) => s + 1)}
-                  className="rounded-xl h-12 px-8 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white font-semibold disabled:opacity-40 transition-colors">
+                  className="rounded-xl h-12 px-8 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white font-semibold disabled:opacity-40 transition-colors">
                   Next <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               ) : (
                 <Button data-testid="wizard-create" disabled={saving} onClick={submit}
-                  className="rounded-xl h-12 px-8 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white font-semibold transition-colors">
+                  className="rounded-xl h-12 px-8 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white font-semibold transition-colors">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Create My Project <ArrowRight className="ml-2 h-4 w-4" /></>}
                 </Button>
               )}
@@ -224,7 +224,7 @@ export default function ProjectWizard() {
 
           {/* Live calculator column */}
           <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="rounded-3xl border border-[#0E9AA7]/20 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-7 shadow-xl" data-testid="wizard-calculator">
+            <div className="rounded-3xl border border-[#0E9AC8]/20 bg-gradient-to-br from-[#0B1B2B] to-[#0e2c4d] text-white p-7 shadow-xl" data-testid="wizard-calculator">
               <div className="flex items-center gap-2 text-[#7dd3fc]">
                 <Calculator className="h-5 w-5" strokeWidth={1.75} />
                 <span className="text-xs font-semibold uppercase tracking-[0.16em]">Live Estimate</span>
@@ -284,7 +284,7 @@ function Launchpad({ project, navigate }) {
           <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 flex items-center justify-center">
             <CheckCircle2 className="h-7 w-7 text-emerald-600" strokeWidth={1.75} />
           </div>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#0E9AA7]">Your project is ready</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#0E9AC8]">Your project is ready</p>
           <h1 className="mt-2 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">{project.name}</h1>
         </div>
 
@@ -302,14 +302,14 @@ function Launchpad({ project, navigate }) {
           <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {actions.map((a, i) => (
               <button key={a.title} data-testid={a.testid} onClick={() => navigate(a.to)}
-                className="group text-left rounded-2xl border border-slate-200 bg-white p-6 hover:border-[#0E9AA7] hover:-translate-y-1 transition-all duration-200"
+                className="group text-left rounded-2xl border border-slate-200 bg-white p-6 hover:border-[#0E9AC8] hover:-translate-y-1 transition-all duration-200"
                 style={{ animationDelay: `${i * 60}ms` }}>
-                <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
-                  <a.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+                <div className="h-11 w-11 rounded-xl bg-[#0E9AC8]/10 flex items-center justify-center">
+                  <a.icon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.6} />
                 </div>
                 <h3 className="mt-4 font-semibold text-slate-900">{a.title}</h3>
                 <p className="mt-1 text-sm text-slate-500">{a.desc}</p>
-                <span className="mt-3 inline-flex items-center text-sm font-semibold text-[#0E9AA7] group-hover:gap-1.5 gap-1 transition-all">
+                <span className="mt-3 inline-flex items-center text-sm font-semibold text-[#0E9AC8] group-hover:gap-1.5 gap-1 transition-all">
                   Continue <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </span>
               </button>
@@ -319,7 +319,7 @@ function Launchpad({ project, navigate }) {
 
         <div className="mt-8 text-center">
           <button onClick={() => navigate(`/project/${project.id}`)} data-testid="launch-open-project"
-            className="text-sm font-medium text-slate-500 hover:text-[#0E9AA7] transition-colors">
+            className="text-sm font-medium text-slate-500 hover:text-[#0E9AC8] transition-colors">
             Or open the full project workspace →
           </button>
         </div>

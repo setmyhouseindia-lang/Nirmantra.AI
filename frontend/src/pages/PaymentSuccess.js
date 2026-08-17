@@ -50,7 +50,7 @@ export default function PaymentSuccess() {
       <div className="card-premium rounded-2xl p-10 max-w-md w-full text-center" data-testid="payment-result">
         {state === "checking" && (
           <>
-            <Loader2 className="h-12 w-12 text-[#0E9AA7] animate-spin mx-auto mb-5" strokeWidth={1.5} />
+            <Loader2 className="h-12 w-12 text-[#0E9AC8] animate-spin mx-auto mb-5" strokeWidth={1.5} />
             <h1 className="font-display text-2xl font-bold text-slate-900">Confirming your payment…</h1>
             <p className="mt-2 text-slate-500">This only takes a moment.</p>
           </>
@@ -62,7 +62,7 @@ export default function PaymentSuccess() {
             </div>
             <h1 className="font-display text-2xl font-bold text-slate-900">Payment successful!</h1>
             <p className="mt-2 text-slate-500">{boqEstimate ? <>Your <span className="font-semibold text-slate-700">AI Bill of Quantities</span> is unlocked. We'll generate it now.</> : planPurchase ? <>Your <span className="font-semibold text-slate-700">Advisory Plan is active</span>. Download your invoice anytime from My Plans.</> : <>Your consultation is <span className="font-semibold text-slate-700">Paid — Confirmed</span>. Our expert will contact you before your slot.</>}</p>
-            <Button data-testid="success-continue" onClick={goBack} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl transition-colors">
+            <Button data-testid="success-continue" onClick={goBack} className="mt-6 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl transition-colors">
               {boqEstimate ? "View my BOQ" : planPurchase ? "View My Plans" : "Go to project"} <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
             </Button>
           </>

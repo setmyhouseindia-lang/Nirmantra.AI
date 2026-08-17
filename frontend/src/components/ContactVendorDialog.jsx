@@ -91,7 +91,7 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
               <Label>Project Requirement</Label>
               <Textarea data-testid="contact-requirement" className="mt-1.5 rounded-xl" value={requirement} onChange={(e) => setRequirement(e.target.value)} placeholder="e.g. Turnkey construction for a 2400 sqft plot in Noida, budget ~₹60L" />
             </div>
-            <Button data-testid="contact-submit" onClick={submitForm} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
+            <Button data-testid="contact-submit" onClick={submitForm} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><MessageSquareText className="h-4 w-4 mr-2" /> Send & Get Contact</>}
             </Button>
             <p className="text-xs text-slate-400 text-center">We never share your number publicly. It's used only to connect you with partners.</p>
@@ -102,7 +102,7 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
           <div className="space-y-4">
             <div><Label>Your Name</Label><Input data-testid="contact-name" className="mt-1.5 rounded-xl" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" /></div>
             <div><Label>Mobile Number</Label><Input data-testid="contact-mobile" className="mt-1.5 rounded-xl" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="10-digit mobile" onKeyDown={(e) => e.key === "Enter" && sendOtp()} /></div>
-            <Button data-testid="contact-sendotp" onClick={sendOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
+            <Button data-testid="contact-sendotp" onClick={sendOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShieldCheck className="h-4 w-4 mr-2" /> Send OTP</>}
             </Button>
           </div>
@@ -112,10 +112,10 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
           <div className="space-y-4">
             <p className="text-sm text-slate-600">Enter the 6-digit OTP sent to <b>{mobile}</b>.</p>
             <Input data-testid="contact-otp" className="rounded-xl text-center tracking-[0.4em] text-lg" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" onKeyDown={(e) => e.key === "Enter" && verifyOtp()} />
-            <Button data-testid="contact-verify" onClick={verifyOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
+            <Button data-testid="contact-verify" onClick={verifyOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & Contact"}
             </Button>
-            <button onClick={() => setStep("mobile")} className="w-full text-xs text-slate-500 hover:text-[#0E9AA7]">← Change number</button>
+            <button onClick={() => setStep("mobile")} className="w-full text-xs text-slate-500 hover:text-[#0E9AC8]">← Change number</button>
           </div>
         )}
 
@@ -125,11 +125,11 @@ export default function ContactVendorDialog({ open, onOpenChange, vendorId, vend
               <PartyPopper className="h-4 w-4" /> Your request was sent to the partner.
             </div>
             <div className="space-y-2">
-              {contact.phone && <a href={`tel:${contact.phone}`} data-testid="revealed-phone" className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-[#0E9AA7]"><Phone className="h-4 w-4 text-[#0E9AA7]" /><span className="font-medium">{contact.phone}</span></a>}
-              {contact.email && <a href={`mailto:${contact.email}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-[#0E9AA7]"><Mail className="h-4 w-4 text-[#0E9AA7]" /><span className="font-medium break-all">{contact.email}</span></a>}
-              {contact.instagram && <a href={contact.instagram.startsWith("http") ? contact.instagram : `https://${contact.instagram}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-[#0E9AA7]"><Instagram className="h-4 w-4 text-[#0E9AA7]" /><span className="font-medium break-all">{contact.instagram}</span></a>}
+              {contact.phone && <a href={`tel:${contact.phone}`} data-testid="revealed-phone" className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-[#0E9AC8]"><Phone className="h-4 w-4 text-[#0E9AC8]" /><span className="font-medium">{contact.phone}</span></a>}
+              {contact.email && <a href={`mailto:${contact.email}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-[#0E9AC8]"><Mail className="h-4 w-4 text-[#0E9AC8]" /><span className="font-medium break-all">{contact.email}</span></a>}
+              {contact.instagram && <a href={contact.instagram.startsWith("http") ? contact.instagram : `https://${contact.instagram}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-[#0E9AC8]"><Instagram className="h-4 w-4 text-[#0E9AC8]" /><span className="font-medium break-all">{contact.instagram}</span></a>}
             </div>
-            <Button onClick={() => { onOpenChange(false); reset(); }} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">Done</Button>
+            <Button onClick={() => { onOpenChange(false); reset(); }} className="w-full h-11 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">Done</Button>
           </div>
         )}
       </DialogContent>

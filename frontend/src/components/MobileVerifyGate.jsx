@@ -45,7 +45,7 @@ export default function MobileVerifyGate() {
     <Dialog open={true}>
       <DialogContent className="rounded-2xl max-w-md [&>button]:hidden" data-testid="mobile-verify-gate">
         <DialogHeader>
-          <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center mb-2"><Smartphone className="h-6 w-6 text-[#0E9AA7]" /></div>
+          <div className="h-12 w-12 rounded-xl bg-[#0E9AC8]/10 flex items-center justify-center mb-2"><Smartphone className="h-6 w-6 text-[#0E9AC8]" /></div>
           <DialogTitle className="font-display text-xl">Verify your mobile number</DialogTitle>
           <DialogDescription>One-time step to secure your account. You won't be asked again.</DialogDescription>
         </DialogHeader>
@@ -56,7 +56,7 @@ export default function MobileVerifyGate() {
               <Input data-testid="gate-mobile" className="mt-1.5 rounded-xl" placeholder="10-digit Indian mobile"
                 value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} onKeyDown={(e) => e.key === "Enter" && sendOtp()} />
             </div>
-            <Button data-testid="gate-send" onClick={sendOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
+            <Button data-testid="gate-send" onClick={sendOtp} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShieldCheck className="h-4 w-4 mr-2" /> Send OTP</>}
             </Button>
           </div>
@@ -65,10 +65,10 @@ export default function MobileVerifyGate() {
             <p className="text-sm text-slate-600">Enter the 6-digit OTP sent to <b>{mobile}</b>.</p>
             <Input data-testid="gate-otp" className="rounded-xl text-center tracking-[0.4em] text-lg" placeholder="••••••"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} onKeyDown={(e) => e.key === "Enter" && verify()} />
-            <Button data-testid="gate-verify" onClick={verify} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">
+            <Button data-testid="gate-verify" onClick={verify} disabled={busy} className="w-full h-11 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & Continue"}
             </Button>
-            <button onClick={() => setStep("mobile")} className="w-full text-xs text-slate-500 hover:text-[#0E9AA7]">← Change number</button>
+            <button onClick={() => setStep("mobile")} className="w-full text-xs text-slate-500 hover:text-[#0E9AC8]">← Change number</button>
           </div>
         )}
       </DialogContent>

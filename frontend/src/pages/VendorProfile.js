@@ -53,11 +53,11 @@ export default function VendorProfile() {
         <Building2 className="h-12 w-12 text-slate-300 mx-auto mb-4" />
         <h1 className="font-display text-2xl font-extrabold text-slate-900">Partner not found</h1>
         <p className="text-slate-500 mt-2">This partner may not be live yet.</p>
-        <Button onClick={() => navigate("/partners")} className="mt-6 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">Browse Partners</Button>
+        <Button onClick={() => navigate("/partners")} className="mt-6 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">Browse Partners</Button>
       </div>
     </div>
   );
-  if (!v) return <div className="min-h-screen bg-white flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>;
+  if (!v) return <div className="min-h-screen bg-white flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div>;
 
   const cover = v.portfolio?.[0];
 
@@ -66,7 +66,7 @@ export default function VendorProfile() {
       <PublicNav />
 
       {/* Hero */}
-      <div className="relative h-52 sm:h-64 w-full overflow-hidden bg-gradient-to-br from-[#0E9AA7] to-[#0B5563]">
+      <div className="relative h-52 sm:h-64 w-full overflow-hidden bg-gradient-to-br from-[#0E9AC8] to-[#0B5563]">
         {cover && <img src={mediaFull(cover.url)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
         <div className="relative max-w-5xl mx-auto px-6 h-full flex items-end pb-6">
@@ -78,19 +78,19 @@ export default function VendorProfile() {
         {/* Header card */}
         <div className="card-premium rounded-2xl p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-start gap-5">
-            <div className="h-20 w-20 rounded-2xl bg-[#0E9AA7] text-white flex items-center justify-center font-display text-2xl font-extrabold shrink-0 shadow-lg">{initials(v.company_name)}</div>
+            <div className="h-20 w-20 rounded-2xl bg-[#0E9AC8] text-white flex items-center justify-center font-display text-2xl font-extrabold shrink-0 shadow-lg">{initials(v.company_name)}</div>
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900" data-testid="vp-name">{v.company_name}</h1>
                 {v.verified && <span data-testid="vp-verified" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 text-xs font-bold"><BadgeCheck className="h-4 w-4" /> Nirmantra Verified Partner</span>}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
-                <span className="inline-flex items-center gap-1.5"><Briefcase className="h-4 w-4 text-[#0E9AA7]" />{(v.categories || []).join(", ")}{v.subcategory ? ` · ${v.subcategory}` : ""}</span>
-                <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#0E9AA7]" />{v.service_cities || "—"}</span>
+                <span className="inline-flex items-center gap-1.5"><Briefcase className="h-4 w-4 text-[#0E9AC8]" />{(v.categories || []).join(", ")}{v.subcategory ? ` · ${v.subcategory}` : ""}</span>
+                <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#0E9AC8]" />{v.service_cities || "—"}</span>
                 {v.review_count > 0 && <span className="inline-flex items-center gap-1.5"><Star className="h-4 w-4 text-amber-400 fill-amber-400" />{v.rating} ({v.review_count})</span>}
               </div>
             </div>
-            <Button data-testid="vp-contact-btn" onClick={() => setContactOpen(true)} className="rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89] h-11 px-6 shrink-0"><Send className="h-4 w-4 mr-2" /> Contact Vendor</Button>
+            <Button data-testid="vp-contact-btn" onClick={() => setContactOpen(true)} className="rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4] h-11 px-6 shrink-0"><Send className="h-4 w-4 mr-2" /> Contact Vendor</Button>
           </div>
 
           {v.intro && <p className="mt-6 text-slate-700 leading-relaxed" data-testid="vp-intro">{v.intro}</p>}
@@ -132,13 +132,13 @@ export default function VendorProfile() {
             {/* Reviews */}
             <Card title={`Customer Reviews${v.review_count ? ` (${v.review_count})` : ""}`}>
               {canReview && (
-                <div className="rounded-xl border border-[#0E9AA7]/25 bg-[#0E9AA7]/5 p-4 mb-5" data-testid="vp-review-form">
+                <div className="rounded-xl border border-[#0E9AC8]/25 bg-[#0E9AC8]/5 p-4 mb-5" data-testid="vp-review-form">
                   <p className="text-sm font-semibold text-slate-800 mb-2">You worked with this partner — share a verified review</p>
                   <div className="flex gap-1 mb-2">
                     {[1, 2, 3, 4, 5].map((s) => <button key={s} onClick={() => setRating(s)}><Star className={`h-6 w-6 ${s <= rating ? "text-amber-400 fill-amber-400" : "text-slate-300"}`} /></button>)}
                   </div>
                   <Textarea className="rounded-xl" value={reviewText} onChange={(e) => setReviewText(e.target.value)} placeholder="How was your experience?" />
-                  <Button data-testid="vp-review-submit" onClick={submitReview} disabled={posting} className="mt-2 rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89]">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post Verified Review"}</Button>
+                  <Button data-testid="vp-review-submit" onClick={submitReview} disabled={posting} className="mt-2 rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4]">{posting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post Verified Review"}</Button>
                 </div>
               )}
               {v.reviews?.length > 0 ? (
@@ -165,10 +165,10 @@ export default function VendorProfile() {
           <div className="space-y-6">
             <Card title="Connect">
               <p className="text-sm text-slate-500 mb-4">Contact details are shared after a quick mobile verification — we keep your number private.</p>
-              <Button data-testid="vp-contact-side" onClick={() => setContactOpen(true)} className="w-full rounded-xl bg-[#0E9AA7] hover:bg-[#0B7E89] h-11"><Send className="h-4 w-4 mr-2" /> Contact Vendor</Button>
+              <Button data-testid="vp-contact-side" onClick={() => setContactOpen(true)} className="w-full rounded-xl bg-[#0E9AC8] hover:bg-[#0B7EA4] h-11"><Send className="h-4 w-4 mr-2" /> Contact Vendor</Button>
               <div className="mt-4 space-y-2">
-                {v.instagram && <a href={v.instagram.startsWith("http") ? v.instagram : `https://${v.instagram}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-[#0E9AA7]"><Instagram className="h-4 w-4" /> Instagram</a>}
-                {v.website && <a href={v.website.startsWith("http") ? v.website : `https://${v.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-[#0E9AA7]"><Globe className="h-4 w-4" /> Website</a>}
+                {v.instagram && <a href={v.instagram.startsWith("http") ? v.instagram : `https://${v.instagram}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-[#0E9AC8]"><Instagram className="h-4 w-4" /> Instagram</a>}
+                {v.website && <a href={v.website.startsWith("http") ? v.website : `https://${v.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-[#0E9AC8]"><Globe className="h-4 w-4" /> Website</a>}
               </div>
             </Card>
             <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5">
@@ -195,7 +195,7 @@ export default function VendorProfile() {
 
 const Stat = ({ icon: Icon, label, value }) => (
   <div className="rounded-xl bg-slate-50 p-4">
-    <Icon className="h-4 w-4 text-[#0E9AA7] mb-1.5" />
+    <Icon className="h-4 w-4 text-[#0E9AC8] mb-1.5" />
     <p className="font-display text-lg font-extrabold text-slate-900">{value}</p>
     <p className="text-xs text-slate-500">{label}</p>
   </div>
@@ -206,6 +206,6 @@ const Card = ({ title, children }) => (
 const Detail = ({ label, value, icon: Icon }) => (
   <div>
     <p className="text-xs uppercase tracking-wide text-slate-400 mb-0.5">{label}</p>
-    <p className="text-slate-700 flex items-center gap-1.5">{Icon && <Icon className="h-3.5 w-3.5 text-[#0E9AA7]" />}{value || "—"}</p>
+    <p className="text-slate-700 flex items-center gap-1.5">{Icon && <Icon className="h-3.5 w-3.5 text-[#0E9AC8]" />}{value || "—"}</p>
   </div>
 );

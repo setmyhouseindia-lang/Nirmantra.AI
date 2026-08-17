@@ -87,15 +87,15 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-white">
       {showPromo && (
-        <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-[#0B7E89] to-slate-900" data-testid="promo-banner">
+        <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-[#0B7EA4] to-slate-900" data-testid="promo-banner">
           <div className="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-center gap-3">
-            <span className="hidden sm:inline-flex items-center rounded-full bg-[#EBA05B] text-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">Free</span>
+            <span className="hidden sm:inline-flex items-center rounded-full bg-[#F5923C] text-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">Free</span>
             <p className="text-white text-xs sm:text-sm text-center">
-              <Sparkles className="inline h-3.5 w-3.5 mb-0.5 text-[#EBA05B]" strokeWidth={2} />{" "}
+              <Sparkles className="inline h-3.5 w-3.5 mb-0.5 text-[#F5923C]" strokeWidth={2} />{" "}
               <span className="font-bold">Get your free Construction Health Report</span> — understand your cost, risks & quotations before you spend.
             </p>
             <button onClick={startLogin} data-testid="promo-cta"
-              className="hidden md:inline-flex items-center gap-1 rounded-full bg-white text-slate-900 hover:bg-[#EBA05B] font-semibold text-xs px-3 py-1 transition-colors">
+              className="hidden md:inline-flex items-center gap-1 rounded-full bg-white text-slate-900 hover:bg-[#F5923C] font-semibold text-xs px-3 py-1 transition-colors">
               Get Free Report <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
             </button>
             <button onClick={() => setShowPromo(false)} data-testid="promo-dismiss" aria-label="Dismiss"
@@ -112,11 +112,11 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 pt-16 pb-20 lg:pt-24 lg:pb-28 items-center">
           <div className="lg:col-span-6 animate-fade-up">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
-              <ShieldCheck className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
+              <ShieldCheck className="h-4 w-4 text-[#0E9AC8]" strokeWidth={2} />
               <span className="text-xs font-semibold tracking-wide text-slate-600">Independent Construction Intelligence for Homeowners</span>
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.04] tracking-tighter font-extrabold text-slate-900">
-              Build Your Dream Home<br /><span className="text-[#0E9AA7]">with Confidence.</span>
+              Build Your Dream Home<br /><span className="text-[#0E9AC8]">with Confidence.</span>
             </h1>
             <p className="mt-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">
               India's AI-Powered Construction Advisor for Independent Homeowners
@@ -127,23 +127,23 @@ export default function Landing() {
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Button onClick={createProject} data-testid="hero-primary-cta"
-                className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
+                className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AC8]/20 transition-colors">
                 Create My Project <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
               <Button onClick={askNcis} variant="outline" data-testid="hero-secondary-cta"
-                className="rounded-xl h-14 px-7 text-base border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
+                className="rounded-xl h-14 px-7 text-base border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8] transition-colors">
                 <MessageSquare className="mr-2 h-4 w-4" strokeWidth={2} /> Ask NCIS™
               </Button>
             </div>
             <div className="mt-4">
-              <Link to="/partners" data-testid="hero-vendors-link" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#0E9AA7] transition-colors">
+              <Link to="/partners" data-testid="hero-vendors-link" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#0E9AC8] transition-colors">
                 Or explore verified vendors <ArrowRight className="h-4 w-4" strokeWidth={2} />
               </Link>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-3 max-w-lg">
               {trustBadges.map((b) => (
                 <div key={b.label} className="flex items-center gap-2.5">
-                  <b.icon className="h-4 w-4 text-[#0E9AA7] shrink-0" strokeWidth={1.75} />
+                  <b.icon className="h-4 w-4 text-[#0E9AC8] shrink-0" strokeWidth={1.75} />
                   <span className="text-xs sm:text-sm text-slate-600">{b.label}</span>
                 </div>
               ))}
@@ -163,12 +163,12 @@ export default function Landing() {
                   <span className="text-slate-300 font-display font-bold mb-1">/100</span>
                 </div>
                 <div className="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#0E9AA7] rounded-full" style={{ width: "82%" }} />
+                  <div className="h-full bg-[#0E9AC8] rounded-full" style={{ width: "82%" }} />
                 </div>
               </div>
               <div className="absolute -top-4 -right-2 sm:right-6 card-premium rounded-2xl p-4">
                 <p className="text-[11px] uppercase tracking-wider text-slate-400">Potential Savings</p>
-                <p className="font-display text-2xl font-extrabold text-[#0E9AA7] flex items-center"><IndianRupee className="h-4 w-4" />4.2L</p>
+                <p className="font-display text-2xl font-extrabold text-[#0E9AC8] flex items-center"><IndianRupee className="h-4 w-4" />4.2L</p>
               </div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function Landing() {
       {/* ============ WHAT CAN NIRMANTRA HELP ME WITH ============ */}
       <section className="max-w-7xl mx-auto px-6 py-16 lg:py-20" data-testid="help-section">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">What can Nirmantra help me with?</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">What can Nirmantra help me with?</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
             Clarity on every big construction decision.
           </h2>
@@ -186,8 +186,8 @@ export default function Landing() {
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {helpItems.map((h, i) => (
             <div key={h.title} data-testid={`help-card-${i}`} className="card-premium rounded-2xl p-6 flex gap-4">
-              <div className="h-11 w-11 shrink-0 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
-                <h.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+              <div className="h-11 w-11 shrink-0 rounded-xl bg-[#0E9AC8]/10 flex items-center justify-center">
+                <h.icon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.6} />
               </div>
               <div>
                 <h3 className="font-semibold text-slate-900 leading-snug">{h.title}</h3>
@@ -202,7 +202,7 @@ export default function Landing() {
       <div id="ncis" className="scroll-mt-20">
         <section className="relative overflow-hidden bg-[#0B1B2B]" data-testid="ncis-intro">
           <div className="absolute inset-0 ncis-grid-bg opacity-40" />
-          <div className="absolute -top-16 left-1/3 h-64 w-64 rounded-full bg-[#0E9AA7]/25 blur-[120px]" />
+          <div className="absolute -top-16 left-1/3 h-64 w-64 rounded-full bg-[#0E9AC8]/25 blur-[120px]" />
           <div className="relative max-w-4xl mx-auto px-6 py-16 lg:py-20 text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 mb-6">
               <Sparkles className="h-3.5 w-3.5 text-[#4FD1DB]" strokeWidth={2} />
@@ -231,7 +231,7 @@ export default function Landing() {
       {/* ============ HOW IT WORKS ============ */}
       <section id="how" className="scroll-mt-20 max-w-7xl mx-auto px-6 py-20 lg:py-24">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">How Nirmantra works</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">How Nirmantra works</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
             From plans to peace of mind in four steps.
           </h2>
@@ -241,8 +241,8 @@ export default function Landing() {
             <div key={s.n} data-testid={`step-${s.n}`}
               className="card-premium rounded-2xl p-7 hover:-translate-y-1.5 transition-transform duration-300">
               <div className="flex items-center justify-between">
-                <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
-                  <s.icon className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
+                <div className="h-12 w-12 rounded-xl bg-[#0E9AC8]/10 flex items-center justify-center">
+                  <s.icon className="h-6 w-6 text-[#0E9AC8]" strokeWidth={1.5} />
                 </div>
                 <span className="font-display text-4xl font-extrabold text-slate-100">{s.n}</span>
               </div>
@@ -253,7 +253,7 @@ export default function Landing() {
         </div>
         <div className="mt-12 flex justify-center">
           <Button onClick={createProject} data-testid="how-cta"
-            className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AA7]/20 transition-colors">
+            className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-14 px-8 text-base font-semibold shadow-lg shadow-[#0E9AC8]/20 transition-colors">
             Create My Project <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
           </Button>
         </div>
@@ -267,7 +267,7 @@ export default function Landing() {
         <div className="absolute inset-0 soft-grid opacity-70" />
         <div className="relative max-w-7xl mx-auto px-6 py-20 lg:py-24">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Why Nirmantra?</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">Why Nirmantra?</p>
             <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
               Advice that's always on your side.
             </h2>
@@ -276,8 +276,8 @@ export default function Landing() {
             {differentiators.map((d, i) => (
               <div key={d.title} data-testid={`diff-card-${i}`}
                 className="card-premium rounded-2xl p-8 hover:-translate-y-1.5 transition-transform duration-300">
-                <div className="h-12 w-12 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center">
-                  <d.icon className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.6} />
+                <div className="h-12 w-12 rounded-xl bg-[#0E9AC8]/10 flex items-center justify-center">
+                  <d.icon className="h-6 w-6 text-[#0E9AC8]" strokeWidth={1.6} />
                 </div>
                 <h3 className="mt-6 font-display text-xl font-extrabold text-slate-900">{d.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-slate-600">{d.desc}</p>
@@ -290,7 +290,7 @@ export default function Landing() {
       {/* ============ VERIFIED PARTNERS ============ */}
       <section className="max-w-7xl mx-auto px-6 pt-4 lg:pt-6">
         <div className="max-w-2xl mb-8">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Need a construction partner?</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">Need a construction partner?</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">
             Discover verified professionals for your project.
           </h2>
@@ -302,7 +302,7 @@ export default function Landing() {
         <Link to="/partners" data-testid="partners-band" className="group block rounded-2xl bg-slate-900 overflow-hidden hover:shadow-lg transition-shadow">
           <div className="px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-[#0E9AA7] flex items-center justify-center shrink-0">
+              <div className="h-12 w-12 rounded-xl bg-[#0E9AC8] flex items-center justify-center shrink-0">
                 <ShieldCheck className="h-6 w-6 text-white" strokeWidth={1.75} />
               </div>
               <div>
@@ -310,7 +310,7 @@ export default function Landing() {
                 <p className="text-sm text-white/70">Background-checked contractors, architects & suppliers across India.</p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 group-hover:bg-[#EBA05B] font-semibold text-sm px-5 py-2.5 transition-colors">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 group-hover:bg-[#F5923C] font-semibold text-sm px-5 py-2.5 transition-colors">
               Explore Verified Partners <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" strokeWidth={2} />
             </span>
           </div>
@@ -321,12 +321,12 @@ export default function Landing() {
       <section className="max-w-7xl mx-auto px-6 pt-16 lg:pt-20">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Proof · Savings stories</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">Proof · Savings stories</p>
             <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl tracking-tighter font-extrabold text-slate-900">
               Homeowners building smarter.
             </h2>
           </div>
-          <Link to="/blog" data-testid="stories-viewall" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E9AA7] hover:gap-2.5 transition-all">
+          <Link to="/blog" data-testid="stories-viewall" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E9AC8] hover:gap-2.5 transition-all">
             Read all stories <ArrowRight className="h-4 w-4" strokeWidth={2} />
           </Link>
         </div>
@@ -337,14 +337,14 @@ export default function Landing() {
               <div className="relative h-48 overflow-hidden">
                 <img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 text-slate-900 px-2.5 py-1 text-xs font-bold shadow-sm">
-                  <TrendingDown className="h-3.5 w-3.5 text-[#0E9AA7]" strokeWidth={2} /> Saved {s.saving}
+                  <TrendingDown className="h-3.5 w-3.5 text-[#0E9AC8]" strokeWidth={2} /> Saved {s.saving}
                 </span>
               </div>
               <div className="p-6">
                 <p className="text-xs text-slate-400">{s.city} · {s.area}</p>
                 <h3 className="mt-2 font-display text-lg font-bold text-slate-900 leading-snug line-clamp-2">{s.title}</h3>
                 <p className="mt-3 text-sm text-slate-600 leading-relaxed line-clamp-2">{s.summary}</p>
-                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#0E9AA7] group-hover:gap-2 transition-all">Read story <ArrowRight className="h-4 w-4" strokeWidth={2} /></span>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#0E9AC8] group-hover:gap-2 transition-all">Read story <ArrowRight className="h-4 w-4" strokeWidth={2} /></span>
               </div>
             </Link>
           ))}
@@ -353,9 +353,9 @@ export default function Landing() {
         <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
           {testimonials.map((t) => (
             <div key={t.name} className="card-premium rounded-2xl p-7 flex flex-col">
-              <Quote className="h-7 w-7 text-[#0E9AA7]/30" strokeWidth={1.5} />
+              <Quote className="h-7 w-7 text-[#0E9AC8]/30" strokeWidth={1.5} />
               <div className="flex gap-0.5 mt-4">
-                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-[#0E9AA7] text-[#0E9AA7]" />)}
+                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-[#0E9AC8] text-[#0E9AC8]" />)}
               </div>
               <p className="mt-4 text-slate-700 leading-relaxed flex-1">"{t.quote}"</p>
               <div className="mt-6 flex items-center gap-3">
@@ -379,7 +379,7 @@ export default function Landing() {
       {/* ============ FAQ ============ */}
       <section id="faq" className="scroll-mt-20 max-w-3xl mx-auto px-6 py-20 lg:py-24">
         <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">FAQ</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">FAQ</p>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl tracking-tighter font-extrabold text-slate-900">
             Questions, answered.
           </h2>
@@ -387,7 +387,7 @@ export default function Landing() {
         <Accordion type="single" collapsible className="mt-10">
           {faqs.map(([q, a], i) => (
             <AccordionItem key={i} value={`faq-${i}`} data-testid={`faq-${i}`} className="border-slate-200">
-              <AccordionTrigger className="text-left font-semibold text-slate-900 hover:no-underline hover:text-[#0E9AA7]">{q}</AccordionTrigger>
+              <AccordionTrigger className="text-left font-semibold text-slate-900 hover:no-underline hover:text-[#0E9AC8]">{q}</AccordionTrigger>
               <AccordionContent className="text-slate-600 leading-relaxed">{a}</AccordionContent>
             </AccordionItem>
           ))}
@@ -409,7 +409,7 @@ export default function Landing() {
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
               <Button onClick={createProject} data-testid="cta-primary"
-                className="bg-[#0E9AA7] hover:bg-white hover:text-slate-900 text-white rounded-xl h-14 px-8 text-base font-semibold transition-colors">
+                className="bg-[#0E9AC8] hover:bg-white hover:text-slate-900 text-white rounded-xl h-14 px-8 text-base font-semibold transition-colors">
                 Create My Project
               </Button>
               <Button onClick={askNcis} data-testid="cta-secondary" variant="outline"

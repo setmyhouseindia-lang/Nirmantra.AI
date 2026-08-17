@@ -142,3 +142,7 @@ User brief: make Nirmantra feel like ONE guided construction journey (not a coll
 **Phase 2 (pending):** doc upload → "Analyse with NCIS™" → chat with doc context; chat suggested-question chips + rule-based contextual vendor/expert CTAs; contextual "Find Vendors for My Project".
 **Phase 3 (pending):** Health Report → Save/Add to My Project; expert-escalation placement; simplified nav (Home/My Project/NCIS/Find Vendors/Tools/Learn); mobile-first + visual declutter pass.
 **ON HOLD:** consultation→Razorpay migration (code written in ProjectDetail.js + /api/consultations/razorpay-order + verify, NOT tested/finished per user "hold razorpay").
+
+### Rebrand — Logo + color alignment (2026-06)
+- New logo/icon (navy rounded-square, cyan "N" + orange diagonal stroke) swapped everywhere: artifact `3lbt7aob_nirmantra_ai_icon.png` replaces old `qp6eo3dr_nirmantra_icon_dark.png` in Navbar, PublicNav, Footer, StaffLogin, VendorPortal, VendorRegister, PartnerNav + favicon (public/index.html).
+- Minimal, contrast-safe palette shift to match logo (global replace_all, 38 files): primary #0E9AA7→#0E9AC8 (bluer cyan, same R/G luminance), hover #0B7E89→#0B7EA4, accent amber #EBA05B→#F5923C (logo orange); rgba variants updated in index.css/component shadows. Verified via landing screenshot; webpack compiles clean.

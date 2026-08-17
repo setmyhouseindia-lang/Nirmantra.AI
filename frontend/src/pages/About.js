@@ -30,7 +30,7 @@ const differentiators = [
 function Section({ eyebrow, title, children }) {
   return (
     <section className="max-w-4xl mx-auto px-6 py-10">
-      {eyebrow && <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">{eyebrow}</p>}
+      {eyebrow && <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">{eyebrow}</p>}
       {title && <h2 className="mt-3 font-display text-2xl sm:text-3xl tracking-tight font-extrabold text-slate-900">{title}</h2>}
       <div className="mt-5 space-y-4 text-slate-600 leading-relaxed text-base">{children}</div>
     </section>
@@ -46,11 +46,11 @@ export default function About() {
       <section className="hero-wash">
         <div className="max-w-4xl mx-auto px-6 pt-16 pb-12 lg:pt-24 lg:pb-16">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
-            <ShieldCheck className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
+            <ShieldCheck className="h-4 w-4 text-[#0E9AC8]" strokeWidth={2} />
             <span className="text-xs font-semibold tracking-wide text-slate-600">About Nirmantra.ai</span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.25rem] leading-[1.06] tracking-tighter font-extrabold text-slate-900">
-            Building with Intelligence.<br /><span className="text-[#0E9AA7]">Protecting Every Rupee.</span>
+            Building with Intelligence.<br /><span className="text-[#0E9AC8]">Protecting Every Rupee.</span>
           </h1>
           <p className="mt-6 text-base sm:text-lg leading-relaxed text-slate-600">
             Whether you're building your dream home, a retail showroom, office, warehouse, school, hospital, hotel, or any
@@ -78,15 +78,15 @@ export default function About() {
         <div className="absolute inset-0 soft-grid opacity-70" />
         <div className="relative max-w-5xl mx-auto px-6 py-14">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">Built on Experience. Powered by AI.</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">Built on Experience. Powered by AI.</p>
             <h2 className="mt-3 font-display text-2xl sm:text-3xl tracking-tight font-extrabold text-slate-900">Decades of expertise, amplified by technology.</h2>
             <p className="mt-4 text-slate-600 leading-relaxed">Nirmantra.ai combines advanced AI with decades of collective construction expertise. Our multidisciplinary team includes experienced:</p>
           </div>
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {team.map((t) => (
               <div key={t.label} className="card-premium rounded-2xl p-5 flex items-center gap-3">
-                <div className="h-10 w-10 shrink-0 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center">
-                  <t.icon className="h-5 w-5 text-[#0E9AA7]" strokeWidth={1.6} />
+                <div className="h-10 w-10 shrink-0 rounded-lg bg-[#0E9AC8]/10 flex items-center justify-center">
+                  <t.icon className="h-5 w-5 text-[#0E9AC8]" strokeWidth={1.6} />
                 </div>
                 <span className="text-sm font-semibold text-slate-800">{t.label}</span>
               </div>
@@ -102,7 +102,7 @@ export default function About() {
       {/* Differentiators */}
       <section className="max-w-5xl mx-auto px-6 py-16">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AA7]">What Makes Nirmantra.ai Different</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#0E9AC8]">What Makes Nirmantra.ai Different</p>
           <h2 className="mt-3 font-display text-2xl sm:text-3xl tracking-tight font-extrabold text-slate-900">
             An independent advisor — not a construction contractor.
           </h2>
@@ -111,7 +111,7 @@ export default function About() {
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
           {differentiators.map((d) => (
             <div key={d} className="flex items-start gap-3 card-premium rounded-xl p-5">
-              <CheckCircle2 className="h-5 w-5 text-[#0E9AA7] mt-0.5 shrink-0" strokeWidth={1.75} />
+              <CheckCircle2 className="h-5 w-5 text-[#0E9AC8] mt-0.5 shrink-0" strokeWidth={1.75} />
               <span className="text-slate-700">{d}</span>
             </div>
           ))}
@@ -126,8 +126,8 @@ export default function About() {
       {/* Vision & Promise */}
       <section className="max-w-5xl mx-auto px-6 pb-16 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card-premium rounded-2xl p-8">
-          <div className="h-11 w-11 rounded-xl bg-[#0E9AA7]/10 flex items-center justify-center mb-5">
-            <Compass className="h-6 w-6 text-[#0E9AA7]" strokeWidth={1.5} />
+          <div className="h-11 w-11 rounded-xl bg-[#0E9AC8]/10 flex items-center justify-center mb-5">
+            <Compass className="h-6 w-6 text-[#0E9AC8]" strokeWidth={1.5} />
           </div>
           <h3 className="font-display text-xl font-bold text-slate-900">Our Vision</h3>
           <p className="mt-3 text-slate-600 leading-relaxed">
@@ -137,13 +137,13 @@ export default function About() {
         </div>
         <div className="rounded-2xl p-8 bg-slate-900 text-white">
           <div className="h-11 w-11 rounded-xl bg-white/10 flex items-center justify-center mb-5">
-            <Heart className="h-6 w-6 text-[#EBA05B]" strokeWidth={1.5} />
+            <Heart className="h-6 w-6 text-[#F5923C]" strokeWidth={1.5} />
           </div>
           <h3 className="font-display text-xl font-bold">Our Promise</h3>
           <p className="mt-3 text-white/80 leading-relaxed">
             Every recommendation, every report, and every consultation is guided by one simple commitment:
           </p>
-          <p className="mt-4 font-display text-2xl font-extrabold tracking-tight text-[#EBA05B]">Protect Every Rupee of Your Construction Investment.</p>
+          <p className="mt-4 font-display text-2xl font-extrabold tracking-tight text-[#F5923C]">Protect Every Rupee of Your Construction Investment.</p>
         </div>
       </section>
 
@@ -153,10 +153,10 @@ export default function About() {
           <h2 className="font-display text-2xl sm:text-3xl tracking-tight font-extrabold text-slate-900">Ready to build with confidence?</h2>
           <p className="mt-3 text-slate-600">Get your AI Construction Health Report or talk to an independent expert.</p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-            <Button onClick={startLogin} data-testid="about-cta" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 transition-colors">
+            <Button onClick={startLogin} data-testid="about-cta" className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-12 px-7 transition-colors">
               Get My Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
             </Button>
-            <Button onClick={startLogin} variant="outline" className="rounded-xl h-12 px-7 border-slate-300 hover:border-[#0E9AA7] hover:text-[#0E9AA7] transition-colors">
+            <Button onClick={startLogin} variant="outline" className="rounded-xl h-12 px-7 border-slate-300 hover:border-[#0E9AC8] hover:text-[#0E9AC8] transition-colors">
               <Building2 className="mr-2 h-4 w-4" strokeWidth={1.75} /> Book Expert Consultation
             </Button>
           </div>

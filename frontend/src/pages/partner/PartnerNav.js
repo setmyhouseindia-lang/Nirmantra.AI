@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { LogOut, Users, Tag, SlidersHorizontal, Package, Inbox, LineChart } from "lucide-react";
 
-const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/qp6eo3dr_nirmantra_icon_dark.png";
+const LOGO = "https://customer-assets-jai6qajn.emergentagent.net/job_buildguard-preview/artifacts/3lbt7aob_nirmantra_ai_icon.png";
 
 export default function PartnerNav({ actions }) {
   const { pathname } = useLocation();
@@ -26,7 +26,7 @@ export default function PartnerNav({ actions }) {
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <Link to="/manager" className="flex items-center gap-2.5 shrink-0">
           <img src={LOGO} className="h-9 w-9 rounded-xl" alt="" />
-          <span className="font-display font-extrabold text-lg hidden sm:block">Nirmantra<span className="text-[#0E9AA7]">.ai</span> <span className="text-slate-400 text-sm font-medium">{title}</span></span>
+          <span className="font-display font-extrabold text-lg hidden sm:block">Nirmantra<span className="text-[#0E9AC8]">.ai</span> <span className="text-slate-400 text-sm font-medium">{title}</span></span>
         </Link>
 
         <nav className="flex items-center gap-1 overflow-x-auto" data-testid="partner-nav">
@@ -34,7 +34,7 @@ export default function PartnerNav({ actions }) {
             const active = pathname === it.to;
             return (
               <Link key={it.to} to={it.to} data-testid={`pnav-${it.label.split(" ")[0].toLowerCase()}`}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${active ? "bg-[#0E9AA7] text-white" : "text-slate-600 hover:bg-slate-100 hover:text-[#0E9AA7]"}`}>
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${active ? "bg-[#0E9AC8] text-white" : "text-slate-600 hover:bg-slate-100 hover:text-[#0E9AC8]"}`}>
                 <it.icon className="h-4 w-4" strokeWidth={1.75} /> {it.label}
               </Link>
             );

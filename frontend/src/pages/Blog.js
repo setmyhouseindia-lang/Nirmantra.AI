@@ -99,7 +99,7 @@ export const STORIES = [
 function StoryStat({ icon: Icon, label, value }) {
   return (
     <div className="flex items-center gap-2">
-      <Icon className="h-4 w-4 text-[#0E9AA7] shrink-0" strokeWidth={1.75} />
+      <Icon className="h-4 w-4 text-[#0E9AC8] shrink-0" strokeWidth={1.75} />
       <span className="text-sm text-slate-600"><span className="font-semibold text-slate-900">{value}</span> {label}</span>
     </div>
   );
@@ -113,11 +113,11 @@ export default function Blog() {
       <section className="hero-wash">
         <div className="max-w-5xl mx-auto px-6 pt-16 pb-10 lg:pt-20 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-1.5 mb-6 shadow-sm">
-            <Sparkles className="h-4 w-4 text-[#0E9AA7]" strokeWidth={2} />
+            <Sparkles className="h-4 w-4 text-[#0E9AC8]" strokeWidth={2} />
             <span className="text-xs font-semibold tracking-wide text-slate-600">Real savings, real homeowners</span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-extrabold text-slate-900 leading-[1.05]">
-            Delhi-NCR homeowners who<br /><span className="text-[#0E9AA7]">saved lakhs with smarter choices.</span>
+            Delhi-NCR homeowners who<br /><span className="text-[#0E9AC8]">saved lakhs with smarter choices.</span>
           </h1>
           <p className="mt-6 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
             AI-powered analysis plus independent expert advice helped these families in Delhi, Noida, Gurgaon and Ghaziabad
@@ -142,7 +142,7 @@ export default function Blog() {
               <div className="mt-4 flex flex-wrap gap-2">
                 {s.swaps.map((sw, j) => (
                   <span key={j} className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                    {sw.from} <ArrowLeftRight className="h-3 w-3 text-[#0E9AA7]" /> {sw.to}
+                    {sw.from} <ArrowLeftRight className="h-3 w-3 text-[#0E9AC8]" /> {sw.to}
                   </span>
                 ))}
               </div>
@@ -162,7 +162,7 @@ export default function Blog() {
         <div className="card-premium rounded-3xl p-10 text-center">
           <h2 className="font-display text-2xl sm:text-3xl tracking-tight font-extrabold text-slate-900">Your project could save 5%–15% too.</h2>
           <p className="mt-3 text-slate-600">Get your free AI Construction Health Report and see where your money can work harder.</p>
-          <Button onClick={startLogin} data-testid="blog-cta" className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-12 px-7 transition-colors">
+          <Button onClick={startLogin} data-testid="blog-cta" className="mt-6 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-12 px-7 transition-colors">
             Get My Construction Health Report <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
           </Button>
         </div>

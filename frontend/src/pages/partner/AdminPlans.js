@@ -66,18 +66,18 @@ export default function AdminPlans() {
     }).catch(() => toast.error("Export failed"));
   };
 
-  if (plans === null) return <div className="min-h-screen bg-[#FBFAF9]"><PartnerNav /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div></div>;
+  if (plans === null) return <div className="min-h-screen bg-[#FBFAF9]"><PartnerNav /><div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div></div>;
 
   return (
     <div className="min-h-screen bg-[#FBFAF9]">
-      <PartnerNav actions={<Button onClick={openNew} data-testid="admin-new-plan" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl"><Plus className="h-4 w-4 mr-1.5" /> New Plan</Button>} />
+      <PartnerNav actions={<Button onClick={openNew} data-testid="admin-new-plan" className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl"><Plus className="h-4 w-4 mr-1.5" /> New Plan</Button>} />
       <main className="max-w-7xl mx-auto px-6 py-8">
         <h1 className="font-display text-2xl font-extrabold text-slate-900 mb-6">Advisory Plans & Revenue</h1>
 
         {/* Revenue */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="card-premium rounded-2xl p-5"><div className="h-9 w-9 rounded-lg bg-emerald-50 flex items-center justify-center mb-3"><IndianRupee className="h-5 w-5 text-emerald-600" /></div><p className="font-display text-2xl font-extrabold text-slate-900">₹{(revenue?.total_revenue || 0).toLocaleString("en-IN")}</p><p className="text-xs text-slate-500 mt-1">Total plan revenue</p></div>
-          <div className="card-premium rounded-2xl p-5"><div className="h-9 w-9 rounded-lg bg-[#0E9AA7]/10 flex items-center justify-center mb-3"><ShoppingBag className="h-5 w-5 text-[#0E9AA7]" /></div><p className="font-display text-2xl font-extrabold text-slate-900">{revenue?.orders || 0}</p><p className="text-xs text-slate-500 mt-1">Paid orders</p></div>
+          <div className="card-premium rounded-2xl p-5"><div className="h-9 w-9 rounded-lg bg-[#0E9AC8]/10 flex items-center justify-center mb-3"><ShoppingBag className="h-5 w-5 text-[#0E9AC8]" /></div><p className="font-display text-2xl font-extrabold text-slate-900">{revenue?.orders || 0}</p><p className="text-xs text-slate-500 mt-1">Paid orders</p></div>
           <div className="card-premium rounded-2xl p-5 flex flex-col justify-between"><p className="text-sm font-semibold text-slate-700">Export</p><Button onClick={csvUrl} variant="outline" data-testid="admin-export-csv" className="rounded-xl mt-3 w-fit"><Download className="h-4 w-4 mr-1.5" /> Transactions CSV</Button></div>
         </div>
 
@@ -91,7 +91,7 @@ export default function AdminPlans() {
               <tbody>
                 {plans.map((p) => (
                   <tr key={p.id} data-testid={`admin-plan-${p.id}`} className="border-t border-slate-100">
-                    <td className="px-5 py-3 font-medium text-slate-800">{p.name} {p.popular && <span className="ml-1 text-[10px] font-bold text-[#0E9AA7]">POPULAR</span>}<div className="text-xs text-slate-400 font-normal">{p.category}</div></td>
+                    <td className="px-5 py-3 font-medium text-slate-800">{p.name} {p.popular && <span className="ml-1 text-[10px] font-bold text-[#0E9AC8]">POPULAR</span>}<div className="text-xs text-slate-400 font-normal">{p.category}</div></td>
                     <td className="px-3 py-3 text-slate-600">{p.price_label}{p.amount ? ` · ₹${p.amount.toLocaleString("en-IN")}` : ""}</td>
                     <td className="px-3 py-3 text-slate-600">{p.validity_label}</td>
                     <td className="px-3 py-3">{p.buyable ? "Yes" : "No"}</td>
@@ -131,7 +131,7 @@ export default function AdminPlans() {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Active (visible)</label>
           </div>
           <DialogFooter>
-            <Button onClick={save} disabled={saving} data-testid="admin-save-plan" className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Plan"}</Button>
+            <Button onClick={save} disabled={saving} data-testid="admin-save-plan" className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Plan"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -219,7 +219,7 @@ export default function EstimateStudio() {
   }, []); // eslint-disable-line
 
   if (authLoading || !config || !calc || projects === null) {
-    return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AA7]" /></div>;
+    return <div className="min-h-screen bg-[#FBFAF9] flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-[#0E9AC8]" /></div>;
   }
 
   if (projects.length === 0) {
@@ -228,10 +228,10 @@ export default function EstimateStudio() {
         <Navbar />
         <div className="max-w-2xl mx-auto px-6 py-24 text-center">
           <div className="card-premium rounded-2xl p-12" data-testid="es-no-project">
-            <Building2 className="h-10 w-10 text-[#0E9AA7] mx-auto mb-4" strokeWidth={1.25} />
+            <Building2 className="h-10 w-10 text-[#0E9AC8] mx-auto mb-4" strokeWidth={1.25} />
             <h1 className="font-display text-2xl font-extrabold text-slate-900">Create a project to start estimating</h1>
             <p className="mt-2 text-slate-500">The Estimate Studio ties every estimate to a project so you can save it, track confidence, and generate a BOQ.</p>
-            <Button data-testid="es-create-project" onClick={() => navigate("/dashboard")} className="mt-6 bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">
+            <Button data-testid="es-create-project" onClick={() => navigate("/dashboard")} className="mt-6 bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl">
               Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
@@ -243,7 +243,7 @@ export default function EstimateStudio() {
 
   const optionData = options ? [
     { name: "Smart Budget", value: Math.round(options.smart), fill: "#16a34a" },
-    { name: "Recommended", value: Math.round(options.recommended), fill: "#0E9AA7" },
+    { name: "Recommended", value: Math.round(options.recommended), fill: "#0E9AC8" },
     { name: "Premium", value: Math.round(options.premium), fill: "#0F172A" },
   ] : [];
   const pkgChart = [...calc.pkgs].sort((a, b) => b.current - a.current).slice(0, 8).map((p) => ({ name: p.name, value: Math.round(p.current), up: p.additional > 1 }));
@@ -253,14 +253,14 @@ export default function EstimateStudio() {
       <Navbar />
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-11 w-11 rounded-xl bg-[#0E9AA7] flex items-center justify-center"><Calculator className="h-6 w-6 text-white" /></div>
+          <div className="h-11 w-11 rounded-xl bg-[#0E9AC8] flex items-center justify-center"><Calculator className="h-6 w-6 text-white" /></div>
           <div><h1 className="font-display text-3xl font-extrabold text-slate-900">NCIS Estimate Studio</h1>
             <p className="text-slate-500 text-sm">Material Intelligence engine — upgrade any package, see live impact, and generate a professional estimate.</p></div>
         </div>
 
         {/* Project selector */}
         <div className="card-premium rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-          <Label className="text-sm text-slate-600 shrink-0 flex items-center gap-1.5"><Building2 className="h-4 w-4 text-[#0E9AA7]" /> Estimating for project</Label>
+          <Label className="text-sm text-slate-600 shrink-0 flex items-center gap-1.5"><Building2 className="h-4 w-4 text-[#0E9AC8]" /> Estimating for project</Label>
           <div className="flex-1">
             <Select value={projectId} onValueChange={setProjectId}>
               <SelectTrigger data-testid="es-project-select" className="rounded-xl max-w-md"><SelectValue placeholder="Select a project" /></SelectTrigger>
@@ -302,8 +302,8 @@ export default function EstimateStudio() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {config.base_rates.map((r) => (
                   <button key={r.id} data-testid={`es-rate-${r.id}`} onClick={() => setF({ ...f, base_rate_id: r.id })}
-                    className={`rounded-xl border p-4 text-left transition-colors ${f.base_rate_id === r.id ? "border-[#0E9AA7] bg-[#0E9AA7]/5" : "border-slate-200 hover:border-[#0E9AA7]"}`}>
-                    <p className="font-semibold text-slate-800">{r.name}</p><p className="text-sm text-[#0E9AA7] font-bold">{inr(r.rate)}/sqft</p>
+                    className={`rounded-xl border p-4 text-left transition-colors ${f.base_rate_id === r.id ? "border-[#0E9AC8] bg-[#0E9AC8]/5" : "border-slate-200 hover:border-[#0E9AC8]"}`}>
+                    <p className="font-semibold text-slate-800">{r.name}</p><p className="text-sm text-[#0E9AC8] font-bold">{inr(r.rate)}/sqft</p>
                   </button>
                 ))}
               </div>
@@ -323,7 +323,7 @@ export default function EstimateStudio() {
                 {calc.pkgs.map((p, i) => (
                   <div key={p.id} data-testid={`es-pkg-${i}`} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0"><p className="font-medium text-slate-800 text-sm">{p.name}</p>
-                      <p className="text-xs text-slate-400">{inr(p.current)}{p.additional > 1 && <span className="text-[#EBA05B]"> (+{inr(p.additional)})</span>}</p></div>
+                      <p className="text-xs text-slate-400">{inr(p.current)}{p.additional > 1 && <span className="text-[#F5923C]"> (+{inr(p.additional)})</span>}</p></div>
                     <select data-testid={`es-pkg-sel-${i}`} value={sel[p.id] ?? 0} onChange={(e) => setSel({ ...sel, [p.id]: Number(e.target.value) })}
                       className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm shrink-0 max-w-[190px]">
                       {config.packages[i].upgrades.map((u, ui) => <option key={ui} value={ui}>{u.label}</option>)}
@@ -361,7 +361,7 @@ export default function EstimateStudio() {
                         <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 10 }} />
                         <Tooltip formatter={(v) => inr(v)} />
                         <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                          {pkgChart.map((d, i) => <Cell key={i} fill={d.up ? "#EBA05B" : "#0E9AA7"} />)}
+                          {pkgChart.map((d, i) => <Cell key={i} fill={d.up ? "#F5923C" : "#0E9AC8"} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -382,13 +382,13 @@ export default function EstimateStudio() {
               <div className="flex items-center justify-between gap-3 mb-3">
                 <p className="text-sm text-slate-500">Understand why your cost is where it is — and get value-for-money alternatives.</p>
                 <Button data-testid="es-analyze-btn" onClick={runRecommendation} disabled={rec.loading}
-                  className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl shrink-0">
+                  className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl shrink-0">
                   {rec.loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analysing…</> : <><Wand2 className="h-4 w-4 mr-2" /> Analyse My Estimate</>}
                 </Button>
               </div>
               {rec.data && (
                 <div className="space-y-4" data-testid="es-recommendation">
-                  <p className="text-sm text-slate-700 leading-relaxed bg-[#0E9AA7]/5 border border-[#0E9AA7]/15 rounded-xl p-4">{rec.data.why}</p>
+                  <p className="text-sm text-slate-700 leading-relaxed bg-[#0E9AC8]/5 border border-[#0E9AC8]/15 rounded-xl p-4">{rec.data.why}</p>
                   {(rec.data.alternatives || []).length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Value-for-money alternatives</p>
@@ -425,7 +425,7 @@ export default function EstimateStudio() {
                       <div key={i} className="border border-slate-200 rounded-xl overflow-hidden">
                         <div className="bg-slate-50 px-3 py-2 flex items-center justify-between">
                           <p className="font-semibold text-sm text-slate-800">{s.title}</p>
-                          <p className="text-sm font-bold text-[#0E9AA7]">{inr(s.subtotal)}</p>
+                          <p className="text-sm font-bold text-[#0E9AC8]">{inr(s.subtotal)}</p>
                         </div>
                         <table className="w-full text-xs">
                           <tbody>
@@ -474,7 +474,7 @@ export default function EstimateStudio() {
                   )}
                   <div className="mt-4">
                     <Button data-testid="es-boq-unlock" onClick={unlockBoq} disabled={boqLoading}
-                      className="bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl h-11 px-6">
+                      className="bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl h-11 px-6">
                       {boqLoading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating…</> : <><Sparkles className="h-4 w-4 mr-2" /> {coupon.status?.active ? "Or pay ₹199" : "Unlock BOQ · ₹199"}</>}
                     </Button>
                   </div>
@@ -502,11 +502,11 @@ export default function EstimateStudio() {
 
               {/* Confidence score */}
               <div className="card-premium rounded-2xl p-5" data-testid="es-confidence">
-                <p className="font-display font-bold text-slate-900 flex items-center gap-2 mb-3"><ShieldCheck className="h-4 w-4 text-[#0E9AA7]" /> Estimate Confidence</p>
+                <p className="font-display font-bold text-slate-900 flex items-center gap-2 mb-3"><ShieldCheck className="h-4 w-4 text-[#0E9AC8]" /> Estimate Confidence</p>
                 {confidence ? (
                   <>
                     <div className="flex items-end gap-2">
-                      <span className="font-display text-4xl font-extrabold" style={{ color: confidence.score >= 95 ? "#16a34a" : confidence.score >= 80 ? "#0E9AA7" : "#EBA05B" }}>{confidence.score}%</span>
+                      <span className="font-display text-4xl font-extrabold" style={{ color: confidence.score >= 95 ? "#16a34a" : confidence.score >= 80 ? "#0E9AC8" : "#F5923C" }}>{confidence.score}%</span>
                       <span className="text-sm text-slate-500 mb-1">{confidence.band} confidence</span>
                     </div>
                     <div className="mt-3 space-y-1.5 text-sm">
@@ -523,7 +523,7 @@ export default function EstimateStudio() {
 
               {/* Actions */}
               <div className="card-premium rounded-2xl p-5 space-y-2">
-                <Button data-testid="es-save-btn" onClick={doSave} disabled={saving} className="w-full bg-[#0E9AA7] hover:bg-[#0B7E89] text-white rounded-xl">
+                <Button data-testid="es-save-btn" onClick={doSave} disabled={saving} className="w-full bg-[#0E9AC8] hover:bg-[#0B7EA4] text-white rounded-xl">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Save className="h-4 w-4 mr-2" /> {savedId ? "Saved ✓ — Save Again" : "Save to Project"}</>}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
@@ -537,7 +537,7 @@ export default function EstimateStudio() {
               </div>
 
               <div className="card-premium rounded-2xl p-5">
-                <p className="font-display font-bold text-slate-900 flex items-center gap-2 mb-3"><Layers className="h-4 w-4 text-[#0E9AA7]" /> Package-wise Cost</p>
+                <p className="font-display font-bold text-slate-900 flex items-center gap-2 mb-3"><Layers className="h-4 w-4 text-[#0E9AC8]" /> Package-wise Cost</p>
                 <div className="space-y-1.5 max-h-[280px] overflow-y-auto">
                   {calc.pkgs.map((p) => (
                     <div key={p.id} className="flex items-center justify-between text-sm">
@@ -561,7 +561,7 @@ const Grid = ({ children }) => <div className="grid grid-cols-1 sm:grid-cols-2 g
 const FF = ({ label, children }) => <div><Label className="text-xs text-slate-500">{label}</Label><div className="mt-1.5">{children}</div></div>;
 const Num = ({ v, set, tid }) => <Input data-testid={tid} type="number" className="rounded-xl" value={v} onChange={(e) => set(e.target.value)} />;
 const Sel = ({ v, set, opts }) => (<Select value={v} onValueChange={set}><SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger><SelectContent>{opts.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>);
-const Row = ({ k, v, accent }) => (<div className="flex items-center justify-between"><span className="text-white/70">{k}</span><span className={accent ? "text-[#EBA05B] font-semibold" : "font-medium"}>{v}</span></div>);
+const Row = ({ k, v, accent }) => (<div className="flex items-center justify-between"><span className="text-white/70">{k}</span><span className={accent ? "text-[#F5923C] font-semibold" : "font-medium"}>{v}</span></div>);
 const ConfRow = ({ ok, label }) => (
   <div className="flex items-center gap-2">
     {ok ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertCircle className="h-4 w-4 text-slate-300" />}
@@ -569,12 +569,12 @@ const ConfRow = ({ ok, label }) => (
   </div>
 );
 const OptionCard = ({ title, desc, value, tone, highlight }) => {
-  const tones = { green: "text-emerald-600", teal: "text-[#0E9AA7]", dark: "text-slate-900" };
+  const tones = { green: "text-emerald-600", teal: "text-[#0E9AC8]", dark: "text-slate-900" };
   return (
-    <div className={`card-premium rounded-2xl p-5 ${highlight ? "ring-2 ring-[#0E9AA7]" : ""}`}>
+    <div className={`card-premium rounded-2xl p-5 ${highlight ? "ring-2 ring-[#0E9AC8]" : ""}`}>
       <div className="flex items-center justify-between">
         <p className="font-semibold text-slate-800">{title}</p>
-        {highlight && <span className="text-[10px] font-bold uppercase tracking-wide text-[#0E9AA7] bg-[#0E9AA7]/10 px-2 py-0.5 rounded-full">Best fit</span>}
+        {highlight && <span className="text-[10px] font-bold uppercase tracking-wide text-[#0E9AC8] bg-[#0E9AC8]/10 px-2 py-0.5 rounded-full">Best fit</span>}
       </div>
       <p className={`font-display text-2xl font-extrabold mt-2 ${tones[tone]}`}>{compact(value || 0)}</p>
       <p className="text-xs text-slate-400 mt-1">{desc}</p>
