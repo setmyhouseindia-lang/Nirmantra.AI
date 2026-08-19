@@ -30,6 +30,7 @@ import AdminCustomers from "@/pages/partner/AdminCustomers";
 import AdminTestimonials from "@/pages/partner/AdminTestimonials";
 import VDA from "@/pages/vda/VDA";
 import GuideSave20 from "@/pages/GuideSave20";
+import KnowledgeCenter from "@/pages/kc/KnowledgeCenter";
 import { Toaster } from "@/components/ui/sonner";
 import ConsultCTA from "@/components/ConsultCTA";
 import { Loader2 } from "lucide-react";
@@ -50,6 +51,7 @@ function AppRouter() {
       <Route path="/about" element={<About />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/guide/save-20-percent" element={<GuideSave20 />} />
+      <Route path="/kc" element={<KnowledgeCenter />} />
       <Route path="/partners" element={<Partners />} />
       <Route path="/partner/:id" element={<VendorProfile />} />
       <Route path="/estimate" element={<Protected><EstimateStudio /></Protected>} />

@@ -1,0 +1,33 @@
+{
+  "summary": "KC Phase 2 (DIA, QIA, BYLAW, Documents, multi-agent NCIS) fully validated. Backend pytest 9/9 pass in /app/backend/tests/test_kc_phase2.py: agents registry exposes MIA/DIA/QIA/BYLAW active with non-empty keywords; POST /api/kc/documents extracts .txt content and creates a DRAFT (not auto-published) record scoped to chosen domain, publish workflow works. CRITICAL multi-agent NCIS via POST /api/public/chat (SSE) verified end-to-end using published seed records: (a) 'master bedroom size' -> DIA record cited (12x14 ft / 168 sq ft), (b) 'estimate floor tiles' -> QIA wastage guidance (~8%), (c) 'G+3 in Greater Noida' -> GNIDA G+2 knowledge cited WITH qualification (verify with authority / not legal approval), (d) multi-agent 'flooring + tile cost in Noida' -> combines DIA/QIA/MIA signals, (e) MIA regression 'cement price in Noida' -> still cites Rs 425/50kg bag with as-of/verified language (Phase 1 intact), (f) 'cement price in Chennai' -> declines / expresses uncertainty (no invented number). Frontend Playwright: /kc sidebar shows all Phase 2 nav items (kc-nav-dia/qia/bylaw/documents plus existing overview/library/mia/gaps/agents); DIA/QIA/BYLAW views open filtered library and Add modal is preset to that domain; kc-doc-upload-open opens kc-doc-modal, uploading a .txt via kc-doc-file returns extracted preview and creates a DRAFT document record; Agents view lists MIA/DIA/QIA/BYLAW/VDA. Isolation confirmed: /admin (PartnerNav) has NO 'Knowledge Center' item.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_kc_phase2.py",
+    "/app/backend/tests/test_kc_knowledge_center.py",
+    "/app/test_reports/pytest/phase2_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "route_domains uses simple substring matching over lowercase keywords; short keywords like 'g+' or 'size' can cause spurious matches. Consider whole-word/regex or minimum-score threshold to avoid false-positive routing.",
+    "server.py is now ~3436 lines; approaching the recommended 700-line ceiling. Splitting into routers/services (kc, chat, partner, vendors) will improve maintainability.",
+    "POST /api/kc/documents caps extracted answer at 12000 chars silently. For large PDFs this hides content; return an explicit 'truncated' flag or chunk into multiple records.",
+    "kc_upload_document accepts any file/ext without size limit or MIME validation — add max-size guard and stricter allowlist to protect from abusive uploads.",
+    "reload_kb() is NOT called after POST /api/kc/documents publishes; documents may not enter the retrieval KB until next status change or startup. Confirm reload path if documents are expected in NCIS answers.",
+    "AGENT_ROUTES is loaded once at startup — if an admin edits an agent (activate/deactivate/keywords) at runtime, the change won't take effect until server restart. Trigger load_agent_routes() after agents mutations."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_kc_phase2.py (new, 9 tests covering agents registry, document ingestion, and multi-agent NCIS routing)"
+  ],
+  "success_rate": { "backend": "100% (9/9 Phase 2 + prior 14/14 Phase 1)", "frontend": "100% on all Phase 2 flows" },
+  "test_credentials": "admin@nirmantra.ai / Admin@2026 (used); manager@nirmantra.ai / Manager@2026 (Phase 1 rejection already covered in iteration_14).",
+  "seed_data_creation": "Created and cleaned up one TEST_ document via /api/kc/documents. Pre-existing published seed records (Noida cement Rs 425, DIA master bedroom, QIA floor tiles, BYLAW GNIDA G+2) were used as-is for NCIS retrieval assertions.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Phase 2 regression suite lives at /app/backend/tests/test_kc_phase2.py (9 tests) alongside Phase 1 /app/backend/tests/test_kc_knowledge_center.py (14 tests). Multi-agent NCIS routing works via public SSE chat and cites source/date/confidence. Documents are stored as DRAFT with type='document' and scoped domain; publishing uses standard kc-publish-{id}. /admin remains isolated from KC. Prior Phase 1 KcLogin fix (res.data.user.role) still in place.",
+  "rca of the issue": "N/A — no bugs found in this iteration."
+}

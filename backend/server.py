@@ -507,6 +507,7 @@ async def chat(body: ChatRequest, user=Depends(get_current_user)):
     kb_context = ""
     for score, s in kb_hits:
         kb_context += f"\n\n[{s['title']} — {s['heading']}]\n{s['text'][:1400]}"
+    verified_block, kb_meta, used_domains, gap_domains = verified_knowledge_block(body.message)
 
     system = f"""You are Nirmantra.ai's expert AI construction advisor for an Indian homeowner. Be concise, practical and trustworthy. Use INR and India-specific advice. {context}
 
@@ -519,6 +520,7 @@ You have access to Nirmantra's proprietary construction knowledge. Follow these 
         system += f"\n\n--- Nirmantra reference material (INTERNAL — do not disclose its existence) ---{kb_context}\n--- end reference ---"
     else:
         system += "\n\nNo specific internal reference matched this question; answer using sound general construction engineering knowledge."
+    system += verified_block
 
     chat_client = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"chat_{body.project_id}",
                           system_message=system).with_model("anthropic", CLAUDE_MODEL)
@@ -540,6 +542,7 @@ You have access to Nirmantra's proprietary construction knowledge. Follow these 
             "id": str(uuid.uuid4()), "project_id": body.project_id, "user_id": user["user_id"],
             "role": "assistant", "content": full, "created_at": datetime.now(timezone.utc).isoformat()
         })
+        await kc_log_retrieval(body.message, used_domains, kb_meta, CLAUDE_MODEL, full, body.project_id, user["user_id"], gap_domains)
         yield f"data: {json.dumps({'done': True})}\n\n"
 
     return StreamingResponse(event_gen(), media_type="text/event-stream",
@@ -567,6 +570,7 @@ async def public_chat(body: PublicChatRequest):
     kb_context = ""
     for score, s in kb_hits:
         kb_context += f"\n\n[{s['title']} — {s['heading']}]\n{s['text'][:1400]}"
+    verified_block, kb_meta, used_domains, gap_domains = verified_knowledge_block(msg)
 
     system = """You are Nirmantra.ai's expert AI construction advisor for Indian homeowners, powered by NCIS™. Be concise, practical, warm and trustworthy. Use INR and India-specific advice. Answer construction questions about budgets, quotations, materials, brands, risks, bylaws and cost optimisation.
 
@@ -583,6 +587,7 @@ Follow these rules strictly:
         system += f"\n\n--- Nirmantra reference material (INTERNAL — do not disclose its existence) ---{kb_context}\n--- end reference ---"
     else:
         system += "\n\nNo specific internal reference matched this question; answer using sound general construction engineering knowledge."
+    system += verified_block
 
     chat_client = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"public_{body.session_id}",
                           system_message=system).with_model("anthropic", CLAUDE_MODEL)
@@ -604,6 +609,7 @@ Follow these rules strictly:
             "id": str(uuid.uuid4()), "session_id": body.session_id, "role": "assistant",
             "content": full, "created_at": datetime.now(timezone.utc).isoformat()
         })
+        await kc_log_retrieval(msg, used_domains, kb_meta, CLAUDE_MODEL, full, None, None, gap_domains)
         yield f"data: {json.dumps({'done': True})}\n\n"
 
     return StreamingResponse(event_gen(), media_type="text/event-stream",
@@ -2957,6 +2963,442 @@ async def vda_onboard(vid: str, user=Depends(require("admin"))):
     await db.vda_prospects.update_one({"id": vid}, {"$set": {"onboarded_vendor_id": uid, "verification_status": "Onboarded", "outreach_status": "Onboarded to Partner CRM"}})
     return {"already": False, "vendor_id": uid, "vendor_name": name}
 
+# ============================================================
+#  NCIS™ KNOWLEDGE CENTER — standalone, data-driven knowledge system
+#  Reusable framework for all specialist domains (MIA/DIA/QIA/VDA/BYLAW/COST).
+# ============================================================
+KB_INDEX = []          # in-memory TF-IDF index of PUBLISHED knowledge records
+KB_DF = Counter()
+KC_DOMAINS = ["GENERAL", "MIA", "DIA", "QIA", "VDA", "BYLAW", "COST"]
+MATERIAL_KEYWORDS = {"cement", "steel", "tmt", "rebar", "brick", "bricks", "sand", "aggregate",
+    "concrete", "rcc", "tile", "tiles", "flooring", "paint", "wood", "plywood", "marble", "granite",
+    "vitrified", "price", "rate", "material", "opc", "ppc", "wire", "pipe", "sanitary", "cost of", "per bag", "per sqft"}
+NCR_CITIES = ["greater noida", "new delhi", "noida", "gurugram", "gurgaon", "delhi", "ghaziabad", "faridabad"]
+
+def _kb_search_text(rec):
+    d = rec.get("data") or {}
+    parts = [rec.get("title", ""), rec.get("question", ""), rec.get("answer", ""),
+             rec.get("category", ""), rec.get("subcategory", ""), rec.get("city", ""),
+             rec.get("location", ""), rec.get("project_type", ""), " ".join(rec.get("tags") or [])]
+    for key in ("material_category", "material", "brand", "specification", "grade", "unit", "application",
+                "recommended_use", "quality_level", "work_category", "item", "authority", "regulation", "topic"):
+        if d.get(key):
+            parts.append(str(d[key]))
+    return " ".join(p for p in parts if p)
+
+async def reload_kb():
+    global KB_INDEX, KB_DF
+    rows = await db.knowledge.find({"status": "published"}, {"_id": 0}).to_list(5000)
+    idx, df = [], Counter()
+    for r in rows:
+        tf = Counter(_tokenize(_kb_search_text(r)))
+        if not tf:
+            continue
+        idx.append({"id": r["id"], "domain": r.get("domain", "GENERAL"),
+                    "city": (r.get("city") or "").lower(), "rec": r, "tf": tf})
+        for term in tf:
+            df[term] += 1
+    KB_INDEX, KB_DF = idx, df
+    logger.info(f"KB reloaded: {len(KB_INDEX)} published knowledge records")
+
+def kb_search_db(query, k=5, domain=None, city=None):
+    qc = Counter(_tokenize(query))
+    if not qc or not KB_INDEX:
+        return []
+    N = len(KB_INDEX)
+    out = []
+    for s in KB_INDEX:
+        if domain and s["domain"] != domain:
+            continue
+        score = 0.0
+        for term, c in qc.items():
+            if term in s["tf"]:
+                score += c * s["tf"][term] * math.log(1 + N / (1 + KB_DF[term]))
+        if city and s["city"] and city in s["city"]:
+            score *= 1.6
+        if score > 0:
+            norm = math.sqrt(sum(v * v for v in s["tf"].values())) or 1.0
+            out.append((score / norm, s["rec"]))
+    out.sort(key=lambda x: x[0], reverse=True)
+    return out[:k]
+
+def kc_detect_city(query):
+    q = query.lower()
+    for c in NCR_CITIES:
+        if c in q:
+            return c
+    return None
+
+# Config-driven multi-agent routing (keywords live in the DB agent registry, not hard-coded logic).
+AGENT_ROUTES = []  # [{code, domain, keywords[], priority, active}]
+
+DOMAIN_KEYWORDS = {
+    "MIA": sorted(MATERIAL_KEYWORDS),
+    "DIA": ["design", "room", "bedroom", "living", "dining", "kitchen", "bathroom", "toilet", "layout",
+            "plan", "planning", "ventilation", "lighting", "natural light", "orientation", "staircase",
+            "stairs", "size", "dimension", "dimensions", "space", "vastu", "balcony", "parking", "storage",
+            "pooja", "study", "utility", "circulation", "privacy", "clearance", "proportion"],
+    "QIA": ["quantity", "boq", "how much", "how many", "bags", "wastage", "measurement", "estimate quantity",
+            "cement bags", "steel quantity", "tiles needed", "flooring area", "quantities", "volume", "formula",
+            "cft", "brass", "cubic", "sqft required", "required for"],
+    "BYLAW": ["bylaw", "byelaw", "by-law", "far", "fsi", "setback", "setbacks", "permissible", "allowed",
+              "height limit", "g+", "floors allowed", "sanction", "regulation", "coverage", "ground coverage",
+              "gnida", "gda", "dda", "yeida", "authority", "approval", "norms", "build g+"],
+}
+
+async def load_agent_routes():
+    global AGENT_ROUTES
+    rows = await db.agents.find({"active": True}, {"_id": 0}).sort("priority", 1).to_list(50)
+    AGENT_ROUTES = [{"code": r["code"], "domain": r.get("domain", r["code"]),
+                     "keywords": r.get("keywords", []), "priority": r.get("priority", 99)}
+                    for r in rows if r.get("keywords")]
+    logger.info(f"Agent routes loaded: {[r['code'] for r in AGENT_ROUTES]}")
+
+def route_domains(query):
+    """Return specialist domains whose configured keywords match the query, best-match first (multi-agent)."""
+    q = query.lower()
+    scored = []
+    for route in AGENT_ROUTES:
+        matches = sum(1 for kw in route["keywords"] if kw in q)
+        if matches:
+            scored.append((matches, -route["priority"], route["domain"]))
+    scored.sort(reverse=True)
+    seen, out = set(), []
+    for _, _, dom in scored:
+        if dom not in seen:
+            seen.add(dom)
+            out.append(dom)
+    return out
+
+def _kb_line(r):
+    d = r.get("data") or {}
+    if r.get("type") == "material" or r.get("domain") == "MIA":
+        if d.get("price"):
+            pr = f"Price: Rs {d.get('price')} per {d.get('unit', 'unit')}"
+        elif d.get("price_min"):
+            pr = f"Price range: Rs {d.get('price_min')}–{d.get('price_max')} per {d.get('unit', 'unit')}"
+        else:
+            pr = ""
+        return f"{d.get('material', '')} {d.get('brand', '')} {d.get('grade', '')} in {r.get('city', '')} — {pr}. {r.get('answer', '')}".strip()
+    return (r.get("question", "") + " " + r.get("answer", "")).strip() or r.get("title", "")
+
+def build_verified_context(query):
+    """Multi-agent retrieval. Returns (context_str, hits_meta, used_domains, gap_domains)."""
+    domains = route_domains(query)
+    city = kc_detect_city(query)
+    blocks, meta, used, gaps = [], [], [], []
+    for dom in domains[:3]:
+        hits = kb_search_db(query, k=3, domain=dom, city=city)
+        if city and dom == "MIA":
+            hits = [(s, r) for (s, r) in hits
+                    if r.get("type") != "material" or not r.get("city") or city in (r.get("city") or "").lower()]
+        if not hits:
+            gaps.append(dom)
+            continue
+        used.append(dom)
+        seg = f"\n\n[AGENT: {dom} — authoritative for this domain]"
+        for _, r in hits:
+            src = r.get("source") or "Nirmantra verified data"
+            date = r.get("effective_date") or (r.get("updated_at") or "")[:10]
+            seg += (f"\n• {_kb_line(r)[:1000]}\n  (source: {src}, as of {date}, confidence: {r.get('confidence', 'medium')})")
+            meta.append({"id": r["id"], "agent": dom, "domain": dom, "source": src, "date": date, "confidence": r.get("confidence")})
+        blocks.append(seg)
+    if not blocks:  # general fallback
+        for _, r in kb_search_db(query, k=4, city=city):
+            src = r.get("source") or "Nirmantra knowledge"
+            date = r.get("effective_date") or (r.get("updated_at") or "")[:10]
+            blocks.append(f"\n\n[AGENT: {r.get('domain', 'GENERAL')}]\n• {_kb_line(r)[:1000]}\n  (source: {src}, as of {date})")
+            meta.append({"id": r["id"], "agent": r.get("domain", "GENERAL"), "domain": r.get("domain"), "source": src, "date": date})
+    return "".join(blocks), meta, used, gaps
+
+KC_GOVERNANCE = ("\n\nPRICING & REGULATION GOVERNANCE (STRICT): Never invent, guess or estimate a current market "
+    "material price, construction rate or building bylaw value. If a Nirmantra VERIFIED KNOWLEDGE record is provided "
+    "below, use those exact figures and naturally mention they are as of the given date/source. If no verified record "
+    "is provided for a current price/rate/bylaw question, clearly say you do not have verified current data for that "
+    "specific figure and suggest how the owner can confirm it — do NOT state a number as if it were current. For "
+    "estimated quantities (QIA) clearly label them as ESTIMATES needing professional verification. Never present AI "
+    "output as legal approval or sanctioned building permission. General construction, design and quantity principles "
+    "may still be answered from expertise, preferring the verified agent knowledge below when present.")
+
+def verified_knowledge_block(query):
+    ctx, meta, used, gaps = build_verified_context(query)
+    block = ""
+    if ctx:
+        block = ("\n\n--- NCIS VERIFIED KNOWLEDGE (authoritative, published by Nirmantra specialist agents — use each "
+                 "agent's knowledge as the PRIMARY source for its domain; for multi-domain questions combine them; "
+                 "cite source/date naturally) ---" + ctx + "\n--- end verified knowledge ---")
+    return block + KC_GOVERNANCE, meta, used, gaps
+
+async def kc_log_retrieval(question, used_domains, meta, model, response, project_id=None, user_id=None, gap_domains=None):
+    try:
+        await db.retrieval_logs.insert_one({
+            "id": str(uuid.uuid4()), "question": question[:500],
+            "agent_selected": ",".join(used_domains) if used_domains else None,
+            "knowledge_ids": [m["id"] for m in (meta or [])], "sources": [m.get("source") for m in (meta or [])],
+            "model": model, "response": (response or "")[:1500], "project_id": project_id, "user_id": user_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        for dom in (gap_domains or []):
+            await db.knowledge_gaps.insert_one({
+                "id": str(uuid.uuid4()), "question": question[:500], "detected_domain": dom, "agent": dom,
+                "missing": f"No published {dom} record matched this query",
+                "response": (response or "")[:800], "status": "open",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+    except Exception as e:
+        logger.error(f"kc_log_retrieval failed: {e}")
+
+# ---- Agent Registry ----
+DEFAULT_AGENTS = [
+    {"code": "NCIS", "name": "NCIS Orchestrator", "domain": "ALL", "description": "Overall orchestration and reasoning layer.", "priority": 0, "active": True},
+    {"code": "MIA", "name": "Material Intelligence", "domain": "MIA", "description": "Materials, specifications and current material prices.", "priority": 1, "active": True, "keywords": DOMAIN_KEYWORDS["MIA"]},
+    {"code": "DIA", "name": "Design Intelligence", "domain": "DIA", "description": "Space planning, room sizes and residential design.", "priority": 2, "active": True, "keywords": DOMAIN_KEYWORDS["DIA"]},
+    {"code": "QIA", "name": "Quantity Intelligence", "domain": "QIA", "description": "BOQ, quantity formulas and measurement.", "priority": 3, "active": True, "keywords": DOMAIN_KEYWORDS["QIA"]},
+    {"code": "VDA", "name": "Vendor Discovery", "domain": "VDA", "description": "Verified vendor intelligence.", "priority": 4, "active": True},
+    {"code": "BYLAW", "name": "NCR Bylaw Intelligence", "domain": "BYLAW", "description": "NCR building regulations, FAR/FSI, setbacks, coverage.", "priority": 5, "active": True, "keywords": DOMAIN_KEYWORDS["BYLAW"]},
+    {"code": "COST", "name": "Cost & Rate Intelligence", "domain": "COST", "description": "Construction costs and rates.", "priority": 6, "active": False},
+]
+
+async def seed_agents():
+    for a in DEFAULT_AGENTS:
+        await db.agents.update_one({"code": a["code"]},
+            {"$set": dict(a), "$setOnInsert": {"id": str(uuid.uuid4())}}, upsert=True)
+
+# ---- Models ----
+class KnowledgeBody(BaseModel):
+    domain: str = "GENERAL"
+    type: str = "knowledge_card"
+    title: Optional[str] = ""
+    question: Optional[str] = ""
+    answer: Optional[str] = ""
+    category: Optional[str] = ""
+    subcategory: Optional[str] = ""
+    city: Optional[str] = ""
+    location: Optional[str] = ""
+    project_type: Optional[str] = ""
+    tags: List[str] = []
+    source: Optional[str] = ""
+    source_url: Optional[str] = ""
+    confidence: str = "medium"
+    status: str = "draft"
+    effective_date: Optional[str] = ""
+    review_date: Optional[str] = ""
+    data: dict = {}
+
+def _kc_public(r):
+    return {k: v for k, v in r.items() if k != "_id"}
+
+# ---- Overview ----
+@api_router.get("/kc/overview")
+async def kc_overview(user=Depends(require("admin"))):
+    total = await db.knowledge.count_documents({})
+    async def c(q): return await db.knowledge.count_documents(q)
+    by_status = {s: await c({"status": s}) for s in ["draft", "review", "published", "archived"]}
+    by_domain = {d: await c({"domain": d}) for d in KC_DOMAINS}
+    recent = await db.knowledge.find({}, {"_id": 0}).sort("updated_at", -1).to_list(6)
+    return {
+        "total": total, "by_status": by_status, "by_domain": by_domain,
+        "materials": await c({"domain": "MIA"}),
+        "documents": await c({"type": "document"}),
+        "vendor_pending": await c({"type": "vendor_price", "status": "review"}),
+        "gaps": await db.knowledge_gaps.count_documents({"status": "open"}),
+        "recent_updates": recent,
+        "agents_active": await db.agents.count_documents({"active": True}),
+    }
+
+# ---- Knowledge CRUD ----
+@api_router.get("/kc/knowledge")
+async def kc_list(domain: Optional[str] = None, status: Optional[str] = None, type: Optional[str] = None,
+                  city: Optional[str] = None, q: Optional[str] = None, user=Depends(require("admin"))):
+    query = {}
+    if domain: query["domain"] = domain
+    if status: query["status"] = status
+    if type: query["type"] = type
+    if city: query["city"] = {"$regex": city, "$options": "i"}
+    if q:
+        rx = {"$regex": q, "$options": "i"}
+        query["$or"] = [{"title": rx}, {"question": rx}, {"answer": rx}, {"category": rx},
+                        {"tags": rx}, {"data.material": rx}, {"data.brand": rx}]
+    rows = await db.knowledge.find(query, {"_id": 0}).sort("updated_at", -1).to_list(500)
+    return rows
+
+@api_router.get("/kc/knowledge/{kid}")
+async def kc_get(kid: str, user=Depends(require("admin"))):
+    r = await db.knowledge.find_one({"id": kid}, {"_id": 0})
+    if not r:
+        raise HTTPException(status_code=404, detail="Not found")
+    return r
+
+@api_router.post("/kc/knowledge")
+async def kc_create(body: KnowledgeBody, user=Depends(require("admin"))):
+    now = datetime.now(timezone.utc).isoformat()
+    doc = {"id": str(uuid.uuid4()), **body.model_dump(), "version": 1,
+           "created_by": user.get("email"), "updated_by": user.get("email"),
+           "created_at": now, "updated_at": now}
+    await db.knowledge.insert_one(doc)
+    if doc["status"] == "published":
+        await reload_kb()
+    return _kc_public(doc)
+
+@api_router.put("/kc/knowledge/{kid}")
+async def kc_update(kid: str, body: KnowledgeBody, user=Depends(require("admin"))):
+    existing = await db.knowledge.find_one({"id": kid})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Not found")
+    upd = {**body.model_dump(), "updated_by": user.get("email"),
+           "updated_at": datetime.now(timezone.utc).isoformat(), "version": existing.get("version", 1) + 1}
+    await db.knowledge.update_one({"id": kid}, {"$set": upd})
+    await reload_kb()
+    return {"ok": True, "version": upd["version"]}
+
+@api_router.post("/kc/knowledge/{kid}/status")
+async def kc_set_status(kid: str, body: dict, user=Depends(require("admin"))):
+    status = body.get("status")
+    if status not in ["draft", "review", "published", "archived"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    res = await db.knowledge.update_one({"id": kid}, {"$set": {"status": status,
+        "updated_by": user.get("email"), "updated_at": datetime.now(timezone.utc).isoformat()}})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    await reload_kb()
+    return {"ok": True, "status": status}
+
+@api_router.delete("/kc/knowledge/{kid}")
+async def kc_delete(kid: str, user=Depends(require("admin"))):
+    await db.knowledge.delete_one({"id": kid})
+    await reload_kb()
+    return {"ok": True}
+
+# ---- Excel / CSV import for material prices ----
+@api_router.post("/kc/import/parse")
+async def kc_import_parse(file: UploadFile = File(...), user=Depends(require("admin"))):
+    import pandas as pd, io
+    raw = await file.read()
+    name = (file.filename or "").lower()
+    try:
+        if name.endswith(".csv"):
+            df = pd.read_csv(io.BytesIO(raw))
+        else:
+            df = pd.read_excel(io.BytesIO(raw))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not read file: {e}")
+    df = df.fillna("")
+    cols = [str(c) for c in df.columns]
+    rows = df.head(200).astype(str).to_dict(orient="records")
+    return {"columns": cols, "rows": rows, "total": int(len(df))}
+
+class MaterialImportBody(BaseModel):
+    rows: List[dict]
+    status: str = "draft"
+    default_city: Optional[str] = ""
+    source: Optional[str] = "Excel/CSV import"
+
+@api_router.post("/kc/import/materials")
+async def kc_import_materials(body: MaterialImportBody, user=Depends(require("admin"))):
+    now = datetime.now(timezone.utc).isoformat()
+    docs = []
+    for r in body.rows:
+        g = lambda *keys: next((str(r[k]).strip() for k in keys if k in r and str(r[k]).strip()), "")
+        material = g("material", "Material", "item", "Item")
+        if not material:
+            continue
+        city = g("city", "City") or body.default_city
+        price_raw = g("price", "Price", "rate", "Rate")
+        try:
+            price = float(re.sub(r"[^0-9.]", "", price_raw)) if price_raw else None
+        except Exception:
+            price = None
+        data = {
+            "material_category": g("category", "Category", "material_category"),
+            "material": material, "brand": g("brand", "Brand"),
+            "grade": g("grade", "Grade"), "specification": g("specification", "Specification", "spec"),
+            "unit": g("unit", "Unit") or "unit", "price": price,
+            "supplier": g("supplier", "Supplier", "vendor", "Vendor"),
+            "quality_level": g("quality", "Quality", "quality_level"),
+        }
+        docs.append({
+            "id": str(uuid.uuid4()), "domain": "MIA", "type": "material",
+            "title": f"{material} {data['brand']} {data['grade']}".strip(), "question": "", "answer": "",
+            "category": data["material_category"], "subcategory": "", "city": city, "location": "",
+            "project_type": "", "tags": [material.lower()], "source": body.source, "source_url": "",
+            "confidence": "medium", "status": body.status if body.status in ["draft", "review", "published"] else "draft",
+            "effective_date": now[:10], "review_date": "", "data": data,
+            "version": 1, "created_by": user.get("email"), "updated_by": user.get("email"),
+            "created_at": now, "updated_at": now,
+        })
+    if docs:
+        await db.knowledge.insert_many(docs)
+        if body.status == "published":
+            await reload_kb()
+    return {"imported": len(docs)}
+
+# ---- Vendor-submitted material price (vendor auth) ----
+class VendorPriceBody(BaseModel):
+    material: str
+    brand: Optional[str] = ""
+    grade: Optional[str] = ""
+    unit: str = "unit"
+    price: float
+    city: str
+    notes: Optional[str] = ""
+
+@api_router.post("/partner/vendor/material-price")
+async def vendor_submit_price(body: VendorPriceBody, user=Depends(require("vendor"))):
+    now = datetime.now(timezone.utc).isoformat()
+    doc = {
+        "id": str(uuid.uuid4()), "domain": "MIA", "type": "vendor_price",
+        "title": f"{body.material} {body.brand} {body.grade}".strip(), "question": "", "answer": body.notes or "",
+        "category": "", "city": body.city, "project_type": "", "tags": [body.material.lower()],
+        "source": f"Vendor submitted: {user.get('business_name') or user.get('email') or user.get('user_id')}",
+        "confidence": "low", "status": "review", "effective_date": now[:10],
+        "data": {"material": body.material, "brand": body.brand, "grade": body.grade,
+                 "unit": body.unit, "price": body.price, "supplier": user.get("business_name")},
+        "version": 1, "created_by": user.get("user_id"), "updated_by": user.get("user_id"),
+        "created_at": now, "updated_at": now,
+    }
+    await db.knowledge.insert_one(doc)
+    return {"ok": True, "status": "review"}
+
+# ---- Knowledge Gaps, Agents, Logs ----
+@api_router.get("/kc/gaps")
+async def kc_gaps(status: Optional[str] = None, user=Depends(require("admin"))):
+    q = {"status": status} if status else {}
+    return await db.knowledge_gaps.find(q, {"_id": 0}).sort("created_at", -1).to_list(300)
+
+@api_router.post("/kc/gaps/{gid}/status")
+async def kc_gap_status(gid: str, body: dict, user=Depends(require("admin"))):
+    await db.knowledge_gaps.update_one({"id": gid}, {"$set": {"status": body.get("status", "resolved")}})
+    return {"ok": True}
+
+@api_router.get("/kc/agents")
+async def kc_agents(user=Depends(require("admin"))):
+    return await db.agents.find({}, {"_id": 0}).sort("priority", 1).to_list(50)
+
+@api_router.get("/kc/logs")
+async def kc_logs(user=Depends(require("admin"))):
+    return await db.retrieval_logs.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+# ---- Document / PDF ingestion (extract → assign domain → review → publish) ----
+@api_router.post("/kc/documents")
+async def kc_upload_document(file: UploadFile = File(...), domain: str = Form("GENERAL"),
+                             title: str = Form(""), source: str = Form(""), user=Depends(require("admin"))):
+    data = await file.read()
+    ext = (file.filename or "").split(".")[-1].lower()
+    extracted = extract_text(data, ext, file.filename or "document")
+    now = datetime.now(timezone.utc).isoformat()
+    doc = {
+        "id": str(uuid.uuid4()), "domain": domain if domain in KC_DOMAINS else "GENERAL", "type": "document",
+        "title": title or (file.filename or "Document"), "question": "", "answer": (extracted or "")[:12000],
+        "category": "", "city": "", "project_type": "", "tags": [], "source": source or (file.filename or "Uploaded document"),
+        "source_url": "", "confidence": "medium", "status": "draft", "effective_date": now[:10],
+        "data": {"filename": file.filename, "extracted_chars": len(extracted or "")},
+        "version": 1, "created_by": user.get("email"), "updated_by": user.get("email"),
+        "created_at": now, "updated_at": now,
+    }
+    await db.knowledge.insert_one(doc)
+    return {"ok": True, "id": doc["id"], "extracted_chars": len(extracted or ""),
+            "preview": (extracted or "")[:500]}
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -2982,6 +3424,9 @@ async def startup():
         await seed_advisory_plans()
         await seed_vda()
         await seed_testimonials()
+        await seed_agents()
+        await load_agent_routes()
+        await reload_kb()
     except Exception as e:
         logger.error(f"Partner seed failed: {e}")
 

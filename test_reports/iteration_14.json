@@ -1,0 +1,40 @@
+{
+  "summary": "Full E2E validation of the standalone NCIS Knowledge Center (Phase 1 / MIA) at /kc. Backend pytest: 14/14 pass — access gate (401 unauth, 403 non-admin, 200 admin), knowledge CRUD + publish/archive workflow + search/filter with persistence checks, MIA material create, Excel/CSV import parse+import, agents & gaps endpoints, and the CRITICAL end-to-end retrieval: NCIS public chat cites the published Noida cement figure with verified/as-of language (e.g. 'Rs 425 per 50 kg bag, as of ...'), and for Chennai (no published record) it declines to invent a current price ('I don't have verified current cement prices for Chennai...'). Frontend Playwright: login gate rejects manager, admin enters overview with all stat cards, add knowledge card + material, library search & status filter, MIA import modal (parse+map+import as published), publish/archive toggle via kc-publish-{id}/kc-archive-{id}, agents view shows MIA+NCIS, gaps view loads. Isolation confirmed: PartnerNav (/admin) has NO 'Knowledge Center' item, /kc is the only entry point.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "KcLogin (KnowledgeCenter.js)", "issue": "Login gate read res.data.role instead of res.data.user.role — every login (including Super Admin) was rejected with 'Knowledge Center is restricted to the Super Admin.' Fixed in this iteration by reading res.data.user.role (same pattern as StaffLogin.js). Blocking bug prior to fix.", "selector": "[data-testid=kc-login-submit]", "priority": "CRITICAL (FIXED)"}
+    ],
+    "integration_issues": [
+      {"flow": "Filter carry-over across views", "issue": "filters.q and filters.status persist when switching between Library and MIA via kc-nav-*; freshly saved records can appear hidden until the user clears the search/status. UX polish, not a bug.", "affected_selectors": ["kc-search", "kc-filter-status"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_kc_knowledge_center.py",
+    "/app/test_reports/pytest/kc_results.xml"
+  ],
+  "action_items": [
+    "Review the KcLogin fix (res.data.user.role) applied here — main agent may want to keep as-is or refactor.",
+    "Consider auto-clearing filters.q / filters.status when kc-nav-* switches between library/mia so new records aren't hidden."
+  ],
+  "critical_code_review_comments": [
+    "KcLogin used the wrong response shape (res.data.role). This was a hard blocker for the entire feature; recommend an integration smoke test that navigates to /kc, logs in as admin and asserts kc-overview is rendered.",
+    "reload_kb() is called on every publish/update/status-change/delete — that is O(N) each time. Fine for MVP volumes; for scale, guard reload behind a debounce or only rebuild affected shards.",
+    "kc_detect_city only matches NCR_CITIES (noida/gurugram/…); questions about 'Chennai/Bengaluru/…' won't get city filtering and will fall back to any matching city record. Works for the current 'decline' behaviour because no such records exist, but expanding cities requires expanding NCR_CITIES.",
+    "build_verified_context filters MIA hits by city only when a known city is in the query. If the query is 'cement price' with no city, it will surface Noida records for a user elsewhere. Consider marking price hits city-scoped in the prompt so the LLM says 'Noida rate…' clearly.",
+    "POST /api/kc/knowledge returns 200 (industry norm 201). Not a bug.",
+    "kc_import_materials stores rows even when price is unparseable (price=None). Consider validating and rejecting/labelling those rows so bad data isn't published silently."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_kc_knowledge_center.py (new — 14 tests)",
+    "/app/frontend/src/pages/kc/KnowledgeCenter.js (KcLogin fixed: read res.data.user.role)"
+  ],
+  "success_rate": { "backend": "100% (14/14)", "frontend": "100% on all required flows (after login fix)" },
+  "test_credentials": "Admin admin@nirmantra.ai / Admin@2026, Manager manager@nirmantra.ai / Manager@2026 (from /app/memory/test_credentials.md).",
+  "seed_data_creation": "Pytest & Playwright created TEST_ prefixed knowledge cards and TEST_UI_ material rows; all cleaned up via bulk DELETE at the end. Pre-existing UltraTech OPC 53 Cement (Noida, Rs 425/50kg bag) retained.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Reusable regression suite at /app/backend/tests/test_kc_knowledge_center.py covers KC access control, CRUD, MIA import, agents/gaps, and the critical NCIS retrieval E2E (public chat streams cited price for Noida cement and declines for Chennai). One critical frontend bug was found and fixed: KcLogin read res.data.role instead of res.data.user.role. All other requirements verified through UI. PartnerNav confirmed to have no Knowledge Center entry.",
+  "rca of the issue": "Login-gate blocker: /api/partner/auth/login returns {token, user:{...role}}. KcLogin.jsx compared res.data.role (undefined) against 'admin', so every credential — including the true Super Admin — was rejected with the 'restricted' toast. All other /kc pages depend on this gate, so nothing downstream could be tested. Fix: use res.data.user.role (mirrors StaffLogin.js). Reproduced by logging in with admin@nirmantra.ai; verified fixed by re-running Playwright and reaching kc-overview."
+}
