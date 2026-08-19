@@ -77,7 +77,12 @@ export default function Landing() {
   const [testimonials, setTestimonials] = useState([]);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const askNcis = () => document.getElementById("ncis")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const askNcis = () => {
+    const el = document.getElementById("ncis-chat");
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.querySelector('[data-testid="landing-chat-input"]')?.focus({ preventScroll: true }), 700);
+  };
   const createProject = () => (user ? navigate("/new-project") : startLogin("/new-project"));
 
   useEffect(() => {
@@ -225,7 +230,9 @@ export default function Landing() {
           </div>
         </section>
         {/* Live NCIS advisor chat */}
-        <LandingChat />
+        <div id="ncis-chat" className="scroll-mt-20">
+          <LandingChat />
+        </div>
       </div>
 
       {/* ============ HOW IT WORKS ============ */}
