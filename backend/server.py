@@ -3381,22 +3381,26 @@ async def kc_logs(user=Depends(require("admin"))):
 # ---- Document / PDF ingestion (extract → assign domain → review → publish) ----
 @api_router.post("/kc/documents")
 async def kc_upload_document(file: UploadFile = File(...), domain: str = Form("GENERAL"),
-                             title: str = Form(""), source: str = Form(""), user=Depends(require("admin"))):
+                             title: str = Form(""), source: str = Form(""), status: str = Form("draft"),
+                             user=Depends(require("admin"))):
     data = await file.read()
     ext = (file.filename or "").split(".")[-1].lower()
     extracted = extract_text(data, ext, file.filename or "document")
     now = datetime.now(timezone.utc).isoformat()
+    st = status if status in ["draft", "review", "published"] else "draft"
     doc = {
         "id": str(uuid.uuid4()), "domain": domain if domain in KC_DOMAINS else "GENERAL", "type": "document",
         "title": title or (file.filename or "Document"), "question": "", "answer": (extracted or "")[:12000],
         "category": "", "city": "", "project_type": "", "tags": [], "source": source or (file.filename or "Uploaded document"),
-        "source_url": "", "confidence": "medium", "status": "draft", "effective_date": now[:10],
+        "source_url": "", "confidence": "medium", "status": st, "effective_date": now[:10],
         "data": {"filename": file.filename, "extracted_chars": len(extracted or "")},
         "version": 1, "created_by": user.get("email"), "updated_by": user.get("email"),
         "created_at": now, "updated_at": now,
     }
     await db.knowledge.insert_one(doc)
-    return {"ok": True, "id": doc["id"], "extracted_chars": len(extracted or ""),
+    if st == "published":
+        await reload_kb()
+    return {"ok": True, "id": doc["id"], "status": st, "extracted_chars": len(extracted or ""),
             "preview": (extracted or "")[:500]}
 
 app.include_router(api_router)

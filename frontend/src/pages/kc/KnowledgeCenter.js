@@ -100,12 +100,32 @@ function KnowledgeModal({ record, onClose, onSaved }) {
     return record?.domain ? { ...emptyCard, domain: record.domain } : { ...emptyCard };
   });
   const [busy, setBusy] = useState(false);
+  const [docFile, setDocFile] = useState(null);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
 
-  const switchMode = (m) => { setMode(m); setF(m === "material" ? { ...emptyMat } : { ...emptyCard }); };
+  const switchMode = (m) => {
+    setMode(m);
+    if (m === "material") setF({ ...emptyMat });
+    else if (m === "document") setF({ ...emptyCard, type: "document", status: "draft" });
+    else setF({ ...emptyCard });
+  };
 
   const save = async () => {
     setBusy(true);
+    if (mode === "document") {
+      if (!docFile) { toast.error("Choose a file to upload"); setBusy(false); return; }
+      const fd = new FormData();
+      fd.append("file", docFile); fd.append("domain", f.domain || "GENERAL");
+      fd.append("title", f.title || docFile.name); fd.append("source", f.source || "");
+      fd.append("status", f.status || "draft");
+      try {
+        const res = await papi.post("/kc/documents", fd, { headers: { "Content-Type": "multipart/form-data" } });
+        toast.success(`Document added (${res.data.extracted_chars} chars extracted)${res.data.status === "published" ? " · published — NCIS can now read it" : " · draft"}`);
+        onSaved();
+      } catch (e) { toast.error(formatErr(e.response?.data?.detail)); }
+      finally { setBusy(false); }
+      return;
+    }
     let payload;
     if (mode === "material") {
       if (!f.material?.trim()) { toast.error("Material is required"); setBusy(false); return; }
@@ -142,7 +162,7 @@ function KnowledgeModal({ record, onClose, onSaved }) {
         </div>
         {!isEdit && (
           <div className="px-6 pt-4 flex gap-2">
-            {[["card", "Knowledge Card"], ["material", "Material Data"]].map(([m, l]) => (
+            {[["card", "Knowledge Card"], ["material", "Material Data"], ["document", "Document"]].map(([m, l]) => (
               <button key={m} data-testid={`kc-mode-${m}`} onClick={() => switchMode(m)}
                 className={`px-4 py-2 rounded-xl text-sm font-medium border ${mode === m ? "text-white border-transparent" : "text-slate-600 border-slate-200"}`}
                 style={mode === m ? { background: TEAL } : {}}>{l}</button>
@@ -150,7 +170,32 @@ function KnowledgeModal({ record, onClose, onSaved }) {
           </div>
         )}
         <div className="p-6 space-y-4">
-          {mode === "material" ? (
+          {mode === "document" ? (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="Assign to domain / agent">
+                  <Select value={f.domain} onValueChange={(v) => set("domain", v)}>
+                    <SelectTrigger className="rounded-xl mt-1.5" data-testid="kc-doc-domain"><SelectValue /></SelectTrigger>
+                    <SelectContent>{["GENERAL", "MIA", "DIA", "QIA", "BYLAW", "VDA", "COST"].map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Source"><Input className="rounded-xl mt-1.5" value={f.source} onChange={(e) => set("source", e.target.value)} placeholder="Authority / circular" /></Field>
+              </div>
+              <Field label="Title (optional)"><Input className="rounded-xl mt-1.5" value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. GNIDA Building Regulations 2024" /></Field>
+              <label className="block border-2 border-dashed border-slate-200 rounded-2xl p-7 text-center cursor-pointer hover:border-[#0E9AC8]">
+                <Upload className="h-7 w-7 mx-auto text-slate-400" />
+                <p className="mt-2 text-sm font-medium text-slate-700">{docFile ? docFile.name : "Choose PDF, DOCX, XLSX, CSV or TXT"}</p>
+                <p className="text-xs text-slate-400 mt-0.5">NCIS reads the extracted text once the document is Published.</p>
+                <input type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" className="hidden" data-testid="kc-doc-file" onChange={(e) => setDocFile(e.target.files[0])} />
+              </label>
+              <Field label="Status">
+                <Select value={f.status} onValueChange={(v) => set("status", v)}>
+                  <SelectTrigger data-testid="kc-doc-status" className="rounded-xl mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>{["draft", "review", "published"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+            </>
+          ) : mode === "material" ? (
             <>
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Material *"><Input data-testid="kc-f-material" className="rounded-xl mt-1.5" value={f.material} onChange={(e) => set("material", e.target.value)} placeholder="Cement" /></Field>
